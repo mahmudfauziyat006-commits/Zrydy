@@ -14,6 +14,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from zrydy.services.settings import DEFAULT_SETTINGS, dump_user_settings, load_user_settings
+
 try:
     import psycopg
     from psycopg.rows import dict_row
@@ -263,7 +265,8 @@ def init_postgres_db():
         '''CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY, full_name TEXT NOT NULL, username TEXT NOT NULL UNIQUE,
             email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, bio TEXT DEFAULT '',
-            profile_picture TEXT DEFAULT '', phone TEXT DEFAULT '', is_admin INTEGER NOT NULL DEFAULT 0
+            profile_picture TEXT DEFAULT '', phone TEXT DEFAULT '', is_admin INTEGER NOT NULL DEFAULT 0,
+            settings_json TEXT NOT NULL DEFAULT '{}'
         )''',
         '''CREATE TABLE IF NOT EXISTS posts (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), caption TEXT,
@@ -348,6 +351,7 @@ def init_postgres_db():
     ]
     for statement in statements:
         db.execute(statement)
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS settings_json TEXT NOT NULL DEFAULT '{}'")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_path TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT 'text'")
     db.execute('ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_read INTEGER NOT NULL DEFAULT 0')
@@ -429,6 +433,7 @@ def init_db():
             'notification_preferences': 'TEXT DEFAULT "all"',
             'last_seen': 'TIMESTAMP',
             'online': 'INTEGER NOT NULL DEFAULT 0',
+            'settings_json': "TEXT NOT NULL DEFAULT '{}'",
         }.items():
             if column not in user_columns:
                 db.execute(f'ALTER TABLE users ADD COLUMN {column} {definition}')
@@ -693,10 +698,79 @@ def notify(user_id, actor_id, kind, body, target_url=''):
 
 @app.context_processor
 def inject_message_notifications():
+    user_id = session.get('user_id')
+    user = get_user_by_id(user_id) if user_id else None
     return {
         'unread_message_count': get_unread_message_count(),
         'unread_notification_count': get_unread_notification_count(),
+        'current_user_settings': load_user_settings(user['settings_json']) if user and 'settings_json' in user.keys() else DEFAULT_SETTINGS,
     }
+
+
+@app.route('/settings', methods=['GET', 'POST'])
+@login_required
+def settings_page():
+    user = get_user_by_id(session['user_id'])
+    settings = load_user_settings(user['settings_json'] if user and 'settings_json' in user.keys() else '{}')
+    sections = {'profile', 'appearance', 'notifications', 'focus', 'privacy', 'safety', 'security', 'accessibility', 'low-data', 'account'}
+    section = request.args.get('section', 'profile')
+    if section not in sections:
+        section = 'profile'
+
+    if request.method == 'POST':
+        section = request.form.get('section', section)
+        if section not in sections:
+            section = 'profile'
+        form = request.form
+        if section in {'profile', 'privacy'}:
+            settings['privacy']['show_in_nearby'] = form.get('show_in_nearby') == 'on'
+        elif section == 'appearance':
+            settings['appearance']['theme'] = 'light' if form.get('theme') == 'light' else 'dark'
+            for key in ('high_contrast', 'reduce_motion', 'larger_text'):
+                settings['appearance'][key] = form.get(key) == 'on'
+        elif section == 'notifications':
+            for key in ('in_app_alerts', 'email_digest', 'orbit_announcements', 'quiet_hours'):
+                settings['notifications'][key] = form.get(key) == 'on'
+            settings['notifications']['quiet_start'] = form.get('quiet_start', '22:00')[:5]
+            settings['notifications']['quiet_end'] = form.get('quiet_end', '08:00')[:5]
+            for key in settings['notifications']['types']:
+                settings['notifications']['types'][key] = form.get('type_' + key) == 'on'
+        elif section == 'focus':
+            settings['focus']['focus_mode'] = form.get('focus_mode') == 'on'
+            timer = form.get('session_timer', '25')
+            settings['focus']['session_timer'] = timer if timer in {'none', '15', '25', '45', '60'} else '25'
+            digest_size = form.get('digest_size', '20')
+            settings['focus']['digest_size'] = int(digest_size) if digest_size in {'10', '20'} else 20
+        elif section == 'safety':
+            settings['safety']['safety_tips_before_meetings'] = form.get('safety_tips_before_meetings') == 'on'
+            settings['safety']['trusted_contact'] = form.get('trusted_contact', '').strip()[:200]
+        elif section == 'accessibility':
+            for key in ('high_contrast', 'reduce_motion', 'larger_text'):
+                settings['appearance'][key] = form.get(key) == 'on'
+        elif section == 'low-data':
+            settings['appearance']['low_data_mode'] = form.get('low_data_mode') == 'on'
+
+        db = get_db()
+        db.execute('UPDATE users SET settings_json = ? WHERE id = ?', (dump_user_settings(settings), session['user_id']))
+        db.commit()
+        flash('Settings saved.', 'success')
+        return redirect(url_for('settings_page', section=section))
+
+    return render_template('settings.html', settings=settings, section=section, active_sessions=[])
+
+
+@app.route('/settings/theme', methods=['POST'])
+@login_required
+def update_theme_preference():
+    payload = request.get_json(silent=True) or {}
+    theme = 'light' if payload.get('theme') == 'light' else 'dark'
+    user = get_user_by_id(session['user_id'])
+    settings = load_user_settings(user['settings_json'] if user and 'settings_json' in user.keys() else '{}')
+    settings['appearance']['theme'] = theme
+    db = get_db()
+    db.execute('UPDATE users SET settings_json = ? WHERE id = ?', (dump_user_settings(settings), session['user_id']))
+    db.commit()
+    return jsonify({'theme': theme})
 
 
 def get_feed_posts(query='', feed_mode='for_you'):
