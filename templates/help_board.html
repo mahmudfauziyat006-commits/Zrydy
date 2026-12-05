@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help board · Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar">
+        <a class="brand" href="{{ url_for('dashboard', feed='digest') }}">zrydy</a>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard', feed='digest') }}">Daily Digest</a>
+            <a href="{{ url_for('create_post', flow='help') }}">Create help post</a>
+            <button type="button" class="theme-toggle" data-theme-toggle>Light mode</button>
+        </div>
+    </nav>
+    <main id="main-content" class="help-board">
+        <header class="creator-studio-heading">
+            <div><p class="eyebrow">COMMUNITY HELP</p><h1>Help board</h1><p class="muted">Offers and requests, shared with the community.</p></div>
+            <a class="primary-link" href="{{ url_for('create_post', flow='help') }}">Offer or request help</a>
+        </header>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
+        {% endwith %}
+        <section class="help-matches-panel card" aria-labelledby="matches-heading">
+            <div class="section-heading"><h2 id="matches-heading">Relevant for you</h2><a href="{{ url_for('help_matches') }}">See all matches</a></div>
+            <p class="muted">Each match includes the skills, language, or city-level reason it may fit.</p>
+            {% for item in matches[:3] %}
+                <article class="match-preview">
+                    <span class="chip">{{ 'Offering help' if item['request_type'] == 'offer' else 'Requesting help' }} · {{ item['skill_category'] }}</span>
+                    <h3>{{ item['description']|truncate(120) }}</h3>
+                    <ul>{% for reason in item['match_reasons'] %}<li>{{ reason }}</li>{% endfor %}</ul>
+                    <form method="post" action="{{ url_for('start_exchange', help_post_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Start exchange</button></form>
+                </article>
+            {% else %}
+                <p class="muted">No strong matches yet. Add skills and languages to your profile to improve suggestions.</p>
+            {% endfor %}
+        </section>
+        <section class="help-post-list">
+            {% for item in help_posts %}
+                <article class="card help-post-card">
+                    <span class="chip">{{ 'Offering help' if item['request_type'] == 'offer' else 'Requesting help' }}</span>
+                    <span class="chip">{{ item['skill_category'] }}</span>
+                    <h2>{{ item['description'] }}</h2>
+                    <p>{{ item['time_estimate'] }} · {{ 'Remote' if item['location_mode'] == 'remote' else 'In person' }} · {{ item['urgency']|capitalize }} urgency</p>
+                    <p class="muted">Shared by {{ item['full_name'] }} (@{{ item['username'] }}) · {{ item['created_at'] }}</p>
+                    {% if item['user_id'] != session.get('user_id') %}
+                        <form method="post" action="{{ url_for('start_exchange', help_post_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Start an exchange</button></form>
+                        <a class="outline-link" href="{{ url_for('conversation', user_id=item['user_id']) }}">Message {{ item['full_name'] }}</a>
+                    {% endif %}
+                </article>
+            {% else %}
+                <section class="empty-feed card"><h2>No help posts yet</h2><p>Share a specific offer or request to get things started.</p></section>
+            {% endfor %}
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

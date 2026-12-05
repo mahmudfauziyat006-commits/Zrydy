@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Messages | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
     <nav class="topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Feed</a><a href="{{ url_for('profile') }}">Profile</a><button class="theme-toggle" type="button" data-theme-toggle>Light mode</button><form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form></div>
     </nav>
-    <main class="messages-layout">
+    <main id="main-content" class="messages-layout">
         <section class="message-panel">
             <div class="section-heading"><h1>Inbox</h1><span>Talk to your community{% if unread_message_count or unread_notification_count %} · {{ unread_message_count + unread_notification_count }} new{% endif %}</span></div>
             <section class="notification-panel" id="notifications">

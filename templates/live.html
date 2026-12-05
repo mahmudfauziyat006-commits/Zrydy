@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Go Live | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
     <nav class="topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('messages') }}">Inbox</a><a href="{{ url_for('dashboard') }}">Feed</a><button class="theme-toggle" type="button" data-theme-toggle>Light mode</button></div></nav>
-    <main class="live-layout">
+    <main id="main-content" class="live-layout">
         <section class="live-panel">
             <h1>Go live</h1>
             <p class="muted">Start a camera preview and share this room link with your followers. A true multi-user live broadcast requires a streaming provider.</p>

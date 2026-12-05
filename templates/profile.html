@@ -9,9 +9,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>Profile</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode profile-page">
+<body class="zrydy-unified social-body dark-mode profile-page zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
     <nav class="topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <div class="nav-actions">
@@ -20,7 +21,7 @@
             <button type="button" class="theme-toggle" id="profile-theme-toggle">Light mode</button>
         </div>
     </nav>
-    <main class="profile-layout">
+    <main id="main-content" class="profile-layout">
     <div class="dashboard-container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -60,6 +61,15 @@
 
             <label for="interests">Interests and topics</label>
             <input type="text" id="interests" name="interests" value="{{ user['interests'] or '' }}" placeholder="Design, music, builders">
+
+            <label for="skills">Skills</label>
+            <input type="text" id="skills" name="skills" value="{{ user['skills'] or '' }}" placeholder="Illustration, teaching, coding">
+
+            <label for="languages">Languages</label>
+            <input type="text" id="languages" name="languages" value="{{ user['languages'] or '' }}" placeholder="English, Swahili">
+
+            <label for="city">City (city-level only)</label>
+            <input type="text" id="city" name="city" maxlength="100" value="{{ user['city'] or '' }}" placeholder="e.g. Nairobi">
 
             <label for="links">Links</label>
             <input type="text" id="links" name="links" value="{{ user['links'] or '' }}" placeholder="https://your-space.example">
@@ -143,5 +153,6 @@
             applyProfileTheme(nextTheme);
         });
     </script>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

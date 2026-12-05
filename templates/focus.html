@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Focus | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}"></head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('messages') }}">Inbox</a><a href="{{ url_for('exchanges') }}">Exchanges</a><a href="{{ url_for('settings_page', section='focus') }}">Focus settings</a></div></nav>
+    <main id="main-content" class="help-board">
+        <header class="creator-studio-heading"><div><p class="eyebrow">FOCUS MODE</p><h1>A quieter space</h1><p>Only recent messages and your active help exchanges are shown here.</p></div></header>
+        {% if current_user_settings.focus.session_timer != 'none' %}
+            <p class="chip" data-focus-session-minutes="{{ current_user_settings.focus.session_timer }}" role="timer" aria-live="off"></p>
+        {% endif %}
+        <section class="card"><h2>Messages</h2>{% for chat in conversations %}<a class="person-row" href="{{ url_for('conversation', user_id=chat['id']) }}"><strong>{{ chat['full_name'] }}</strong><span>{{ chat['body']|truncate(90) }}</span></a>{% else %}<p class="muted">No conversations yet.</p>{% endfor %}</section>
+        <section class="card"><h2>Active exchanges</h2>{% for exchange in active_exchanges %}<article class="exchange-card"><span class="chip">{{ exchange['status']|capitalize }}</span><h3>{{ exchange['description'] }}</h3><p>With {{ exchange['other_name'] }}</p><a href="{{ url_for('exchanges') }}">Open exchange</a></article>{% else %}<p class="muted">No active exchanges. Your focus is clear.</p>{% endfor %}</section>
+        <p><a href="{{ url_for('settings_page', section='focus') }}">Turn off Focus mode</a></p>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

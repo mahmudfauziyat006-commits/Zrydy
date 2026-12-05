@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Help matches | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}"></head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('help_board') }}">Help board</a><a href="{{ url_for('exchanges') }}">Exchanges</a></div></nav>
+    <main id="main-content" class="help-board">
+        <header class="creator-studio-heading"><div><p class="eyebrow">A THOUGHTFUL INTRODUCTION</p><h1>Relevant help matches</h1><p>Each suggestion explains the skills, language, or city-level overlap behind it.</p></div></header>
+        <section class="help-post-list">
+            {% for item in matches %}
+                <article class="card help-post-card">
+                    <span class="chip">{{ 'Offering help' if item['request_type'] == 'offer' else 'Requesting help' }}</span><span class="chip">{{ item['skill_category'] }}</span>
+                    <h2>{{ item['description'] }}</h2><p>{{ item['time_estimate'] }} · {{ 'Remote' if item['location_mode'] == 'remote' else 'In person' }}</p>
+                    <p>Shared by {{ item['full_name'] }} (@{{ item['username'] }})</p>
+                    <ul class="match-reasons">{% for reason in item['match_reasons'] %}<li>{{ reason }}</li>{% endfor %}</ul>
+                    <form method="post" action="{{ url_for('start_exchange', help_post_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Start a help exchange</button></form>
+                </article>
+            {% else %}
+                <section class="empty-feed card"><h2>No strong match yet</h2><p>Add skills, languages, and a city-level location in your profile to improve relevant suggestions.</p><a href="{{ url_for('settings_page', section='profile') }}">Update matching preferences</a></section>
+            {% endfor %}
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

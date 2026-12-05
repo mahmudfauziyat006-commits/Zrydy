@@ -1,0 +1,4 @@
+/* Zrydy design tokens and shared UI classes.
+   The live Flask app consumes static/style.css; this file records the portable
+   frontend design entry-point for frontend tooling and future builds. */
+@import url("../../static/style.css");

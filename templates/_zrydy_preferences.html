@@ -1,0 +1,9 @@
+<div id="zrydy-user-preferences" hidden
+     data-theme="{{ current_user_settings.appearance.theme }}"
+     data-high-contrast="{{ 'true' if current_user_settings.appearance.high_contrast else 'false' }}"
+     data-reduce-motion="{{ 'true' if current_user_settings.appearance.reduce_motion else 'false' }}"
+     data-larger-text="{{ 'true' if current_user_settings.appearance.larger_text else 'false' }}"
+     data-low-data="{{ 'true' if current_user_settings.appearance.low_data_mode else 'false' }}"
+     data-theme-url="{{ url_for('update_theme_preference') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</div>

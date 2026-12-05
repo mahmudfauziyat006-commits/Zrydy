@@ -1,6 +1,12 @@
 import pytest
+import re
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 from app import app, init_db
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import create_engine
 
 
 @pytest.fixture
@@ -23,6 +29,263 @@ def login(client, username='zrydyuser'):
     }, follow_redirects=True)
 
 
+def create_digest_data(posts, category_ids=()):
+    from app import get_db
+
+    db = get_db()
+    author_ids = []
+    for index in range(2):
+        cursor = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES (?, ?, ?, ?)''',
+            (f'Feed Author {index}', f'feed_author_{index}', f'feed{index}@example.com', 'unused'),
+        )
+        author_ids.append(cursor.lastrowid)
+    for caption, created_at, author_index, category_index in posts:
+        cursor = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy, created_at)
+               VALUES (?, ?, 'public', ?)''',
+            (author_ids[author_index], caption, created_at),
+        )
+        post_id = cursor.lastrowid
+        if category_index is not None:
+            db.execute(
+                'INSERT INTO post_categories (post_id, category_id) VALUES (?, ?)',
+                (post_id, category_ids[category_index]),
+            )
+    db.commit()
+    return author_ids
+
+
+def rendered_post_ids(response):
+    return [int(value) for value in re.findall(
+        rb'<article class="post-card card zrydy-post-card" data-post-id="(\d+)"',
+        response.data,
+    )]
+
+
+def test_daily_digest_migration_is_reversible_and_preserves_users(tmp_path):
+    migration_path = Path(app.root_path) / 'zrydy' / 'migrations' / 'versions' / '20261130_04_daily_digest.py'
+    spec = spec_from_file_location('daily_digest_migration', migration_path)
+    migration = module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    engine = create_engine(f"sqlite:///{tmp_path / 'digest-migration.db'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE users (id INTEGER PRIMARY KEY, feed_mode VARCHAR(32) NOT NULL DEFAULT 'digest')"
+        )
+        connection.exec_driver_sql(
+            'CREATE TABLE posts (id INTEGER PRIMARY KEY, user_id INTEGER, created_at TIMESTAMP)'
+        )
+        connection.exec_driver_sql(
+            'CREATE TABLE post_categories (post_id INTEGER, category_id INTEGER)'
+        )
+        connection.exec_driver_sql(
+            'CREATE TABLE helpful_marks (comment_id INTEGER, user_id INTEGER)'
+        )
+        connection.exec_driver_sql(
+            'CREATE TABLE comments (id INTEGER PRIMARY KEY, post_id INTEGER, created_at TIMESTAMP)'
+        )
+        connection.exec_driver_sql("INSERT INTO users (id, feed_mode) VALUES (17, 'digest')")
+
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+        columns = {column[1]: column for column in connection.exec_driver_sql('PRAGMA table_info(users)')}
+        indexes = {
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type = 'index'"
+            )
+        }
+        assert {'skills', 'languages'} <= columns.keys()
+        assert columns['feed_mode'][4].strip("'") == 'recommended'
+        assert {
+            'ix_posts_created_at_id', 'ix_posts_user_created_at_id',
+            'ix_post_categories_category_post', 'ix_helpful_marks_comment_user',
+            'ix_comments_post_created_at_id',
+        } <= indexes
+
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.downgrade()
+        columns = {column[1]: column for column in connection.exec_driver_sql('PRAGMA table_info(users)')}
+        assert 'skills' not in columns and 'languages' not in columns
+        assert columns['feed_mode'][4].strip("'") == 'digest'
+        assert connection.exec_driver_sql('SELECT id FROM users').fetchone()[0] == 17
+
+
+@pytest.mark.parametrize('feed', [
+    'live_radar',
+    'inner_circle',
+    'living_drops',
+    'following',
+    'chronos',
+    'saved',
+])
+def test_legacy_feed_bookmarks_redirect_to_digest(client, feed):
+    response = client.get(f'/dashboard?feed={feed}')
+    assert response.status_code == 302
+    assert response.headers['Location'].endswith('/dashboard?feed=digest')
+
+
+def test_chronological_digest_is_strictly_newest_first(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        viewer_id = db.execute('SELECT id FROM users WHERE username = ?', ('zrydyuser',)).fetchone()['id']
+        authors = create_digest_data([
+            ('Older', '2025-01-01 09:00:00', 0, None),
+            ('Newest', '2025-01-01 11:00:00', 1, None),
+            ('Middle', '2025-01-01 10:00:00', 0, None),
+        ])
+        for author_id in authors:
+            db.execute('INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)', (viewer_id, author_id))
+        db.execute("UPDATE users SET feed_mode = 'chronological' WHERE id = ?", (viewer_id,))
+        expected = [row['id'] for row in db.execute(
+            'SELECT id FROM posts ORDER BY created_at DESC, id DESC'
+        ).fetchall()]
+        db.commit()
+
+    response = client.get('/dashboard?feed=digest')
+    assert response.status_code == 200
+    assert rendered_post_ids(response) == expected
+
+
+def test_my_categories_digest_excludes_unfollowed_categories(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        viewer_id = db.execute('SELECT id FROM users WHERE username = ?', ('zrydyuser',)).fetchone()['id']
+        categories = db.execute('SELECT id, slug FROM categories ORDER BY id LIMIT 2').fetchall()
+        category_ids = {row['slug']: row['id'] for row in categories}
+        followed_slug, unfollowed_slug = category_ids.keys()
+        db.execute(
+            'INSERT INTO followed_categories (user_id, category_id) VALUES (?, ?)',
+            (viewer_id, category_ids[followed_slug]),
+        )
+        db.execute("UPDATE users SET feed_mode = 'my_categories' WHERE id = ?", (viewer_id,))
+        create_digest_data([
+            ('Only followed topic', '2025-01-01 09:00:00', 0, 0),
+            ('Unfollowed topic', '2025-01-01 10:00:00', 1, 1),
+        ], [category_ids[followed_slug], category_ids[unfollowed_slug]])
+        post_ids = {
+            row['caption']: row['id'] for row in db.execute(
+                "SELECT id, caption FROM posts WHERE caption IN ('Only followed topic', 'Unfollowed topic')"
+            ).fetchall()
+        }
+
+    response = client.get('/dashboard?feed=digest')
+    assert response.status_code == 200
+    assert rendered_post_ids(response) == [post_ids['Only followed topic']]
+
+
+def test_digest_mode_and_category_follow_preferences_persist(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        user_id = db.execute('SELECT id FROM users WHERE username = ?', ('zrydyuser',)).fetchone()['id']
+        category_id = db.execute('SELECT id FROM categories ORDER BY id LIMIT 1').fetchone()['id']
+
+    mode_response = client.post('/dashboard/feed-mode', data={'feed_mode': 'chronological'})
+    assert mode_response.status_code == 302
+    category_response = client.post(f'/categories/{category_id}/follow', data={'page': '1'})
+    assert category_response.status_code == 302
+
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        user = db.execute('SELECT feed_mode FROM users WHERE id = ?', (user_id,)).fetchone()
+        followed = db.execute(
+            'SELECT 1 FROM followed_categories WHERE user_id = ? AND category_id = ?',
+            (user_id, category_id),
+        ).fetchone()
+        assert user['feed_mode'] == 'chronological'
+        assert followed is not None
+
+
+def test_recommended_digest_uses_explainable_signals_not_engagement_counts(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        viewer_id = db.execute('SELECT id FROM users WHERE username = ?', ('zrydyuser',)).fetchone()['id']
+        categories = db.execute(
+            "SELECT id, slug FROM categories WHERE slug IN ('arts', 'technology') ORDER BY slug"
+        ).fetchall()
+        category_ids = {row['slug']: row['id'] for row in categories}
+        authors = create_digest_data([
+            ('Popular but unrelated', '2025-01-01 11:00:00', 0, 1),
+            ('Illustration in English', '2025-01-01 09:00:00', 1, 0),
+        ], [category_ids['technology'], category_ids['arts']])
+        posts = {
+            row['caption']: row['id'] for row in db.execute(
+                "SELECT id, caption FROM posts WHERE caption IN ('Popular but unrelated', 'Illustration in English')"
+            ).fetchall()
+        }
+        db.execute(
+            'INSERT INTO followed_categories (user_id, category_id) VALUES (?, ?)',
+            (viewer_id, category_ids['arts']),
+        )
+        db.execute(
+            "UPDATE users SET feed_mode = 'recommended', skills = 'illustration', languages = 'English' WHERE id = ?",
+            (viewer_id,),
+        )
+        db.executemany(
+            'INSERT INTO likes (user_id, post_id) VALUES (?, ?)',
+            [(1000 + index, posts['Popular but unrelated']) for index in range(10)],
+        )
+        for index in range(10):
+            db.execute(
+                'INSERT INTO comments (post_id, user_id, body) VALUES (?, ?, ?)',
+                (posts['Popular but unrelated'], authors[0], f'Reply {index}'),
+            )
+        helpful_comment = db.execute(
+            'INSERT INTO comments (post_id, user_id, body) VALUES (?, ?, ?)',
+            (posts['Illustration in English'], authors[1], 'A useful contribution'),
+        ).lastrowid
+        db.execute(
+            'INSERT INTO helpful_marks (user_id, comment_id) VALUES (?, ?)',
+            (viewer_id, helpful_comment),
+        )
+        db.commit()
+
+    response = client.get('/dashboard?feed=digest')
+    assert response.status_code == 200
+    assert rendered_post_ids(response)[:2] == [
+        posts['Illustration in English'],
+        posts['Popular but unrelated'],
+    ]
+    assert b'Your categories' in response.data
+    assert b'Matches your profile' in response.data
+    assert b'Marked helpful' in response.data
+
+
+def test_digest_paginates_twenty_posts_and_finishes_calmly(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        viewer_id = db.execute('SELECT id FROM users WHERE username = ?', ('zrydyuser',)).fetchone()['id']
+        authors = create_digest_data([
+            (f'Pagination post {index}', f'2025-01-01 09:{index:02d}:00', 0, None)
+            for index in range(21)
+        ])
+        db.execute('INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)', (viewer_id, authors[0]))
+        db.execute("UPDATE users SET feed_mode = 'chronological' WHERE id = ?", (viewer_id,))
+        db.commit()
+
+    first_page = client.get('/dashboard?feed=digest')
+    assert first_page.status_code == 200
+    assert len(rendered_post_ids(first_page)) == 20
+    assert b'Next 20 posts' in first_page.data
+
+    second_page = client.get('/dashboard?feed=digest&page=2')
+    assert second_page.status_code == 200
+    assert len(rendered_post_ids(second_page)) == 1
+    assert b"You're all caught up" in second_page.data
+
+
 def test_profile_presence_privacy_and_quiet_mode(client):
     login(client)
     response = client.post('/profile', data={
@@ -32,6 +295,8 @@ def test_profile_presence_privacy_and_quiet_mode(client):
         'bio': 'Building with intention',
         'phone': '+2348000000000',
         'interests': 'Design, music',
+        'skills': 'Illustration',
+        'languages': 'English',
         'links': 'https://example.com/zrydy',
         'presence_state': 'Open to Link',
         'privacy_default': 'circle',
@@ -48,6 +313,8 @@ def test_profile_presence_privacy_and_quiet_mode(client):
         assert user['presence_state'] == 'Open to Link'
         assert user['privacy_default'] == 'circle'
         assert user['quiet_mode'] == 1
+        assert user['skills'] == 'Illustration'
+        assert user['languages'] == 'English'
 
 
 def test_pulse_can_be_published_and_opened(client):
@@ -62,29 +329,20 @@ def test_pulse_can_be_published_and_opened(client):
     assert response.status_code == 200
     assert b'Looking for a design collaborator' in response.data
 
-    feed = client.get('/dashboard?feed=live_radar')
-    assert feed.status_code == 200
-
-
-def test_living_drop_and_report_paths_are_real(client):
-    login(client)
-    post_response = client.post('/create-post', data={
-        'caption': 'Shipping Zrydy v2',
-        'living_drop': 'on',
-        'privacy': 'public',
-    }, follow_redirects=True)
-    assert post_response.status_code == 200
-
-    with app.app_context():
-        from app import get_db
-        post = get_db().execute('SELECT id, is_living_drop FROM posts WHERE caption = ?', ('Shipping Zrydy v2',)).fetchone()
-        assert post is not None
-        assert post['is_living_drop'] == 1
 
 
 def test_notifications_render_and_chat_css_has_theme_contrast(client):
     login(client, 'zrydyowner')
-    client.post('/create-post', data={'caption': 'A notification test post'}, follow_redirects=True)
+    with app.app_context():
+        from app import get_db
+        category_id = get_db().execute(
+            "SELECT id FROM categories WHERE slug = 'personal'"
+        ).fetchone()['id']
+    client.post('/create-post', data={
+        'content': 'A notification test post',
+        'post_type': 'text',
+        'categories': [str(category_id)],
+    }, follow_redirects=True)
 
     with app.app_context():
         from app import get_db
@@ -110,3 +368,250 @@ def test_notifications_render_and_chat_css_has_theme_contrast(client):
         css = css_file.read()
     assert 'body.dark-mode .social-body .message-bubble.received' in css
     assert 'body.light-mode .social-body .message-bubble.received' in css
+
+
+def test_create_studio_supports_post_types_categories_and_drafts(client):
+    login(client)
+    with app.app_context():
+        from app import get_db
+        category_id = get_db().execute(
+            "SELECT id FROM categories WHERE slug = 'personal'"
+        ).fetchone()['id']
+    studio = client.get('/create-post')
+    assert studio.status_code == 200
+    assert b'Share a post' in studio.data
+    assert b'Offer or request help' in studio.data
+    assert b'id="image-preview"' in studio.data
+    assert b'Categories' in studio.data
+    assert b'value="draft"' in studio.data
+    assert b'id="publish-post" type="submit" name="action" value="publish" disabled' in studio.data
+
+    response = client.post('/create-post', data={
+        'content': 'A studio post #Design, #music #design',
+        'post_type': 'text',
+        'categories': [str(category_id)],
+    }, follow_redirects=True)
+    assert response.status_code == 200
+
+    with app.app_context():
+        from app import get_db
+        post = get_db().execute(
+            "SELECT * FROM posts WHERE caption = ?",
+            ('A studio post #Design, #music #design',),
+        ).fetchone()
+        assert post['hashtags'] == '#Design #music'
+        assert post['post_type'] == 'text'
+        assert get_db().execute(
+            'SELECT 1 FROM post_categories WHERE post_id = ? AND category_id = ?',
+            (post['id'], category_id),
+        ).fetchone()
+
+
+def test_admin_panel_and_moderation_actions_are_database_guarded(client):
+    login(client, 'siteadmin')
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        admin_id = db.execute('SELECT id FROM users WHERE username = ?', ('siteadmin',)).fetchone()['id']
+        db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (admin_id,))
+        db.commit()
+
+    page = client.get('/admin')
+    assert page.status_code == 200
+    assert b'Admin console' in page.data
+    assert b'SAFETY QUEUE' in page.data
+
+    login(client, 'memberone')
+    denied = client.get('/admin')
+    assert denied.status_code == 302
+
+    with app.app_context():
+        from app import get_db
+        member_id = get_db().execute('SELECT id FROM users WHERE username = ?', ('memberone',)).fetchone()['id']
+
+    denied_action = client.post('/admin/action', data={
+        'action': 'suspend_user',
+        'target_id': str(member_id),
+    })
+    assert denied_action.status_code == 403
+
+    client.post('/logout')
+    with client.session_transaction() as session:
+        session['user_id'] = admin_id
+        session['username'] = 'siteadmin'
+
+    action = client.post('/admin/action', data={
+        'action': 'suspend_user',
+        'target_id': str(member_id),
+    }, follow_redirects=True)
+    assert action.status_code == 200
+
+    with app.app_context():
+        from app import get_db
+        member = get_db().execute('SELECT is_suspended FROM users WHERE id = ?', (member_id,)).fetchone()
+        assert member['is_suspended'] == 1
+        audit = get_db().execute(
+            '''SELECT target_type, target_id, action, reason
+               FROM moderation_audit_log WHERE moderator_id = ? ORDER BY id DESC LIMIT 1''',
+            (admin_id,),
+        ).fetchone()
+        assert audit['target_type'] == 'user'
+        assert audit['target_id'] == member_id
+        assert audit['action'] == 'suspend_user'
+        assert audit['reason']
+
+
+def test_reports_reject_missing_targets_and_nonparticipant_messages(client):
+    login(client, 'reporter')
+    response = client.post('/report', data={
+        'target_type': 'user',
+        'target_id': '999999',
+        'reason': 'This account appears to be impersonating someone.',
+    })
+    assert response.status_code == 404
+
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        reporter_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('reporter',)
+        ).fetchone()['id']
+        other_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Other User', 'otheruser', 'other@example.com', 'unused')'''
+        ).lastrowid
+        outsider_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Outsider', 'outsider', 'outsider@example.com', 'unused')'''
+        ).lastrowid
+        message_id = db.execute(
+            '''INSERT INTO messages (sender_id, recipient_id, body)
+               VALUES (?, ?, 'private message')''',
+            (other_id, outsider_id),
+        ).lastrowid
+        db.commit()
+
+    response = client.post('/report', data={
+        'target_type': 'message',
+        'target_id': str(message_id),
+        'reason': 'This message violates community rules.',
+    })
+    assert response.status_code == 404
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT 1 FROM reports WHERE reporter_id = ?', (reporter_id,)
+        ).fetchone() is None
+
+
+def test_safety_screen_flags_content_for_review_and_enforces_user_limit(client, monkeypatch):
+    login(client, 'safetywriter')
+    monkeypatch.setitem(app.config, 'CONTENT_RATE_LIMIT_USER_PER_HOUR', 1)
+    with app.app_context():
+        from app import get_db
+        category_id = get_db().execute(
+            "SELECT id FROM categories WHERE slug = 'personal'"
+        ).fetchone()['id']
+
+    flagged = client.post('/create-post', data={
+        'content': 'I will hurt you if you do not send me money.',
+        'post_type': 'text',
+        'categories': [str(category_id)],
+    })
+    assert flagged.status_code == 302
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        post = db.execute(
+            "SELECT id FROM posts WHERE caption = ?",
+            ('I will hurt you if you do not send me money.',),
+        ).fetchone()
+        assert post is not None
+        assert db.execute(
+            '''SELECT 1 FROM moderation_queue
+               WHERE source_type = 'post' AND source_id = ?
+                 AND reason = 'harassment_review' ''',
+            (post['id'],),
+        ).fetchone() is not None
+
+    limited = client.post('/create-post', data={
+        'content': 'A second and distinct community post for testing limits.',
+        'post_type': 'text',
+        'categories': [str(category_id)],
+    }, follow_redirects=True)
+    assert b'hourly content limit' in limited.data.lower()
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT COUNT(*) FROM posts WHERE user_id = '
+            '(SELECT id FROM users WHERE username = ?) AND caption = ?',
+            ('safetywriter', 'A second and distinct community post for testing limits.'),
+        ).fetchone()[0] == 0
+
+
+def test_admin_moderation_queue_actions_are_audited(client):
+    login(client, 'queueadmin')
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        admin_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('queueadmin',)
+        ).fetchone()['id']
+        db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (admin_id,))
+        target_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Flagged Member', 'flaggedmember', 'flagged@example.com', 'unused')'''
+        ).lastrowid
+        post_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy)
+               VALUES (?, 'Flagged post body', 'public')''',
+            (target_id,),
+        ).lastrowid
+        actions = [
+            'dismiss_flag',
+            'warn_user',
+            'suspend_flagged_user',
+            'ban_user',
+            'remove_content',
+        ]
+        queue_ids = []
+        for action in actions:
+            queue_ids.append(db.execute(
+                '''INSERT INTO moderation_queue (source_type, source_id, reason, details)
+                   VALUES ('post', ?, ?, ?) RETURNING id''',
+                (post_id, action, 'Automated test flag'),
+            ).fetchone()['id'])
+        db.commit()
+
+    for action, queue_id in zip(actions, queue_ids):
+        response = client.post('/admin/action', data={
+            'action': action,
+            'target_id': str(queue_id),
+            'reason': f'Reviewed by test for {action}.',
+        })
+        assert response.status_code == 302
+
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        statuses = [
+            row['status'] for row in db.execute(
+                'SELECT status FROM moderation_queue WHERE id IN (%s) ORDER BY id' %
+                ','.join('?' for _ in queue_ids),
+                queue_ids,
+            ).fetchall()
+        ]
+        assert statuses == ['dismissed', 'resolved', 'resolved', 'resolved', 'resolved']
+        member = db.execute(
+            'SELECT is_suspended, is_banned FROM users WHERE id = ?', (target_id,)
+        ).fetchone()
+        assert member['is_suspended'] == 1
+        assert member['is_banned'] == 1
+        assert db.execute('SELECT id FROM posts WHERE id = ?', (post_id,)).fetchone() is None
+        audited_actions = {
+            row['action'] for row in db.execute(
+                'SELECT action FROM moderation_audit_log WHERE moderator_id = ?',
+                (admin_id,),
+            ).fetchall()
+        }
+        assert {'dismiss', 'warn', 'suspend', 'ban', 'remove_content'} <= audited_actions

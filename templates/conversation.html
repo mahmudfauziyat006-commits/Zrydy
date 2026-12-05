@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat with {{ other_user['full_name'] }} | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
     <nav class="topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <div class="nav-actions"><a href="{{ url_for('messages') }}">All messages{% if unread_message_count %} ({{ unread_message_count }}){% endif %}</a><a href="{{ url_for('dashboard') }}">Feed</a><button class="theme-toggle" type="button" data-theme-toggle>Light mode</button></div>
     </nav>
-    <main class="conversation-layout">
+    <main id="main-content" class="conversation-layout">
         <section class="conversation-panel">
             <header class="conversation-header">
                 {% if other_user['profile_picture'] %}<img class="avatar-image large-avatar" src="{{ url_for('uploaded_file', filename=other_user['profile_picture']) }}" alt="Profile picture">{% else %}<span class="large-avatar">{{ other_user['full_name'][:1] }}</span>{% endif %}
@@ -22,6 +23,12 @@
                     <form method="POST" action="{{ url_for('toggle_block', user_id=other_user['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="call-link" type="submit">Block</button></form>
                 </div>
             </header>
+            {% if safety_banner %}
+            <aside class="safety-banner" role="note">
+                <strong>Before your first in-person meeting</strong>
+                <p>Meet in a public place, tell a trusted contact, arrange your own transport, and keep personal details private.</p>
+            </aside>
+            {% endif %}
             <div class="message-list">
                 {% for message in messages %}
                     <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}">

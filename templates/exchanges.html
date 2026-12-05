@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exchanges | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}"></head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('help_board') }}">Help board</a><a href="{{ url_for('trust') }}">Trust Signal</a><a href="{{ url_for('settings_page') }}">Settings</a></div></nav>
+    <main id="main-content" class="help-board">
+        <header class="creator-studio-heading"><div><p class="eyebrow">COMMUNITY EXCHANGE</p><h1>Your exchanges</h1><p>Time Credits balance: <strong>{{ credit_balance }} minutes</strong></p></div></header>
+        {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+        <section class="help-post-list">
+            {% for item in exchanges %}
+                {% set owner_is_me = item['help_owner_id'] == session.get('user_id') %}
+                <article class="card exchange-card">
+                    <span class="chip">{{ item['status']|capitalize }}</span>
+                    <h2>{{ item['description'] }}</h2>
+                    <p>{{ item['requester_name'] }} ↔ {{ item['helper_name'] }} · {{ item['credit_minutes'] }} minutes</p>
+                    {% if item['status'] == 'pending' and owner_is_me %}
+                        <form method="post" action="{{ url_for('accept_exchange', exchange_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Accept exchange</button></form>
+                    {% elif item['status'] == 'accepted' and not owner_is_me %}
+                        <form method="post" action="{{ url_for('confirm_exchange', exchange_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Confirm match</button></form>
+                    {% elif item['status'] == 'matched' %}
+                        <p class="muted">Both people must confirm completion before credits transfer.</p>
+                        <form method="post" action="{{ url_for('complete_exchange', exchange_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">I completed this exchange</button></form>
+                        {% if item['location_mode'] == 'in_person' %}
+                            <a class="outline-link" href="{{ url_for('conversation', user_id=item['helper_id'] if item['requester_id'] == session.get('user_id') else item['requester_id']) }}">Open chat</a>
+                            <p class="safety-banner" role="note">Before meeting in person: choose a public place, tell your trusted contact, and keep personal information private.</p>
+                        {% endif %}
+                    {% elif item['status'] == 'completed' and not item['reviewed'] %}
+                        <form method="post" action="{{ url_for('review_exchange', exchange_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="rating-{{ item['id'] }}">Your review</label><select id="rating-{{ item['id'] }}" name="rating" required><option value="">Choose a rating</option>{% for rating in range(1, 6) %}<option value="{{ rating }}">{{ rating }} / 5</option>{% endfor %}</select><label for="review-{{ item['id'] }}">Optional note</label><textarea id="review-{{ item['id'] }}" name="body" maxlength="500"></textarea><button type="submit">Leave one review</button></form>
+                    {% elif item['status'] == 'cancelled' %}
+                        <p class="muted">Cancelled: {{ item['cancel_reason'] }}</p>
+                    {% endif %}
+                    {% if item['status'] in ['pending', 'accepted', 'matched'] %}
+                        <details><summary>Cancel exchange</summary><form method="post" action="{{ url_for('cancel_exchange', exchange_id=item['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="cancel-{{ item['id'] }}">Reason (5–500 characters)</label><textarea id="cancel-{{ item['id'] }}" name="reason" minlength="5" maxlength="500" required></textarea><button type="submit">Cancel with reason</button></form></details>
+                    {% endif %}
+                </article>
+            {% else %}
+                <section class="empty-feed card"><h2>No exchanges yet</h2><p>Relevant offers and requests are waiting on the help board.</p><a href="{{ url_for('help_matches') }}">Explore your matches</a></section>
+            {% endfor %}
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

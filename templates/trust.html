@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trust Signal | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}"></head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('exchanges') }}">Exchanges</a><a href="{{ url_for('settings_page') }}">Settings</a></div></nav>
+    <main id="main-content" class="help-board">
+        <header class="creator-studio-heading"><div><p class="eyebrow">TRUST, BUILT TOGETHER</p><h1>Trust Signal</h1><p>Your reputation is based on verified identity, completed exchanges, and private two-way reviews — never follower or like counts.</p></div></header>
+        <section class="card trust-summary"><p class="trust-score"><strong>{{ summary.score }}</strong><span>Trust Signal</span></p><div class="trust-badges">{% for badge in summary.badges %}<span class="chip">{{ badge }}</span>{% else %}<span class="muted">Complete an exchange to start building trust.</span>{% endfor %}</div><p>{{ summary.completed }} completed exchanges · {% if summary.average_rating is not none %}{{ summary.average_rating }} / 5 average review{% else %}No reviews yet{% endif %}</p></section>
+        <section class="card"><h2>Reviews from completed exchanges</h2>{% for review in reviews %}<article class="trust-review"><strong>{{ review['rating'] }} / 5</strong><p>{{ review['body'] or 'No written note.' }}</p><small>{{ review['full_name'] }} · {{ review['created_at'] }}</small></article>{% else %}<p class="muted">Reviews appear here only after both people complete an exchange.</p>{% endfor %}</section>
+        <section class="card"><h2>Time Credits</h2><p>Available balance: <strong>{{ credit_balance }} minutes</strong></p><ol class="credit-ledger">{% for entry in ledger %}<li>{{ entry['entry_type']|replace('_', ' ')|title }} · {{ '%+d'|format(entry['delta_minutes']) }} min · {{ entry['created_at'] }}</li>{% else %}<li>Ledger entries will appear here.</li>{% endfor %}</ol></section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

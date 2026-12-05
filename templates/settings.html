@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings | Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+</head>
+<body class="zrydy-unified social-body zrydy-shell-page {{ 'light-mode' if settings.appearance.theme == 'light' else 'dark-mode' }}{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar zrydy-topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard') }}">Daily Digest</a>
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('messages') }}">Inbox</a>
+            <button type="button" class="theme-toggle" data-theme-toggle>Theme</button>
+        </div>
+    </nav>
+    <main id="main-content" class="settings-page">
+        <header class="creator-studio-heading">
+            <div><p class="eyebrow">YOUR SPACE</p><h1>Settings</h1><p class="muted">Make Zrydy work the way you do.</p></div>
+        </header>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}
+        {% endwith %}
+        <div class="settings-grid">
+            <nav class="settings-menu card" aria-label="Settings pages">
+                {% for key, label in [
+                    ('profile', 'Profile'), ('appearance', 'Appearance'),
+                    ('notifications', 'Notifications'), ('focus', 'Focus and calm'),
+                    ('privacy', 'Privacy and data'), ('safety', 'Safety'),
+                    ('security', 'Security'), ('accessibility', 'Accessibility'),
+                    ('low-data', 'Low-data mode'), ('account', 'Account')
+                ] %}
+                    <a href="{{ url_for('settings_page', section=key) }}"
+                       {% if section == key %}aria-current="page" class="selected"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
+
+            <section class="settings-content card" aria-labelledby="settings-heading">
+                {% if section == 'profile' %}
+                    <h2 id="settings-heading">Profile</h2>
+                    <p class="muted">Nearby uses city-level location only. Never enter a street address.</p>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="section" value="profile">
+                        <label for="city">City</label>
+                        <input id="city" name="city" maxlength="100" value="{{ user['city'] or '' }}" autocomplete="address-level2">
+                        <label class="toggle-row"><span><strong>Show me in Nearby</strong><small>Use only your city to suggest relevant local help.</small></span><input type="checkbox" name="show_in_nearby" {% if settings.privacy.show_in_nearby %}checked{% endif %}></label>
+                        <button type="submit">Save profile settings</button>
+                    </form>
+                    <a class="outline-link" href="{{ url_for('profile') }}">Edit the rest of your profile</a>
+                {% elif section == 'appearance' %}
+                    <h2 id="settings-heading">Appearance</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-appearance-form data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="appearance">
+                        <label for="theme">Theme</label>
+                        <select id="theme" name="theme"><option value="dark" {% if settings.appearance.theme == 'dark' %}selected{% endif %}>Dark</option><option value="light" {% if settings.appearance.theme == 'light' %}selected{% endif %}>Light</option></select>
+                        <label class="toggle-row"><span><strong>High contrast</strong><small>Increase separation between text and surfaces.</small></span><input type="checkbox" name="high_contrast" {% if settings.appearance.high_contrast %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Reduce motion</strong><small>Limit decorative transitions and movement.</small></span><input type="checkbox" name="reduce_motion" {% if settings.appearance.reduce_motion %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Larger text</strong><small>Increase the base reading size.</small></span><input type="checkbox" name="larger_text" {% if settings.appearance.larger_text %}checked{% endif %}></label>
+                        <button type="submit">Save appearance</button>
+                    </form>
+                {% elif section == 'notifications' %}
+                    <h2 id="settings-heading">Notifications</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="notifications">
+                        <label class="toggle-row"><span><strong>In-app alerts</strong><small>Show activity in your inbox.</small></span><input type="checkbox" name="in_app_alerts" {% if settings.notifications.in_app_alerts %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Email digest</strong><small>Queue optional email alerts in the background.</small></span><input type="checkbox" name="email_digest" {% if settings.notifications.email_digest %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Orbit announcements</strong><small>Product and community announcements.</small></span><input type="checkbox" name="orbit_announcements" {% if settings.notifications.orbit_announcements %}checked{% endif %}></label>
+                        <h3>Alert types</h3>
+                        {% for key, label in [('messages', 'Messages'), ('exchanges', 'Help exchanges'), ('social', 'Social activity')] %}
+                            <label class="toggle-row"><span>{{ label }}</span><input type="checkbox" name="type_{{ key }}" {% if settings.notifications.types[key] %}checked{% endif %}></label>
+                        {% endfor %}
+                        <label class="toggle-row"><span><strong>Quiet hours</strong><small>Pause in-app and email alerts during this window.</small></span><input type="checkbox" name="quiet_hours" {% if settings.notifications.quiet_hours %}checked{% endif %}></label>
+                        <div class="settings-inline"><label for="quiet_start">From</label><input id="quiet_start" type="time" name="quiet_start" value="{{ settings.notifications.quiet_start }}"><label for="quiet_end">Until</label><input id="quiet_end" type="time" name="quiet_end" value="{{ settings.notifications.quiet_end }}"></div>
+                        <button type="submit">Save notifications</button>
+                    </form>
+                {% elif section == 'focus' %}
+                    <h2 id="settings-heading">Focus and calm</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="focus">
+                        <label class="toggle-row"><span><strong>Focus mode</strong><small>Show only messages and active exchanges in the focus view.</small></span><input type="checkbox" name="focus_mode" {% if settings.focus.focus_mode %}checked{% endif %}></label>
+                        <label for="session_timer">Session timer</label><select id="session_timer" name="session_timer">{% for value in ['none','15','25','45','60'] %}<option value="{{ value }}" {% if settings.focus.session_timer|string == value %}selected{% endif %}>{{ 'Off' if value == 'none' else value ~ ' minutes' }}</option>{% endfor %}</select>
+                        <label for="digest_size">Digest size</label><select id="digest_size" name="digest_size"><option value="10" {% if settings.focus.digest_size == 10 %}selected{% endif %}>10 posts</option><option value="20" {% if settings.focus.digest_size == 20 %}selected{% endif %}>20 posts</option></select>
+                        <button type="submit">Save focus settings</button>
+                    </form>
+                {% elif section == 'privacy' %}
+                    <h2 id="settings-heading">Privacy and data</h2>
+                    <p class="muted">Location is city-level only. Precise location is not collected by this setting.</p>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="privacy">
+                        <input type="hidden" name="city_level_location" value="on">
+                        <label class="toggle-row"><span><strong>Show me in Nearby</strong><small>Use your city for relevant local suggestions.</small></span><input type="checkbox" name="show_in_nearby" {% if settings.privacy.show_in_nearby %}checked{% endif %}></label>
+                        <button type="submit">Save privacy</button>
+                    </form>
+                    <a class="outline-link" href="{{ url_for('export_account') }}">Download my data</a>
+                    <details><summary>Delete account</summary><form method="post" action="{{ url_for('delete_account') }}" data-confirm="Delete your account and its data permanently?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="delete-password">Confirm password</label><input id="delete-password" name="password" type="password" required autocomplete="current-password"><button type="submit">Delete account</button></form></details>
+                {% elif section == 'safety' %}
+                    <h2 id="settings-heading">Safety</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="safety">
+                        <label class="toggle-row"><span><strong>Meeting safety tips</strong><small>Show a safety reminder before an in-person exchange.</small></span><input type="checkbox" name="safety_tips_before_meetings" {% if settings.safety.safety_tips_before_meetings %}checked{% endif %}></label>
+                        <label for="trusted_contact">Trusted contact</label><input id="trusted_contact" name="trusted_contact" maxlength="200" value="{{ settings.safety.trusted_contact }}" placeholder="Name, email, or phone">
+                        <button type="submit">Save safety settings</button>
+                    </form>
+                    <h3>Blocked people</h3>{% for person in blocked_users %}<p>@{{ person['username'] }} · {{ person['full_name'] }}</p>{% else %}<p class="muted">You have not blocked anyone.</p>{% endfor %}
+                {% elif section == 'security' %}
+                    <h2 id="settings-heading">Security</h2>
+                    <h3>Password</h3><form method="post" action="{{ url_for('change_password') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" required autocomplete="current-password"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" minlength="12" required autocomplete="new-password"><label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" minlength="12" required autocomplete="new-password"><button type="submit">Update password</button></form>
+                    <h3>Active sessions</h3>{% for active in active_sessions %}<div class="session-row"><span>{{ active['device_label'] }} · last active {{ active['last_seen_at'] }}</span>{% if active['session_id'] != session.get('_session_id') %}<form method="post" action="{{ url_for('settings_page', section='security') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="session_id" value="{{ active['session_id'] }}"><button type="submit">Sign out</button></form>{% else %}<span class="chip">This device</span>{% endif %}</div>{% else %}<p class="muted">No active sessions found.</p>{% endfor %}
+                {% elif section == 'accessibility' %}
+                    <h2 id="settings-heading">Accessibility</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="accessibility">
+                        <label class="toggle-row"><span><strong>High contrast</strong><small>Stronger boundaries and focus indicators.</small></span><input type="checkbox" name="high_contrast" {% if settings.appearance.high_contrast %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Reduce motion</strong><small>Respect your preference across the app.</small></span><input type="checkbox" name="reduce_motion" {% if settings.appearance.reduce_motion %}checked{% endif %}></label>
+                        <label class="toggle-row"><span><strong>Larger text</strong></span><input type="checkbox" name="larger_text" {% if settings.appearance.larger_text %}checked{% endif %}></label>
+                        <button type="submit">Save accessibility</button>
+                    </form>
+                {% elif section == 'low-data' %}
+                    <h2 id="settings-heading">Low-data mode</h2>
+                    <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="low-data">
+                        <label class="toggle-row"><span><strong>Low-data mode</strong><small>No blur or animation, smaller images, and lazy loading where supported.</small></span><input type="checkbox" name="low_data_mode" {% if settings.appearance.low_data_mode %}checked{% endif %}></label>
+                        <button type="submit">Save data settings</button>
+                    </form>
+                {% else %}
+                    <h2 id="settings-heading">Account</h2>
+                    <p>{{ user['full_name'] }} · @{{ user['username'] }}</p><p class="muted">{{ user['email'] }}</p>
+                    <a class="outline-link" href="{{ url_for('export_account') }}">Download my data</a>
+                    <details><summary>Delete account</summary><form method="post" action="{{ url_for('delete_account') }}" data-confirm="Delete your account and its data permanently?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="account-delete-password">Confirm password</label><input id="account-delete-password" name="password" type="password" required autocomplete="current-password"><button type="submit">Delete account</button></form></details>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

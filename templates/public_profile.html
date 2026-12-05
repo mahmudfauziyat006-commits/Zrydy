@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#101315">
     <title>@{{ user['username'] }} | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
     <nav class="topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <form class="search-form" action="{{ url_for('dashboard') }}" method="GET">
@@ -19,7 +20,7 @@
             <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
         </div>
     </nav>
-    <main class="public-profile-layout">
+    <main id="main-content" class="public-profile-layout">
         <section class="public-profile-header">
             {% if user['banner_picture'] %}
                 <img class="profile-banner" src="{{ url_for('uploaded_file', filename=user['banner_picture']) }}" alt="{{ user['full_name'] }} profile banner">
@@ -35,10 +36,11 @@
                 <p>{{ user['bio'] or 'No bio yet.' }}</p>
                 <p class="presence-state"><span aria-hidden="true"></span>{{ user['presence_state'] or 'Sparked' }}</p>
                 {% if user['interests'] %}<p class="profile-interests"><strong>Interests:</strong> {{ user['interests'] }}</p>{% endif %}
+                {% if user['skills'] %}<p class="profile-interests"><strong>Skills:</strong> {{ user['skills'] }}</p>{% endif %}
+                {% if user['languages'] %}<p class="profile-interests"><strong>Languages:</strong> {{ user['languages'] }}</p>{% endif %}
                 {% if user['links'] %}<p class="profile-links"><strong>Links:</strong> {{ user['links'] }}</p>{% endif %}
                 <div class="profile-stats">
                     <span><strong>{{ user['post_count'] }}</strong> posts</span>
-                    <span><strong>{{ user['like_count'] }}</strong> likes</span>
                     <span><strong>{{ user['follower_count'] }}</strong> followers</span>
                     <span><strong>{{ user['following_count'] }}</strong> following</span>
                 </div>
@@ -47,6 +49,17 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" aria-label="{{ 'Unfollow' if user['following'] else 'Follow' }} @{{ user['username'] }}">{{ 'Following' if user['following'] else '+ Follow' }}</button>
                     </form>
+                    <details class="report-panel">
+                        <summary>Report account</summary>
+                        <form method="POST" action="{{ url_for('report_content') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="target_type" value="user">
+                            <input type="hidden" name="target_id" value="{{ user['id'] }}">
+                            <label for="profile-report-reason">What should our team review?</label>
+                            <textarea id="profile-report-reason" name="reason" minlength="5" maxlength="500" required></textarea>
+                            <button type="submit">Submit report</button>
+                        </form>
+                    </details>
                 {% elif not is_self %}
                     <a class="profile-follow-link" href="{{ url_for('login', next=url_for('view_profile', user_id=user['id'])) }}">+ Follow</a>
                 {% elif is_self %}
@@ -64,7 +77,7 @@
                     {% elif post['media_path'] and post['media_type'] == 'video' %}
                         <video class="public-post-media" controls src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
                     {% endif %}
-                    <div class="profile-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
+                    <div class="profile-post-stats"><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
                 </article>
             {% else %}
                 <p class="muted">No posts yet.</p>
@@ -79,7 +92,7 @@
                     {% elif post['media_path'] and post['media_type'] == 'video' %}
                         <video class="public-post-media" controls src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
                     {% endif %}
-                    <div class="profile-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
+                    <div class="profile-post-stats"><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
                 </article>
             {% else %}
                 <p class="muted">No reposts yet.</p>

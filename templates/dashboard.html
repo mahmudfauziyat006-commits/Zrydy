@@ -11,13 +11,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Zrydy Feed</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261005') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "base.html" %}
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <form class="search-form" action="{{ url_for('dashboard') }}" method="GET">
-            <input type="search" name="q" placeholder="Search Zrydy">
+            <input type="search" name="q" placeholder="Search Zrydy" aria-label="Search Zrydy">
         </form>
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
@@ -29,40 +30,43 @@
         </div>
     </nav>
 
-    <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
-        <a href="{{ url_for('dashboard') }}" class="dock-item active"><span>⌂</span><small>Home</small></a>
-        <a href="{{ url_for('dashboard', feed='live_radar') }}" class="dock-item"><span>⌕</span><small>Explore</small></a>
-        <button type="button" class="dock-create" id="mobile-create" aria-label="Create">+</button>
-        <a href="{{ url_for('messages') }}" class="dock-item"><span>▣</span><small>Inbox</small></a>
-        <a href="{{ url_for('profile') }}" class="dock-item"><span>●</span><small>Profile</small></a>
-    </nav>
-
     <div class="create-sheet" id="create-sheet" hidden>
         <button type="button" class="create-sheet-close" aria-label="Close create menu">×</button>
         <div class="create-sheet-grid">
-            <a href="{{ url_for('create_post') }}"><span>＋</span><strong>Post</strong></a>
-            <button type="button" id="create-live-drop"><span>↗</span><strong>Living Drop</strong></button>
-            <a href="{{ url_for('live') }}"><span>◉</span><strong>Go Live</strong></a>
-            <a href="{{ url_for('pulse_room', pulse_id=pulses[0]['id']) if pulses else url_for('dashboard') }}"><span>⚡</span><strong>Pulse</strong></a>
+            <a href="{{ url_for('create_post', flow='post') }}"><span>＋</span><strong>Share a post</strong></a>
+            <a href="{{ url_for('create_post', flow='help') }}"><span>↔</span><strong>Offer or request help</strong></a>
         </div>
     </div>
 
-    <main class="feed-layout zrydy-feed-layout">
-        <aside class="sidebar zrydy-left-rail profile-summary">
-            <div class="zrydy-rail-brand"><span>Z</span><strong>ZRYDY</strong></div>
-            <nav class="zrydy-rail-nav" aria-label="Primary navigation">
-                <a class="active" href="{{ url_for('dashboard') }}"><span>⌂</span><small>Home</small></a>
-                <a href="{{ url_for('dashboard', feed='live_radar') }}"><span>⌕</span><small>Explore</small></a>
-                <button type="button" id="desktop-create"><span>+</span><small>Create</small></button>
-                <a href="{{ url_for('messages') }}"><span>▢</span><small>Inbox</small></a>
-                <a href="{{ url_for('profile') }}"><span>●</span><small>Profile</small></a>
-            </nav>
-            <a class="zrydy-rail-profile" href="{{ url_for('profile') }}">
-                {% if user['profile_picture'] %}<img class="avatar-image avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="{{ user['full_name'] }} profile picture">{% else %}<span class="avatar">{{ user['full_name'][:1] }}</span>{% endif %}
-                <small>Profile</small>
-            </a>
-        </aside>
+    {% macro render_comment(comment, post_id) %}
+        <article class="threaded-comment" id="comment-{{ comment['id'] }}">
+            <p><strong>{{ comment['full_name'] }}</strong>: {{ comment['body'] }}</p>
+            <div class="comment-helpful-row">
+                <form action="{{ url_for('toggle_comment_helpful', comment_id=comment['id']) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" aria-pressed="{{ 'true' if comment['marked_helpful'] else 'false' }}">
+                        {{ 'Marked helpful' if comment['marked_helpful'] else 'Mark helpful' }} · {{ comment['helpful_count'] }}
+                    </button>
+                </form>
+                <details>
+                    <summary>Reply</summary>
+                    <form action="{{ url_for('add_comment', post_id=post_id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="parent_comment_id" value="{{ comment['id'] }}">
+                        <input type="text" name="comment" maxlength="2000" placeholder="Write a reply" required>
+                        <button type="submit">Reply</button>
+                    </form>
+                </details>
+            </div>
+            {% if comment['replies'] %}
+                <div class="comment-replies">
+                    {% for reply in comment['replies'] %}{{ render_comment(reply, post_id) }}{% endfor %}
+                </div>
+            {% endif %}
+        </article>
+    {% endmacro %}
 
+    <main id="main-content" class="feed-layout zrydy-feed-layout">
         <section class="feed-column">
             <div class="flash-stack">
                 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -104,18 +108,57 @@
 
             <section class="zrydy-stories-first">
             <div class="feed-heading">
-                <h1>{% if query %}Search results{% else %}Latest posts{% endif %}</h1>
-                <span>{{ posts|length }} posts</span>
+                <h1>Daily Digest</h1>
+                <span>{{ post_count }} posts · page {{ page }} of {{ page_count }}</span>
             </div>
-            {% if not query %}
-                <nav class="feed-tabs">
-                    <a class="{% if feed_mode == 'live_radar' %}active{% endif %}" href="{{ url_for('dashboard', feed='live_radar') }}">Live Radar</a>
-                    <a class="{% if feed_mode == 'inner_circle' %}active{% endif %}" href="{{ url_for('dashboard', feed='inner_circle') }}">Inner Circle</a>
-                    <a class="{% if feed_mode == 'living_drops' %}active{% endif %}" href="{{ url_for('dashboard', feed='living_drops') }}">Living Drops</a>
-                    <a class="{% if feed_mode == 'following' %}active{% endif %}" href="{{ url_for('dashboard', feed='following') }}">Following</a>
-                    <a class="{% if feed_mode == 'chronos' %}active{% endif %}" href="{{ url_for('dashboard', feed='chronos') }}">Pure Chronos</a>
-                    <a class="{% if feed_mode == 'saved' %}active{% endif %}" href="{{ url_for('dashboard', feed='saved') }}">Saved</a>
-                </nav>
+            {% if session.get('user_id') %}
+                <form class="digest-mode-form" method="POST" action="{{ url_for('set_feed_mode') }}" aria-label="Daily Digest mode">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="seg" role="group" aria-label="Choose feed mode">
+                        {% for value, label in [('chronological', 'Chronological'), ('recommended', 'Recommended'), ('my_categories', 'My categories')] %}
+                            <button type="submit" name="feed_mode" value="{{ value }}" class="{% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
+                        {% endfor %}
+                    </div>
+                    <p class="muted" aria-live="polite">
+                        {% if feed_mode == 'chronological' %}Newest first from people and categories you follow.
+                        {% elif feed_mode == 'my_categories' %}Only posts in categories you follow.
+                        {% else %}Ranked by category and profile matches, plus posts marked helpful. Likes and replies do not affect ranking.{% endif %}
+                    </p>
+                </form>
+            {% endif %}
+            {% if session.get('user_id') %}
+                <section class="category-panel card" aria-labelledby="categories-heading">
+                    <div><h2 id="categories-heading">Your categories</h2><p class="muted">Follow topics to shape your Daily Digest.</p></div>
+                    <form class="category-search" method="GET" action="{{ url_for('dashboard') }}">
+                        <input type="hidden" name="feed" value="digest">
+                        <input type="search" name="category_q" value="{{ category_query }}" placeholder="Search categories" aria-label="Search categories">
+                        <button type="submit">Search</button>
+                    </form>
+                    <div class="category-chips">
+                        {% for category in categories %}
+                            <form method="POST" action="{{ url_for('toggle_category_follow', category_id=category['id']) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="category_q" value="{{ category_query }}">
+                                <input type="hidden" name="page" value="{{ page }}">
+                                <button class="chip {% if category['followed'] %}selected{% endif %}" type="submit" aria-pressed="{{ 'true' if category['followed'] else 'false' }}">
+                                    {{ 'Following' if category['followed'] else 'Follow' }} · {{ category['name'] }}
+                                </button>
+                            </form>
+                        {% else %}
+                            <p class="muted">No categories match that search.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+            {% if query %}
+                <p class="digest-search-note">Showing digest matches for “{{ query }}”. <a href="{{ url_for('dashboard', feed='digest') }}">Clear search</a></p>
+            {% endif %}
+            <p class="feed-status muted" role="status" aria-live="polite" hidden></p>
+            {% if feed_error %}
+                <section class="empty-feed card" role="alert">
+                    <h2>The digest could not load</h2>
+                    <p>Please refresh in a moment. Your feed has not been changed.</p>
+                </section>
             {% endif %}
             {% if query %}
                 <section class="people-results">
@@ -140,7 +183,7 @@
 
             <div class="post-grid">
             {% for post in posts %}
-                <article class="post-card zrydy-post-card" data-post-id="{{ post['id'] }}">
+                <article class="post-card card zrydy-post-card" data-post-id="{{ post['id'] }}">
                     <div class="post-main">
                         <header class="post-header">
                             <a class="post-avatar-link" href="{{ url_for('view_profile', user_id=post['user_id']) }}">
@@ -152,14 +195,10 @@
                             {% endif %}
                             <time>{{ post['created_at'] }}</time>
                         </header>
+                        {% if post['categories'] %}<div class="post-category-chips">{% for category in post['categories'] %}<span class="chip">{{ category['name'] }}</span>{% endfor %}</div>{% endif %}
+                        {% if post['verified_insight'] %}<span class="verified-insight" title="Marked helpful by {{ post['trusted_helpful_count'] }} trusted users">Verified insight</span>{% endif %}
+                        {% if post['recommendation_reason'] %}<p class="recommendation-reason">{{ post['recommendation_reason'] }}</p>{% endif %}
                         {% if post['caption'] %}<p class="post-caption">{{ post['caption'] }}</p>{% endif %}
-                        {% if post['is_living_drop'] and session.get('user_id') == post['user_id'] %}
-                            <form class="living-drop-update" action="{{ url_for('append_living_drop', post_id=post['id']) }}" method="POST">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <input type="text" name="update" maxlength="1000" placeholder="Append today's progress..." required>
-                                <button type="submit">Add update</button>
-                            </form>
-                        {% endif %}
                         {% if session.get('user_id') and session['user_id'] != post['user_id'] %}
                             <details class="post-report">
                                 <summary>Report</summary>
@@ -173,21 +212,25 @@
                             </details>
                         {% endif %}
                         {% if post['media_path'] and post['media_type'] == 'image' %}
-                            <img class="post-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
+                            <img class="post-media post-filter-{{ post['filter_name'] or 'none' }}" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
                         {% elif post['media_path'] and post['media_type'] == 'video' %}
-                            <video class="post-media" controls><source src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline><source src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
                         {% endif %}
-                        <div class="post-summary"><span>{{ post['like_count'] or 0 }} likes</span><span>{{ post['comment_count'] or 0 }} comments</span><span>{{ post['repost_count'] or 0 }} reposts</span></div>
+                        {% if post['hashtags'] %}<p class="post-hashtags">{{ post['hashtags'] }}</p>{% endif %}
+                        {% if post['external_link'] %}<a class="post-external-link" href="{{ post['external_link'] }}" target="_blank" rel="noopener noreferrer">Open shared link ↗</a>{% endif %}
+                        {% if post['source_citation'] %}<p class="post-source"><strong>Source:</strong> {{ post['source_citation'] }}</p>{% endif %}
+                        {% if post['music_path'] %}<audio class="post-audio" controls preload="none" src="{{ url_for('uploaded_file', filename=post['music_path']) }}"></audio>{% elif post['music_url'] %}<a class="post-music-link" href="{{ post['music_url'] }}" target="_blank" rel="noopener noreferrer">♫ Open soundtrack</a>{% endif %}
                         <div class="reaction-summary" data-reaction-summary>
                             {% for emoji, total in post['reaction_counts'].items() %}<span data-reaction-count="{{ emoji }}">{{ emoji }} {{ total }}</span>{% endfor %}
                         </div>
                         <details class="comments-panel" id="post-{{ post['id'] }}-comments" {% if post['comments'] %}open{% endif %}>
                             <summary>Comments</summary>
-                            {% if post['comments'] %}<div class="comments-list">{% for comment in post['comments'] %}<p><strong>{{ comment['full_name'] }}</strong>: {{ comment['body'] }}</p>{% endfor %}</div>{% else %}<p class="muted">No comments yet.</p>{% endif %}
+                            {% if post['comments'] %}<div class="comments-list">{% for comment in post['comments'] %}{{ render_comment(comment, post['id']) }}{% endfor %}</div>{% else %}<p class="muted">No comments yet.</p>{% endif %}
                             <form action="{{ url_for('add_comment', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input id="comment-{{ post['id'] }}" type="text" name="comment" placeholder="Write a comment or sticker" required><button class="comment-sticker-trigger" type="button" data-sticker-target="comment-{{ post['id'] }}" aria-label="Choose a sticker">Sticker</button><button type="submit">Comment</button></form>
                         </details>
                     </div>
                     <aside class="post-actions" aria-label="Post actions">
+                        <form action="{{ url_for('toggle_post_helpful', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-pressed="{{ 'true' if post['marked_helpful'] else 'false' }}"><span>✓</span><small>{{ 'Helpful · ' ~ post['trusted_helpful_count'] if post['marked_helpful'] else 'Mark helpful' }}</small></button></form>
                         <div class="reaction-control">
                             <button class="reaction-toggle {% if post['my_reaction'] %}selected{% endif %}" type="button" aria-expanded="false" aria-label="Choose reaction" data-reaction-toggle>
                                 <span data-current-reaction>{{ post['my_reaction'] or '＋' }}</span><small data-reaction-total>{{ post['reaction_total'] }} react{% if post['reaction_total'] != 1 %}ions{% else %}ion{% endif %}</small>
@@ -198,7 +241,7 @@
                                 {% endfor %}
                             </div>
                         </div>
-                        <form action="{{ url_for('toggle_like', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Like post"><span>♥</span><small>{{ post['like_count'] or 0 }}</small></button></form>
+                        <form action="{{ url_for('toggle_like', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Like post"><span>♥</span><small>Like</small></button></form>
                         <a href="#post-{{ post['id'] }}-comments" aria-label="View comments"><span>◌</span><small>{{ post['comment_count'] or 0 }}</small></a>
                         <form action="{{ url_for('toggle_repost', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Undo repost' if post['reposted_by_me'] else 'Repost' }}"><span>↻</span><small>{{ post['repost_count'] or 0 }}</small></button></form>
                         <form action="{{ url_for('toggle_saved_post', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Save post"><span>▣</span><small>Save</small></button></form>
@@ -206,9 +249,18 @@
                     </aside>
                 </article>
             {% else %}
-                <section class="empty-feed"><h2>Your feed is waiting</h2><p>Share your first photo, video, or thought above.</p></section>
+                {% if not feed_error %}<section class="empty-feed card"><h2>{% if feed_mode == 'my_categories' %}No posts in your categories yet{% elif feed_mode == 'chronological' %}Your followed community is quiet{% else %}Your digest is ready to grow{% endif %}</h2><p>{% if feed_mode == 'my_categories' %}Follow more categories or check back later.{% elif feed_mode == 'chronological' %}Follow people or categories to see their newest posts here.{% else %}Follow categories and add interests, skills, or languages to your profile for more relevant recommendations.{% endif %}</p></section>{% endif %}
             {% endfor %}
             </div>
+            {% if posts and page < page_count %}
+                <nav class="digest-pagination" aria-label="Daily Digest pages">
+                    {% if page > 1 %}<a class="outline-link" href="{{ url_for('dashboard', feed='digest', page=page - 1, q=query or None, category_q=category_query or None) }}">Previous</a>{% endif %}
+                    <span>Page {{ page }} of {{ page_count }}</span>
+                    <a class="outline-link" href="{{ url_for('dashboard', feed='digest', page=page + 1, q=query or None, category_q=category_query or None) }}">Next 20 posts</a>
+                </nav>
+            {% elif posts and page == page_count %}
+                <section class="caught-up" role="status"><h2>You're all caught up</h2><p>Take your time. New posts will be here when you're ready.</p></section>
+            {% endif %}
             </section>
         </section>
 
@@ -318,11 +370,26 @@
             localStorage.setItem('zrydy-theme', nextTheme);
             this.textContent = nextTheme === 'dark' ? 'Light mode' : 'Dark mode';
         });
+        const digestModeForm = document.querySelector('.digest-mode-form');
+        if (digestModeForm) {
+            digestModeForm.addEventListener('submit', function () {
+                const status = document.querySelector('.feed-status');
+                status.hidden = false;
+                status.textContent = 'Updating your Daily Digest…';
+                digestModeForm.setAttribute('aria-busy', 'true');
+            });
+        }
         const mobileCreate = document.getElementById('mobile-create');
+        const desktopCreate = document.getElementById('desktop-create');
         const createSheet = document.getElementById('create-sheet');
         const createSheetClose = createSheet ? createSheet.querySelector('.create-sheet-close') : null;
         if (mobileCreate && createSheet) {
             mobileCreate.addEventListener('click', function () {
+                createSheet.hidden = !createSheet.hidden;
+            });
+        }
+        if (desktopCreate && createSheet) {
+            desktopCreate.addEventListener('click', function () {
                 createSheet.hidden = !createSheet.hidden;
             });
         }
@@ -524,5 +591,6 @@
             }
         }
     </script>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>

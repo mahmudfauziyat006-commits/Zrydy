@@ -1,5 +1,3 @@
-import io
-
 from app import app
 
 
@@ -17,17 +15,36 @@ def test_like_and_comment_are_supported():
         follow_redirects=True,
     )
 
+    from app import get_db
+    with app.app_context():
+        category_id = get_db().execute(
+            "SELECT id FROM categories WHERE slug = 'personal'"
+        ).fetchone()['id']
+
     client.post(
         '/create-post',
-        data={'caption': 'Hello world'},
+        data={
+            'content': 'Hello world',
+            'post_type': 'text',
+            'categories': [str(category_id)],
+        },
         follow_redirects=True,
     )
 
-    like_response = client.post('/post/1/like', follow_redirects=True)
+    with app.app_context():
+        post_id = get_db().execute(
+            "SELECT id FROM posts WHERE user_id = (SELECT id FROM users WHERE username = 'tester') "
+            "ORDER BY id DESC LIMIT 1"
+        ).fetchone()['id']
+    like_response = client.post(f'/post/{post_id}/like', follow_redirects=True)
     assert like_response.status_code == 200
     assert b'like' in like_response.data.lower()
 
-    comment_response = client.post('/post/1/comment', data={'comment': 'Nice post!'}, follow_redirects=True)
+    comment_response = client.post(
+        f'/post/{post_id}/comment',
+        data={'comment': 'Nice post!'},
+        follow_redirects=True,
+    )
     assert comment_response.status_code == 200
     assert b'Nice post!' in comment_response.data
 

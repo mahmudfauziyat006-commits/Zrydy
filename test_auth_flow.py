@@ -115,7 +115,8 @@ def test_profile_page_shows_user_data(client):
     response = client.get('/profile')
     assert response.status_code == 200
     assert b'Profile' in response.data
-    assert b'admin' in response.data.lower()
+    assert b'Change password' in response.data
+    assert b'Quiet / Decompression Mode' in response.data
 
 
 def test_forgot_password_cannot_reset_password_by_username(client):
@@ -158,6 +159,42 @@ def test_forgot_password_cannot_reset_password_by_username(client):
 
     assert login.status_code == 200
     assert b'dashboard' in login.data.lower()
+
+
+def test_password_reset_email_uses_configured_origin(client, monkeypatch):
+    from zrydy.services import auth as auth_service
+
+    client.post(
+        '/signup',
+        data={
+            'full_name': 'Reset Link User',
+            'username': 'resetlinkuser',
+            'email': 'reset-link@example.com',
+            'password': 'old-password-123',
+            'confirm_password': 'old-password-123',
+        },
+        follow_redirects=True,
+    )
+    monkeypatch.setitem(app.config, 'PUBLIC_BASE_URL', 'https://social.example.test')
+    monkeypatch.setitem(app.config, 'SMTP_HOST', 'smtp.example.test')
+    monkeypatch.setitem(app.config, 'MAIL_FROM', 'no-reply@example.test')
+    delivered = []
+    monkeypatch.setattr(
+        auth_service,
+        '_send_email',
+        lambda recipient, subject, body: delivered.append((recipient, subject, body)),
+    )
+
+    response = client.post(
+        '/forgot-password',
+        base_url='http://attacker.example',
+        data={'email': 'reset-link@example.com'},
+    )
+
+    assert response.status_code == 200
+    assert len(delivered) == 1
+    assert 'https://social.example.test/reset-password/' in delivered[0][2]
+    assert 'attacker.example' not in delivered[0][2]
 
 
 def test_password_change_requires_current_password(client):
@@ -223,11 +260,18 @@ def test_user_can_create_post_in_feed(client):
         follow_redirects=True,
     )
 
-    image = (io.BytesIO(b'fake-image-bytes'), 'profile.jpg')
+    with app.app_context():
+        from app import get_db
+        category_id = get_db().execute(
+            "SELECT id FROM categories WHERE slug = 'personal'"
+        ).fetchone()['id']
+    image = (io.BytesIO(b'\xff\xd8\xff\xe0' + b'valid-jpeg-test-data'), 'profile.jpg')
     response = client.post(
         '/create-post',
         data={
-            'caption': 'A new social post',
+            'content': 'A new social post',
+            'post_type': 'image',
+            'categories': [str(category_id)],
             'media': image,
         },
         content_type='multipart/form-data',
@@ -236,4 +280,4 @@ def test_user_can_create_post_in_feed(client):
 
     assert response.status_code == 200
     assert b'A new social post' in response.data
-    assert b'profile.jpg' in response.data or b'uploaded' in response.data.lower()
+    assert b'class="post-media' in response.data
