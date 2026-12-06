@@ -260,3 +260,24 @@ body.zrydy-unified.auth-page.light-mode .auth-container p {color:#55506f}
   body.zrydy-unified.auth-page {padding:12px}
   body.zrydy-unified.auth-page .auth-container {padding:22px 17px;border-radius:19px}
 }
+
+
+/* Respect the shell's existing left-rail gutter; do not offset the header twice. */
+@media (min-width:901px) {
+  body.zrydy-shell-page > .topbar {margin:0;width:100%;max-width:none}
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:100%;max-width:1120px;margin:22px auto 60px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:min(1120px,100%);margin:14px auto 50px;
+  }
+}
+@media (min-width:601px) and (max-width:900px) {
+  body.zrydy-shell-page > .topbar {margin:0;width:100%;max-width:none}
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:100%;max-width:900px;margin:20px auto 50px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:100%;margin:14px auto 40px;
+  }
+}
