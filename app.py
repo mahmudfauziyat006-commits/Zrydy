@@ -1350,6 +1350,18 @@ def premium():
     return render_template('premium.html')
 
 
+def presence_is_recent(value):
+    if not value:
+        return False
+    try:
+        seen = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        now = datetime.now(seen.tzinfo) if seen.tzinfo else datetime.utcnow()
+        age = now - seen
+        return timedelta(seconds=-30) <= age <= timedelta(minutes=2)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 @app.route('/friends')
 @login_required
 def friends():
@@ -1357,7 +1369,6 @@ def friends():
     user_id = session['user_id']
     query = request.args.get('q', '').strip()[:80]
     pattern = '%' + query.casefold() + '%'
-    cutoff = (datetime.utcnow() - timedelta(minutes=2)).isoformat(timespec='seconds')
     rows = db.execute(
         '''
         SELECT u.id, u.full_name, u.username, u.profile_picture, u.online, u.last_seen,
@@ -1382,7 +1393,7 @@ def friends():
     ).fetchall()
     people = [dict(row) for row in rows]
     for person in people:
-        person['is_online'] = bool(person.get('online')) and bool(person.get('last_seen')) and str(person['last_seen']) >= cutoff.replace('T', ' ')
+        person['is_online'] = bool(person.get('online')) and presence_is_recent(person.get('last_seen'))
     friends_list = [person for person in people if person['following'] and person['follows_you']]
     following_list = [person for person in people if person['following'] and not person['follows_you']]
     followers_list = [person for person in people if person['follows_you'] and not person['following']]
@@ -1494,13 +1505,12 @@ def dashboard():
     trending_tags = []
     if 'user_id' in session:
         db = get_db()
-        cutoff = (datetime.utcnow() - timedelta(minutes=2)).isoformat(timespec='seconds').replace('T', ' ')
         online_rows = db.execute(
             '''
             SELECT u.id, u.full_name, u.username, u.profile_picture, u.last_seen
             FROM users u
             WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
-              AND COALESCE(u.online, 0) = 1 AND u.last_seen >= ?
+              AND COALESCE(u.online, 0) = 1
               AND (
                   EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = u.id)
                   OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = u.id AND f.followed_id = ?)
@@ -1512,9 +1522,11 @@ def dashboard():
               )
             ORDER BY u.last_seen DESC LIMIT 8
             ''',
-            (session['user_id'], cutoff, session['user_id'], session['user_id'], session['user_id'], session['user_id']),
+            (session['user_id'], session['user_id'], session['user_id'], session['user_id'], session['user_id']),
         ).fetchall()
-        friends_online = [dict(row) for row in online_rows]
+        friends_online = [
+            dict(row) for row in online_rows if presence_is_recent(row['last_seen'])
+        ]
 
     trend_rows = get_db().execute(
         '''SELECT caption, hashtags FROM posts
