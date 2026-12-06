@@ -36,14 +36,45 @@
                         {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
                         <p>{{ message['body'] }}</p>
                         <time>{{ message['created_at'] }}{% if message['edited_at'] %} · edited{% endif %}{% if message['sender_id'] == session['user_id'] and message['is_read'] %} · Seen{% endif %}</time>
-                        {% if message['sender_id'] == session['user_id'] and message['body'] %}
-                            <details class="message-tools"><summary>•••</summary>
-                                <form method="POST" action="{{ url_for('edit_message', message_id=message['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="body" value="{{ message['body'] }}" maxlength="5000" required><button type="submit">Save edit</button></form>
-                                <form method="POST" action="{{ url_for('delete_message', message_id=message['id']) }}" data-confirm="Delete this message for everyone?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Delete message</button></form>
-                            </details>
-                        {% else %}
-                            <form method="POST" action="{{ url_for('report_content') }}" class="message-report-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="target_type" value="message"><input type="hidden" name="target_id" value="{{ message['id'] }}"><input type="hidden" name="reason" value="Reported from chat"><button type="submit">Report</button></form>
-                        {% endif %}
+                        <details class="message-tools chat-message-actions">
+                            <summary aria-label="Message actions" title="Message actions">•••</summary>
+                            <div class="chat-message-action-panel">
+                                {% if message['sender_id'] == session['user_id'] %}
+                                    {% if message['body'] %}
+                                        <form method="POST" action="{{ url_for('edit_message', message_id=message['id']) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label for="edit-message-{{ message['id'] }}">Edit message</label>
+                                            <input id="edit-message-{{ message['id'] }}" name="body" value="{{ message['body'] }}" maxlength="5000" required>
+                                            <button type="submit">Save edit</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('delete_message', message_id=message['id']) }}" data-confirm="Delete this message for everyone?">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="message-danger-action" type="submit">Delete message</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('report_content') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="target_type" value="message">
+                                        <input type="hidden" name="target_id" value="{{ message['id'] }}">
+                                        <label for="report-message-{{ message['id'] }}">Report message</label>
+                                        <input id="report-message-{{ message['id'] }}" name="reason" maxlength="500" placeholder="Why are you reporting this?" required>
+                                        <button type="submit">Submit report</button>
+                                    </form>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('forward_message', message_id=message['id']) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <label for="forward-message-{{ message['id'] }}">Forward to</label>
+                                    <select id="forward-message-{{ message['id'] }}" name="recipient_id" required>
+                                        <option value="">Choose a person</option>
+                                        {% for person in forward_users %}
+                                            <option value="{{ person['id'] }}">{{ person['full_name'] }} (@{{ person['username'] }})</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit">Forward message</button>
+                                </form>
+                            </div>
+                        </details>
                     </div>
                 {% else %}
                     <div class="empty-feed"><p>Start the conversation.</p></div>
