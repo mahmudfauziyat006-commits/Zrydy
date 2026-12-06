@@ -686,3 +686,97 @@ body.zrydy-shell-page .zrydy-feed-layout .caught-up {
   scroll-snap-align:none !important;
   min-height:0 !important;
 }
+
+
+/* Story replies and quick reactions */
+body.zrydy-shell-page .story-interaction-bar {
+  display:grid;
+  gap:10px;
+  width:100%;
+  margin-top:12px;
+  padding:12px 14px;
+  border-top:1px solid rgba(125,110,255,.22);
+}
+body.zrydy-shell-page .story-reaction-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+body.zrydy-shell-page .story-reaction-actions button {
+  display:grid;
+  width:42px;
+  height:42px;
+  place-items:center;
+  border:1px solid rgba(133,112,255,.30);
+  border-radius:50%;
+  background:rgba(80,60,160,.18);
+  color:inherit;
+  font-size:1.2rem;
+  cursor:pointer;
+  transition:transform .16s ease,background .16s ease,border-color .16s ease;
+}
+body.zrydy-shell-page .story-reaction-actions button:hover,
+body.zrydy-shell-page .story-reaction-actions button.selected {
+  transform:translateY(-2px);
+  background:rgba(124,82,255,.32);
+  border-color:rgba(160,130,255,.8);
+}
+body.zrydy-shell-page .story-reply-form {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  margin:0;
+}
+body.zrydy-shell-page .story-reply-form input {
+  flex:1;
+  min-width:0;
+  min-height:44px;
+  padding:10px 13px;
+  border:1px solid rgba(133,112,255,.34);
+  border-radius:999px;
+  background:rgba(9,12,34,.86);
+  color:#fff;
+}
+body.zrydy-shell-page .story-reply-form button {
+  min-height:42px;
+  padding:9px 15px;
+  border:0;
+  border-radius:999px;
+  background:linear-gradient(110deg,#963eff,#4b22ed);
+  color:#fff;
+  font-weight:750;
+  cursor:pointer;
+}
+body.zrydy-shell-page .story-reply-form button:disabled,
+body.zrydy-shell-page .story-reaction-actions button:disabled {opacity:.55;cursor:wait}
+body.zrydy-shell-page .story-feedback {
+  min-height:1.2em;
+  margin:0;
+  color:#c8bcff;
+  font-size:.8rem;
+  text-align:center;
+}
+body.zrydy-shell-page .story-login-link {
+  justify-self:center;
+  color:#c9b9ff;
+  text-decoration:none;
+}
+body.zrydy-shell-page.light-mode .story-interaction-bar {border-color:#e2def2}
+body.zrydy-shell-page.light-mode .story-reaction-actions button {
+  color:#342a5b;
+  background:#f2efff;
+  border-color:#d8d0f2;
+}
+body.zrydy-shell-page.light-mode .story-reply-form input {
+  background:#fff;
+  color:#25213d;
+  border-color:#c9c4df;
+}
+body.zrydy-shell-page.light-mode .story-feedback {color:#51407f}
+@media(max-width:480px) {
+  body.zrydy-shell-page .story-interaction-bar {padding:10px}
+  body.zrydy-shell-page .story-reply-form {gap:6px}
+  body.zrydy-shell-page .story-reply-form button {padding-inline:12px}
+}
