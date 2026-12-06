@@ -31,7 +31,7 @@
                 <p>Meet in a public place, tell a trusted contact, arrange your own transport, and keep personal details private.</p>
             </aside>
             {% endif %}
-            <div class="message-list">
+            <div class="message-list" data-updates-url="{{ url_for('conversation_updates', user_id=other_user['id']) }}">
                 {% for message in messages %}
                     <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}" data-message-id="{{ message['id'] }}">
                         {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
@@ -111,7 +111,114 @@
                 });
             }
         }
+
         refreshPresence(); refreshReceipts(); setInterval(refreshPresence, 30000); setInterval(refreshReceipts, 10000);
+
+        // Pull only messages newer than the last rendered ID; pause while this tab is hidden.
+        let liveMessageList = document.querySelector('.message-list');
+        function latestRenderedMessageId() {
+            if (!liveMessageList) return 0;
+            return Array.from(liveMessageList.querySelectorAll('.message-bubble[data-message-id]'))
+                .reduce(function (latest, bubble) {
+                    return Math.max(latest, Number(bubble.dataset.messageId) || 0);
+                }, 0);
+        }
+        let lastLiveMessageId = latestRenderedMessageId();
+        let conversationPollInFlight = false;
+
+        function appendLiveMessage(message) {
+            if (!liveMessageList || liveMessageList.querySelector('[data-message-id="' + String(message.id) + '"]')) return;
+            const nearBottom = document.documentElement.scrollHeight -
+                (window.scrollY + window.innerHeight) < 260;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble ' + (message.is_mine ? 'sent' : 'received');
+            bubble.dataset.messageId = String(message.id);
+
+            if (message.media_url) {
+                let safeMediaUrl = '';
+                try {
+                    const parsedMediaUrl = new URL(message.media_url, window.location.origin);
+                    if (parsedMediaUrl.origin === window.location.origin) safeMediaUrl = parsedMediaUrl.href;
+                } catch (_) {}
+                if (safeMediaUrl) {
+                    let mediaNode;
+                    if (message.media_type === 'image') {
+                        mediaNode = document.createElement('img');
+                        mediaNode.alt = 'Shared image';
+                    } else if (message.media_type === 'video') {
+                        mediaNode = document.createElement('video');
+                        mediaNode.controls = true;
+                        mediaNode.playsInline = true;
+                    } else if (message.media_type === 'audio') {
+                        mediaNode = document.createElement('audio');
+                        mediaNode.controls = true;
+                    } else {
+                        mediaNode = document.createElement('a');
+                        mediaNode.textContent = 'Download attachment';
+                        mediaNode.href = safeMediaUrl;
+                    }
+                    mediaNode.classList.add('message-media');
+                    if (message.media_type !== 'file') mediaNode.src = safeMediaUrl;
+                    bubble.appendChild(mediaNode);
+                }
+            }
+
+            if (message.body) {
+                const body = document.createElement('p');
+                body.textContent = message.body;
+                bubble.appendChild(body);
+            }
+
+            const time = document.createElement('time');
+            time.textContent = message.created_at || '';
+            if (message.edited_at) time.textContent += ' · edited';
+            if (message.is_mine && message.is_read) time.textContent += ' · Seen';
+            bubble.appendChild(time);
+            liveMessageList.appendChild(bubble);
+            lastLiveMessageId = Math.max(lastLiveMessageId, Number(message.id) || 0);
+
+            if (nearBottom) {
+                bubble.scrollIntoView({
+                    behavior: document.body.classList.contains('zrydy-reduced-motion') ? 'auto' : 'smooth',
+                    block: 'end'
+                });
+            } else if (!message.is_mine && window.zrydyToast) {
+                window.zrydyToast('New message from ' + (message.sender_name || 'your contact'));
+            }
+        }
+
+        async function pollConversationUpdates() {
+            if (conversationPollInFlight || document.visibilityState === 'hidden' || !liveMessageList) return;
+            const updatesUrl = liveMessageList.dataset.updatesUrl;
+            if (!updatesUrl) return;
+            conversationPollInFlight = true;
+            try {
+                const url = new URL(updatesUrl, window.location.origin);
+                url.searchParams.set('after', String(lastLiveMessageId));
+                const response = await fetch(url.href, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: {'X-Requested-With': 'fetch'}
+                });
+                if (!response.ok) return;
+                const result = await response.json();
+                (result.messages || []).forEach(appendLiveMessage);
+                if (Number.isFinite(Number(result.after))) {
+                    lastLiveMessageId = Math.max(lastLiveMessageId, Number(result.after));
+                }
+                if ((result.messages || []).length) refreshReceipts();
+            } catch (_) {
+                // A brief network interruption should not interrupt the chat composer.
+            } finally {
+                conversationPollInFlight = false;
+            }
+        }
+        pollConversationUpdates();
+        window.setInterval(pollConversationUpdates, 5000);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') pollConversationUpdates();
+        });
 
         // Send, edit and delete messages in the background. Update the conversation in place.
         document.addEventListener('submit', async function(event) {
@@ -146,7 +253,11 @@
                     throw new Error(error ? error.textContent.trim() : 'That message action could not be completed.');
                 }
                 const currentList = document.querySelector('.message-list');
-                if (currentList) currentList.replaceWith(freshList);
+                if (currentList) {
+                    currentList.replaceWith(freshList);
+                    liveMessageList = freshList;
+                    lastLiveMessageId = latestRenderedMessageId();
+                }
                 if (isReply) {
                     const bodyInput = form.querySelector('[name="body"]');
                     const mediaInput = form.querySelector('[name="media"]');
