@@ -2110,7 +2110,7 @@ def admin():
         'live_pulses': fetch_scalar("SELECT COUNT(*) FROM pulses WHERE status = 'live'") or 0,
     }
     users = db.execute(
-        '''SELECT u.id, u.full_name, u.username, u.email, u.is_admin,
+        '''SELECT u.id, u.full_name, u.username, u.email, u.is_admin, u.is_suspended,
                   (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count
            FROM users u ORDER BY u.id DESC LIMIT 200'''
     ).fetchall()
