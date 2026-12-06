@@ -4149,10 +4149,172 @@ def admin_action():
         flash('Invalid moderation target.', 'error')
         return redirect(url_for('admin'))
 
-    if action in ('resolve_report', 'reopen_report'):
+    queue_media_to_delete = []
+    if action in {'dismiss_flag', 'warn_user', 'suspend_flagged_user', 'ban_user', 'remove_content'}:
+        flag = db.execute(
+            'SELECT * FROM moderation_queue WHERE id = ?',
+            (target_id,),
+        ).fetchone()
+        if flag is None or flag['status'] != 'open':
+            flash('That moderation item is no longer open.', 'error')
+            return redirect(url_for('admin'))
+
+        source_type = str(flag['source_type'] or '').lower()
+        source_id = int(flag['source_id'])
+        reason = request.form.get('reason', '').strip()[:1000] or str(flag['details'] or flag['reason'] or 'Reviewed by moderator')
+        target_user_id = None
+        content_exists = True
+
+        if source_type == 'user':
+            target_user_id = source_id
+            content_exists = get_user_by_id(source_id) is not None
+        elif source_type == 'post':
+            target = db.execute('SELECT user_id FROM posts WHERE id = ?', (source_id,)).fetchone()
+            target_user_id = target['user_id'] if target else None
+            content_exists = target is not None
+        elif source_type == 'comment':
+            target = db.execute('SELECT user_id FROM comments WHERE id = ?', (source_id,)).fetchone()
+            target_user_id = target['user_id'] if target else None
+            content_exists = target is not None
+        elif source_type in {'message', 'chat'}:
+            target = db.execute(
+                'SELECT sender_id, recipient_id FROM messages WHERE id = ?',
+                (source_id,),
+            ).fetchone() if source_type == 'message' else None
+            target_user_id = target['sender_id'] if target else source_id
+            content_exists = target is not None if source_type == 'message' else get_user_by_id(source_id) is not None
+        else:
+            content_exists = False
+
+        if action != 'dismiss_flag' and not content_exists:
+            flash('The reported content no longer exists. Dismiss this item instead.', 'error')
+            return redirect(url_for('admin'))
+
+        audit_action = {
+            'dismiss_flag': 'dismiss',
+            'warn_user': 'warn',
+            'suspend_flagged_user': 'suspend',
+            'ban_user': 'ban',
+            'remove_content': 'remove_content',
+        }[action]
+
+        if action == 'warn_user':
+            if target_user_id is None:
+                flash('This moderation item has no reportable member.', 'error')
+                return redirect(url_for('admin'))
+            notify(
+                target_user_id,
+                session['user_id'],
+                'moderation_warning',
+                'A moderator has issued a warning about activity on your account. Review the community rules.',
+                url_for('help'),
+            )
+        elif action in {'suspend_flagged_user', 'ban_user'}:
+            if target_user_id is None or target_user_id == session['user_id']:
+                flash('This account cannot be changed by this moderation action.', 'error')
+                return redirect(url_for('admin'))
+            target = get_user_by_id(target_user_id)
+            if target is None or target['is_admin']:
+                flash('Administrator accounts cannot be changed by the safety queue.', 'error')
+                return redirect(url_for('admin'))
+            db.execute(
+                '''UPDATE users SET is_suspended = 1, suspension_reason = ?,
+                   is_banned = ? WHERE id = ?''',
+                (reason[:500], 1 if action == 'ban_user' else 0, target_user_id),
+            )
+            db.execute(
+                '''INSERT INTO admin_audit_logs
+                   (admin_id, target_user_id, action, details)
+                   VALUES (?, ?, ?, ?)''',
+                (session['user_id'], target_user_id, audit_action, reason),
+            )
+        elif action == 'remove_content':
+            if source_type == 'post':
+                post = db.execute(
+                    'SELECT media_path, music_path FROM posts WHERE id = ?',
+                    (source_id,),
+                ).fetchone()
+                if post:
+                    queue_media_to_delete.extend(
+                        value for value in (post['media_path'], post['music_path']) if value
+                    )
+                db.execute('DELETE FROM pinned_posts WHERE post_id = ?', (source_id,))
+                for table in ('likes', 'post_reactions', 'comments', 'saved_posts', 'reposts'):
+                    db.execute(f'DELETE FROM {table} WHERE post_id = ?', (source_id,))
+                db.execute('DELETE FROM posts WHERE id = ?', (source_id,))
+            elif source_type == 'comment':
+                db.execute('DELETE FROM comments WHERE id = ?', (source_id,))
+            elif source_type == 'message':
+                message = db.execute(
+                    'SELECT media_path FROM messages WHERE id = ?', (source_id,)
+                ).fetchone()
+                if message and message['media_path']:
+                    queue_media_to_delete.append(message['media_path'])
+                db.execute(
+                    '''UPDATE messages SET is_deleted = 1, body = '', media_path = '',
+                       edited_at = CURRENT_TIMESTAMP WHERE id = ?''',
+                    (source_id,),
+                )
+            elif source_type == 'user':
+                if target_user_id is None or target_user_id == session['user_id']:
+                    flash('This account cannot be removed by the safety queue.', 'error')
+                    return redirect(url_for('admin'))
+                target = get_user_by_id(target_user_id)
+                if target is None or target['is_admin']:
+                    flash('Administrator accounts cannot be removed by the safety queue.', 'error')
+                    return redirect(url_for('admin'))
+                db.execute(
+                    '''UPDATE users SET is_suspended = 1, is_banned = 1,
+                       suspension_reason = ? WHERE id = ?''',
+                    (reason[:500], target_user_id),
+                )
+            else:
+                flash('This type of content cannot be removed from the safety queue.', 'error')
+                return redirect(url_for('admin'))
+
+        new_status = 'dismissed' if action == 'dismiss_flag' else 'resolved'
+        db.execute(
+            '''UPDATE moderation_queue SET status = ?, reviewed_at = CURRENT_TIMESTAMP
+               WHERE id = ?''',
+            (new_status, target_id),
+        )
+        db.execute(
+            '''INSERT INTO moderation_audit_log
+               (moderator_id, moderator_username, report_id, target_type, target_id, action, reason)
+               VALUES (?, ?, NULL, ?, ?, ?, ?)''',
+            (
+                session['user_id'],
+                str(session.get('username', 'moderator'))[:80],
+                source_type,
+                source_id,
+                audit_action,
+                reason,
+            ),
+        )
+        if action == 'dismiss_flag':
+            flash('Moderation flag dismissed and audited.', 'success')
+        elif action == 'warn_user':
+            flash('Warning sent and moderation decision audited.', 'success')
+        elif action == 'suspend_flagged_user':
+            flash('Account suspended and moderation decision audited.', 'success')
+        elif action == 'ban_user':
+            flash('Account banned and moderation decision audited.', 'success')
+        else:
+            flash('Reported content removed and moderation decision audited.', 'success')
+
+    elif action in ('resolve_report', 'reopen_report'):
         status = 'resolved' if action == 'resolve_report' else 'open'
-        db.execute('UPDATE reports SET status = ? WHERE id = ?', (status, target_id))
-        flash('Report updated.', 'success')
+        updated = db.execute('UPDATE reports SET status = ? WHERE id = ?', (status, target_id))
+        if updated.rowcount != 1:
+            flash('Report not found.', 'error')
+            return redirect(url_for('admin'))
+        db.execute(
+            '''INSERT INTO admin_audit_logs
+               (admin_id, target_user_id, action, details)
+               VALUES (?, NULL, ?, ?)''',
+            (session['user_id'], action, f'Report {target_id} set to {status}.'),
+        )
+        flash('Report updated and audit logged.', 'success')
     elif action in ('suspend_user', 'restore_user'):
         if target_id == session['user_id']:
             flash('You cannot suspend your own administrator account.', 'error')
@@ -4180,17 +4342,48 @@ def admin_action():
             'error',
         )
     elif action == 'delete_message':
+        message = db.execute('SELECT sender_id, media_path FROM messages WHERE id = ?', (target_id,)).fetchone()
+        if message is None:
+            flash('Message not found.', 'error')
+            return redirect(url_for('admin'))
+        if message['media_path']:
+            queue_media_to_delete.append(message['media_path'])
         db.execute("UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?", (target_id,))
+        db.execute(
+            'INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+            (session['user_id'], message['sender_id'], 'delete_message', 'Message removed by safety moderation.'),
+        )
         flash('Reported message removed.', 'success')
     elif action == 'delete_post':
-        db.execute('DELETE FROM likes WHERE post_id = ?', (target_id,))
-        db.execute('DELETE FROM post_reactions WHERE post_id = ?', (target_id,))
-        db.execute('DELETE FROM comments WHERE post_id = ?', (target_id,))
-        db.execute('DELETE FROM saved_posts WHERE post_id = ?', (target_id,))
-        db.execute('DELETE FROM reposts WHERE post_id = ?', (target_id,))
+        post = db.execute('SELECT user_id, media_path, music_path FROM posts WHERE id = ?', (target_id,)).fetchone()
+        if post is None:
+            flash('Post not found.', 'error')
+            return redirect(url_for('admin'))
+        queue_media_to_delete.extend(value for value in (post['media_path'], post['music_path']) if value)
+        db.execute('DELETE FROM pinned_posts WHERE post_id = ?', (target_id,))
+        for table in ('likes', 'post_reactions', 'comments', 'saved_posts', 'reposts'):
+            db.execute(f'DELETE FROM {table} WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM posts WHERE id = ?', (target_id,))
+        db.execute(
+            'INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+            (session['user_id'], post['user_id'], 'delete_post', 'Post removed by safety moderation.'),
+        )
         flash('Post removed.', 'success')
     else:
+        flash('That admin action is not available yet.', 'error')
+    db.commit()
+    for media_key in queue_media_to_delete:
+        scope = (
+            'private'
+            if is_storage_key(media_key, 'private')
+            or (PRIVATE_UPLOAD_FOLDER / Path(media_key).name).is_file()
+            else 'public'
+        )
+        try:
+            delete_stored_media(scope, media_key, UPLOAD_FOLDER)
+        except (OSError, MediaStorageError):
+            app.logger.warning('Could not remove moderated media: %s', media_key)
+    return redirect(url_for('admin'))    else:
         flash('That admin action is not available yet.', 'error')
     db.commit()
     return redirect(url_for('admin'))
