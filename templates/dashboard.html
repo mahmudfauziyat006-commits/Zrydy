@@ -12,6 +12,7 @@
     <title>Zrydy Feed</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-futuristic-stories') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-neon-dashboard-v1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -69,6 +70,22 @@
                     {% endfor %}
                 {% endwith %}
             </div>
+
+            <section class="zrydy-quick-composer" aria-label="Create a post">
+                <div class="quick-composer-top">
+                    <a href="{{ url_for('me') }}" aria-label="Your profile">
+                        {% if user.get('profile_picture') %}<img class="quick-composer-avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="Your profile">{% else %}<span class="quick-composer-avatar">{{ user['full_name'][:1] }}</span>{% endif %}
+                    </a>
+                    <a class="quick-composer-prompt" href="{{ url_for('create_post') }}">What's on your mind?</a>
+                </div>
+                <div class="quick-composer-actions">
+                    <a href="{{ url_for('create_post', flow='post') }}">▧ Photo</a>
+                    <a href="{{ url_for('create_post', flow='post') }}">▶ Video</a>
+                    <a href="{{ url_for('live') }}">● Live</a>
+                    <a href="{{ url_for('create_post', flow='post') }}">☺ Feeling</a>
+                    <a href="{{ url_for('create_post') }}">➤ Create post</a>
+                </div>
+            </section>
 
             <section class="stories-section" aria-label="Stories">
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
