@@ -2985,8 +2985,9 @@ def info_page(title, heading, content):
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{{ title }}</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
     </head>
-    <body class="info-page">
+    <body class="zrydy-unified auth-page dark-mode">
         <div class="auth-container">
             <h1>{{ heading }}</h1>
             <p>{{ content|safe }}</p>
