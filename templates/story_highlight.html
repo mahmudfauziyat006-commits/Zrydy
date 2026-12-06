@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101315">
+    <title>{{ highlight['title'] }} · @{{ highlight['username'] }} | Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "_zrydy_shell.html" %}
+    <nav class="topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
+        <div class="nav-actions">
+            <a href="{{ url_for('view_profile', user_id=highlight['user_id']) }}">Back to @{{ highlight['username'] }}</a>
+            <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
+        </div>
+    </nav>
+    <main id="main-content" class="story-highlight-page">
+        <header class="story-highlight-page-heading">
+            <p class="profile-handle">STORY HIGHLIGHT · @{{ highlight['username'] }}</p>
+            <h1>{{ highlight['title'] }}</h1>
+            <p>{{ stories|length }} saved {{ 'story' if stories|length == 1 else 'stories' }} from {{ highlight['full_name'] }}</p>
+            {% if is_owner %}
+                <form method="POST" action="{{ url_for('delete_story_highlight', highlight_id=highlight['id']) }}" onsubmit="return confirm('Delete this highlight? The original stories will not be deleted.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="story-highlight-delete" type="submit">Delete highlight</button>
+                </form>
+            {% endif %}
+        </header>
+        <section class="story-highlight-items" aria-label="Saved stories">
+            {% for story in stories %}
+                <article class="story-highlight-item">
+                    <div class="story-highlight-item-meta">
+                        <span>@{{ highlight['username'] }}</span>
+                        <time>{{ story['created_at'] }}</time>
+                    </div>
+                    {% if story['media_path'] and story['media_type'] == 'image' %}
+                        <img class="story-highlight-media" src="{{ url_for('story_asset', story_id=story['id']) }}" alt="Saved story">
+                    {% elif story['media_path'] and story['media_type'] == 'video' %}
+                        <video class="story-highlight-media" controls playsinline preload="metadata" src="{{ url_for('story_asset', story_id=story['id']) }}"></video>
+                    {% endif %}
+                    {% if story['caption'] %}<p class="story-highlight-caption">{{ story['caption'] }}</p>{% endif %}
+                    <small>{{ story['view_count'] }} {{ 'view' if story['view_count'] == 1 else 'views' }} when originally posted</small>
+                </article>
+            {% else %}
+                <div class="story-highlight-empty">
+                    <h2>This highlight is empty</h2>
+                    <p>Save a story to this collection to bring it back here.</p>
+                </div>
+            {% endfor %}
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
