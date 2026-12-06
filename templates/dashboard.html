@@ -361,13 +361,6 @@
         document.body.classList.toggle('dark-mode', initialTheme === 'dark');
         document.body.classList.toggle('light-mode', initialTheme === 'light');
         document.getElementById('theme-toggle').textContent = initialTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        document.getElementById('theme-toggle').addEventListener('click', function () {
-            const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-            document.body.classList.toggle('dark-mode', nextTheme === 'dark');
-            document.body.classList.toggle('light-mode', nextTheme === 'light');
-            localStorage.setItem('zrydy-theme', nextTheme);
-            this.textContent = nextTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        });
         const digestModeForm = document.querySelector('.digest-mode-form');
         if (digestModeForm) {
             digestModeForm.addEventListener('submit', function () {
@@ -651,18 +644,25 @@
             }
         });
         if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
-        let lastNotificationCount = {{ unread_message_count }};
+        let lastNotificationCount = {{ unread_message_count + unread_notification_count }};
         setInterval(function () {
-            fetch('{{ url_for('notifications') }}').then(response => response.json()).then(data => {
-                const link = document.getElementById('messages-link');
-                link.textContent = data.messages.length ? 'Inbox (' + data.messages.length + ')' : 'Inbox';
-                const notificationLink = document.getElementById('notification-link');
-                notificationLink.textContent = data.notifications.length ? 'Notifications (' + data.notifications.length + ')' : 'Notifications';
-                if (data.count > lastNotificationCount && Notification.permission === 'granted') {
-                    new Notification('New Zrydy message', {body: data.messages[0].full_name + ' sent you a message.'});
-                }
-                lastNotificationCount = data.count;
-            }).catch(function () {});
+            fetch('{{ url_for('notifications') }}', {headers: {'X-Requested-With': 'fetch'}})
+                .then(response => response.json())
+                .then(data => {
+                    const messageBadge = document.querySelector('#messages-link b');
+                    const notificationBadge = document.querySelector('#notification-link b');
+                    if (messageBadge) messageBadge.textContent = data.message_count ? String(data.message_count) : '';
+                    if (notificationBadge) notificationBadge.textContent = data.notification_count ? String(data.notification_count) : '';
+                    if (data.count > lastNotificationCount && Notification.permission === 'granted') {
+                        const latestMessage = data.messages[0];
+                        const latestAlert = data.notifications[0];
+                        new Notification('Zrydy update', {
+                            body: latestMessage ? latestMessage.full_name + ' sent you a message.' :
+                                (latestAlert ? latestAlert.body : 'You have a new update.')
+                        });
+                    }
+                    lastNotificationCount = data.count;
+                }).catch(function () {});
         }, 10000);
 
         function sharePost(url, text) {
