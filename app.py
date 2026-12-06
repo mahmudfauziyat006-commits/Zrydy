@@ -3322,12 +3322,34 @@ def delete_account():
         return redirect(url_for('profile'))
     db = get_db()
     user_id = session['user_id']
-    db.execute('DELETE FROM likes WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM post_reactions WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM comments WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM saved_posts WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM reposts WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM pinned_posts WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (user_id, user_id))
+    # Remove every interaction attached to the account or to posts being deleted.
+    owned_post_ids = db.execute(
+        'SELECT id FROM posts WHERE user_id = ?', (user_id,)
+    ).fetchall()
+    db.execute(
+        'DELETE FROM likes WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM post_reactions WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM comments WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM saved_posts WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM reposts WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM pinned_posts WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)',
+        (user_id, user_id),
+    )
     db.execute('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', (user_id, user_id))
     db.execute('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', (user_id, user_id))
     db.execute('DELETE FROM mutes WHERE muter_id = ? OR muted_id = ?', (user_id, user_id))
