@@ -1578,3 +1578,73 @@ def test_account_closure_anonymizes_identity_but_preserves_exchange_ledger(clien
     assert stale_dashboard.headers['Location'].endswith('/login')
     with stale_client.session_transaction() as stale_session:
         assert 'user_id' not in stale_session
+
+
+def test_group_chat_hides_blocked_members_and_skips_their_notifications(client):
+    login(client)
+    from app import get_db
+
+    with app.app_context():
+        db = get_db()
+        viewer_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        blocked_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Blocked Group Member', 'group_hidden_member', 'group-hidden@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        active_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Visible Group Member', 'group_visible_member', 'group-visible@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        group_id = db.execute(
+            'INSERT INTO groups (name, owner_id) VALUES (?, ?) RETURNING id',
+            ('Block-aware group', viewer_id),
+        ).fetchone()['id']
+        db.executemany(
+            'INSERT INTO group_members (group_id, user_id) VALUES (?, ?)',
+            [(group_id, viewer_id), (group_id, blocked_id), (group_id, active_id)],
+        )
+        db.execute(
+            'INSERT INTO group_messages (group_id, sender_id, body) VALUES (?, ?, ?)',
+            (group_id, blocked_id, 'Hidden blocked message'),
+        )
+        db.execute(
+            'INSERT INTO group_messages (group_id, sender_id, body) VALUES (?, ?, ?)',
+            (group_id, active_id, 'Visible group message'),
+        )
+        # The other member blocked the viewer, so this is a reverse-direction block.
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (blocked_id, viewer_id),
+        )
+        db.commit()
+
+    page = client.get(f'/groups/{group_id}')
+    assert page.status_code == 200
+    assert b'Visible group message' in page.data
+    assert b'Hidden blocked message' not in page.data
+    assert b'group_visible_member' in page.data
+    assert b'group_hidden_member' not in page.data
+
+    sent = client.post(
+        f'/groups/{group_id}',
+        data={'body': 'New group message from viewer'},
+    )
+    assert sent.status_code == 302
+    with app.app_context():
+        db = get_db()
+        assert db.execute(
+            '''SELECT 1 FROM notifications
+               WHERE user_id = ? AND kind = 'message'
+                 AND body LIKE 'New group message in Block-aware group.%' ''',
+            (blocked_id,),
+        ).fetchone() is None
+        assert db.execute(
+            '''SELECT 1 FROM notifications
+               WHERE user_id = ? AND kind = 'message'
+                 AND body LIKE 'New group message in Block-aware group.%' ''',
+            (active_id,),
+        ).fetchone() is not None
