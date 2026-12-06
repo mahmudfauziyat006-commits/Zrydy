@@ -1566,3 +1566,15 @@ def test_account_closure_anonymizes_identity_but_preserves_exchange_ledger(clien
     assert client.get(f'/profile/{user_id}').status_code == 404
     with client.session_transaction() as session:
         assert 'user_id' not in session
+
+    # A separate, previously signed-in browser session must also be revoked.
+    import app as app_module
+    stale_client = app_module.app.test_client()
+    with stale_client.session_transaction() as stale_session:
+        stale_session['user_id'] = user_id
+        stale_session['username'] = f'deleted_member_{user_id}'
+    stale_dashboard = stale_client.get('/dashboard')
+    assert stale_dashboard.status_code == 302
+    assert stale_dashboard.headers['Location'].endswith('/login')
+    with stale_client.session_transaction() as stale_session:
+        assert 'user_id' not in stale_session
