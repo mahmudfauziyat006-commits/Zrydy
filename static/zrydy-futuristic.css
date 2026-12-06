@@ -1100,3 +1100,68 @@ body.zrydy-shell-page .story-highlight-form[hidden],
 body.zrydy-shell-page .story-poll-card[hidden] {
   display:none !important;
 }
+
+
+/* Admin moderation queue controls */
+body.zrydy-shell-page .admin-queue-action-form {
+  display:grid;
+  grid-template-columns:minmax(140px,190px) minmax(160px,1fr) auto;
+  gap:8px;
+  align-items:center;
+  width:100%;
+  margin:10px 0 0;
+}
+body.zrydy-shell-page .admin-queue-action-form select,
+body.zrydy-shell-page .admin-queue-action-form input {
+  min-width:0;
+  min-height:40px;
+  padding:8px 10px;
+  border:1px solid rgba(125,109,255,.3);
+  border-radius:10px;
+  background:#0e1232;
+  color:#f4f1ff;
+}
+body.zrydy-shell-page .admin-queue-action-form button {
+  min-height:40px;
+  padding:8px 13px;
+  border:0;
+  border-radius:10px;
+  background:linear-gradient(105deg,#8b45ed,#4b2bc4);
+  color:#fff;
+  font-weight:800;
+  cursor:pointer;
+}
+body.zrydy-shell-page .admin-report-row blockquote {
+  margin:8px 0 0;
+  padding:9px 12px;
+  border-left:3px solid rgba(141,111,255,.65);
+  border-radius:0 9px 9px 0;
+  background:rgba(97,75,169,.12);
+  color:#c8c3e5;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+body.zrydy-shell-page .admin-delete-note {
+  display:block;
+  max-width:360px;
+  color:#aaa7d6;
+  font-size:.75rem;
+  line-height:1.45;
+}
+body.zrydy-shell-page.light-mode .admin-queue-action-form select,
+body.zrydy-shell-page.light-mode .admin-queue-action-form input {
+  background:#fff;
+  color:#26213f;
+  border-color:#d5cfe8;
+}
+body.zrydy-shell-page.light-mode .admin-report-row blockquote {
+  background:#f6f3ff;
+  color:#4f4867;
+  border-color:#9b7ce8;
+}
+body.zrydy-shell-page.light-mode .admin-delete-note {color:#68627f}
+@media(max-width:700px) {
+  body.zrydy-shell-page .admin-queue-action-form {
+    grid-template-columns:1fr;
+  }
+}
