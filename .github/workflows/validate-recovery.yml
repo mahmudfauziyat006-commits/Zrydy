@@ -43,7 +43,7 @@ jobs:
               tables = {row['name'] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
               assert {'is_suspended', 'suspension_reason'} <= users
               assert {'edited_at', 'read_at', 'is_deleted', 'expires_at'} <= messages
-              assert {'music_path'} <= posts
+              assert {'music_path', 'draft'} <= posts
               assert {'hidden_conversations', 'admin_audit_logs'} <= tables
               db.execute(
                   'INSERT INTO users (full_name, username, email, password_hash, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?)',
@@ -69,6 +69,42 @@ jobs:
           with app.app.app_context():
               db = app.get_db()
               assert app.fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ?', (user_id,)) == 1
+          draft_response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Private draft test',
+              'post_action': 'draft'
+          })
+          assert draft_response.status_code == 302, draft_response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              draft_id = app.fetch_scalar(
+                  'SELECT id FROM posts WHERE user_id = ? AND draft = 1 ORDER BY id DESC LIMIT 1',
+                  (user_id,)
+              )
+              assert draft_id
+          assert client.get('/me?section=drafts').status_code == 200
+          with app.app.app_context():
+              db = app.get_db()
+              db.execute(
+                  'INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)',
+                  (recipient_id, user_id)
+              )
+              db.execute(
+                  'INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)',
+                  (user_id, recipient_id)
+              )
+              db.commit()
+          followers_response = client.get('/me?section=followers')
+          following_response = client.get('/me?section=following')
+          assert followers_response.status_code == 200 and b'ci_recipient' in followers_response.data
+          assert following_response.status_code == 200 and b'ci_recipient' in following_response.data
+          publish_draft_response = client.post('/draft/{}/publish'.format(draft_id), data={
+              'csrf_token': 'ci-only-csrf-token'
+          })
+          assert publish_draft_response.status_code == 302
+          with app.app.app_context():
+              db = app.get_db()
+              assert app.fetch_scalar('SELECT draft FROM posts WHERE id = ?', (draft_id,)) == 0
           from io import BytesIO
           response = client.post('/create-post', data={
               'csrf_token': 'ci-only-csrf-token',
@@ -112,5 +148,5 @@ jobs:
           assert dashboard_response.status_code == 200, dashboard_response.get_data(as_text=True)
           trending_response = client.get('/dashboard?feed=trending')
           assert trending_response.status_code == 200, trending_response.get_data(as_text=True)
-          print('Zrydy startup, migrations, caption/photo/sound publishing, dashboard, and trending feed passed.')
+          print('Zrydy startup, migrations, posts, private drafts, Me hub, follower lists, chat actions, dashboard, and trending feed passed.')
           PY
