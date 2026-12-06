@@ -385,6 +385,7 @@ def init_postgres_db():
     db.execute("ALTER TABLE posts ADD COLUMN IF NOT EXISTS is_living_drop INTEGER NOT NULL DEFAULT 0")
     db.execute("ALTER TABLE posts ADD COLUMN IF NOT EXISTS draft INTEGER NOT NULL DEFAULT 0")
     db.execute("ALTER TABLE posts ADD COLUMN IF NOT EXISTS privacy TEXT DEFAULT 'public'")
+    db.execute("ALTER TABLE posts ADD COLUMN IF NOT EXISTS music_path TEXT DEFAULT ''")
     db.execute('ALTER TABLE comments ADD COLUMN IF NOT EXISTS parent_id INTEGER')
     db.execute('''CREATE TABLE IF NOT EXISTS pulses (
         id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL,
@@ -615,6 +616,7 @@ def init_db():
         )''')
         post_columns = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
         for column, definition in {
+            'music_path': 'TEXT DEFAULT ""',
             'is_living_drop': 'INTEGER NOT NULL DEFAULT 0',
             'draft': 'INTEGER NOT NULL DEFAULT 0',
             'privacy': 'TEXT DEFAULT "public"',
@@ -1686,7 +1688,7 @@ def conversation(user_id):
         ):
             return 'Message limit reached. Please try again later.', 429
         body = request.form.get('body', '').strip()
-        media = request.files.get('media')
+        media = request.files.get('media') or request.files.get('camera_media')
         media_path = ''
         media_type = 'text'
         if media and media.filename:
@@ -1994,8 +1996,8 @@ def create_post():
 
         db = get_db()
         db.execute(
-            'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy) VALUES (?, ?, ?, ?, ?, ?)',
-            (session['user_id'], caption, media_path, media_type, is_living_drop, privacy),
+            'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy, music_path) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, music_path),
         )
         db.commit()
         flash('Post created successfully! Video uploads are capped at 10 minutes.', 'success')
