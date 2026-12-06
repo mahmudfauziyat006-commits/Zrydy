@@ -107,7 +107,9 @@
                                 data-story-handle="@{{ story['username'] }}" data-story-caption="{{ story['caption'] }}"
                                 data-story-type="{{ story['media_type'] }}"
                                 data-view-count="{{ story['view_count'] }}"
-                                data-story-src="{{ url_for('uploaded_file', filename=story['media_path']) if story['media_path'] else '' }}"
+                                data-story-src="{{ url_for('story_asset', story_id=story['id']) if story['media_path'] else '' }}"
+                                data-story-react-url="{{ url_for('react_to_story', story_id=story['id']) if session.get('user_id') else '' }}"
+                                data-story-reply-url="{{ url_for('reply_to_story', story_id=story['id']) if session.get('user_id') else '' }}"
                                 data-story-view-url="{{ url_for('view_story', story_id=story['id']) if session.get('user_id') else '' }}">
                             {% if story['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=story['profile_picture']) }}" alt="">{% else %}<span class="story-avatar-fallback">{{ story['full_name'][:1] }}</span>{% endif %}
                             <span class="story-name">{{ story['username'] }}</span>
@@ -337,6 +339,23 @@
             <video class="story-viewer-video" playsinline controls hidden></video>
             <p class="story-viewer-caption"></p>
             <span class="story-view-count"></span>
+            <div class="story-interaction-bar">
+                {% if session.get('user_id') %}
+                    <div class="story-reaction-actions" aria-label="React to this story">
+                        {% for reaction in ['❤️', '😂', '😍', '🔥', '👏'] %}
+                            <button type="button" data-story-reaction="{{ reaction }}" aria-label="React {{ reaction }}">{{ reaction }}</button>
+                        {% endfor %}
+                    </div>
+                    <form class="story-reply-form" data-story-reply-form>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="body" maxlength="500" placeholder="Reply to this story..." autocomplete="off" required>
+                        <button type="submit">Send</button>
+                    </form>
+                {% else %}
+                    <a class="story-login-link" href="{{ url_for('login') }}">Log in to react or reply</a>
+                {% endif %}
+                <p class="story-feedback" data-story-feedback role="status" aria-live="polite"></p>
+            </div>
         </div>
     </div>
     <div class="social-toast" role="status" aria-live="polite"></div>
@@ -589,7 +608,65 @@
         });
 
         const storyViewer = document.getElementById('story-viewer');
+        const storyReplyForm = storyViewer.querySelector('[data-story-reply-form]');
+        const storyFeedback = storyViewer.querySelector('[data-story-feedback]');
+        let activeStoryReactUrl = '';
+        let activeStoryReplyUrl = '';
         let storyTimer;
+        function resetStoryTimer(delay = 15000) {
+            clearTimeout(storyTimer);
+            if (!storyViewer.hidden) storyTimer = setTimeout(closeStoryViewer, delay);
+        }
+        storyViewer.querySelectorAll('[data-story-reaction]').forEach(button => button.addEventListener('click', async () => {
+            if (!activeStoryReactUrl) return;
+            const csrf = document.querySelector('meta[name="csrf-token"]').content;
+            const reaction = button.dataset.storyReaction;
+            button.disabled = true;
+            try {
+                const response = await fetch(activeStoryReactUrl, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+                    body: JSON.stringify({reaction})
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Reaction could not be saved.');
+                storyFeedback.textContent = result.reaction ? 'Your reaction was sent.' : 'Your reaction was removed.';
+                storyViewer.querySelectorAll('[data-story-reaction]').forEach(item => {
+                    item.classList.toggle('selected', item === button && Boolean(result.reaction));
+                });
+                resetStoryTimer();
+            } catch (error) {
+                storyFeedback.textContent = error.message || 'Reaction could not be saved.';
+            } finally {
+                button.disabled = false;
+            }
+        }));
+        storyReplyForm?.addEventListener('focusin', () => clearTimeout(storyTimer));
+        storyReplyForm?.addEventListener('focusout', () => resetStoryTimer(15000));
+        storyReplyForm?.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!activeStoryReplyUrl) return;
+            const body = storyReplyForm.querySelector('[name="body"]');
+            const sendButton = storyReplyForm.querySelector('button[type="submit"]');
+            if (!body.value.trim()) return;
+            sendButton.disabled = true;
+            try {
+                const response = await fetch(activeStoryReplyUrl, {
+                    method: 'POST',
+                    body: new FormData(storyReplyForm),
+                    headers: {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content}
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Your reply could not be sent.');
+                body.value = '';
+                storyFeedback.textContent = result.message || 'Reply sent.';
+                resetStoryTimer();
+            } catch (error) {
+                storyFeedback.textContent = error.message || 'Your reply could not be sent.';
+            } finally {
+                sendButton.disabled = false;
+            }
+        });
         function closeStoryViewer() {
             clearTimeout(storyTimer);
             storyViewer.hidden = true;
@@ -600,9 +677,17 @@
             video.removeAttribute('src');
             video.hidden = true;
             storyViewer.querySelector('.story-viewer-image').hidden = true;
+            if (storyReplyForm) storyReplyForm.reset();
+            if (storyFeedback) storyFeedback.textContent = '';
+            activeStoryReactUrl = '';
+            activeStoryReplyUrl = '';
         }
         document.querySelectorAll('[data-story-id]').forEach(story => story.addEventListener('click', async () => {
             storyViewer.hidden = false;
+            activeStoryReactUrl = story.dataset.storyReactUrl || '';
+            activeStoryReplyUrl = story.dataset.storyReplyUrl || '';
+            storyViewer.querySelectorAll('[data-story-reaction]').forEach(item => item.classList.remove('selected'));
+            if (storyFeedback) storyFeedback.textContent = '';
             storyViewer.setAttribute('aria-hidden', 'false');
             document.body.classList.add('story-open');
             storyViewer.querySelector('[data-viewer-name]').textContent = story.dataset.storyName;
@@ -631,7 +716,7 @@
                 } catch (_) {}
             }
             clearTimeout(storyTimer);
-            storyTimer = setTimeout(closeStoryViewer, 7000);
+            resetStoryTimer(15000);
         }));
         storyViewer.querySelector('.story-close').addEventListener('click', closeStoryViewer);
         storyViewer.addEventListener('click', event => { if (event.target === storyViewer) closeStoryViewer(); });
