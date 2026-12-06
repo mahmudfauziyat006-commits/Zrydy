@@ -131,6 +131,20 @@
                 <p class="admin-empty" id="accounts-no-match" hidden>No accounts match that search.</p>
             </div>
         </section>
+        <section class="admin-section" aria-labelledby="audit-title">
+            <div class="admin-section-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h2 id="audit-title">Administrator activity log</h2></div><span>Latest 50 actions</span></div>
+            <div class="admin-audit-list">
+                {% for entry in audit_logs %}
+                    <article class="admin-report-row">
+                        <div class="admin-report-info">
+                            <strong>{{ entry['action']|replace('_', ' ')|title }}</strong>
+                            <small>By @{{ entry['admin_username'] or 'former admin' }}{% if entry['target_username'] %} · Account @{{ entry['target_username'] }}{% endif %} · {{ entry['created_at'] }}</small>
+                            {% if entry['details'] %}<p>{{ entry['details'] }}</p>{% endif %}
+                        </div>
+                    </article>
+                {% else %}<p class="admin-empty">No administrator actions recorded yet.</p>{% endfor %}
+            </div>
+        </section>
         <a class="admin-back-link" href="{{ url_for('dashboard') }}">← Return to Zrydy</a>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
