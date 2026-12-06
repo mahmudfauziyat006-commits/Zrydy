@@ -78,5 +78,9 @@ jobs:
                   (user_id,)
               ).fetchone()
               assert saved and saved['media_path'] and saved['music_path']
-          print('Zrydy startup, migrations, and caption/photo/sound post publishing passed.')
+          dashboard_response = client.get('/dashboard')
+          assert dashboard_response.status_code == 200, dashboard_response.get_data(as_text=True)
+          trending_response = client.get('/dashboard?feed=trending')
+          assert trending_response.status_code == 200, trending_response.get_data(as_text=True)
+          print('Zrydy startup, migrations, caption/photo/sound publishing, dashboard, and trending feed passed.')
           PY
