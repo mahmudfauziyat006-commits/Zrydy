@@ -898,10 +898,10 @@ def get_feed_posts(query='', feed_mode='for_you'):
         {radar_clause}
         {saved_clause}
         {blocked_clause}
-        ORDER BY p.created_at DESC
+        ORDER BY {order_clause}
         '''.format(following_clause=following_clause, living_drop_clause=living_drop_clause,
                    inner_circle_clause=inner_circle_clause, radar_clause=radar_clause,
-                   saved_clause=saved_clause, blocked_clause=blocked_clause),
+                   saved_clause=saved_clause, blocked_clause=blocked_clause, order_clause=order_clause),
         parameters,
     ).fetchall()
     posts = [dict(row) for row in rows]
