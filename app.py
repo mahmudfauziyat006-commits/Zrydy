@@ -46,8 +46,15 @@ def save_media_upload(upload, scope, local_directory):
     if not safe_name:
         raise ValueError('Choose a valid file name.')
     if media_storage.enabled:
+        stream = upload.stream
+        position = stream.tell()
+        stream.seek(0, os.SEEK_END)
+        size = stream.tell()
+        stream.seek(position)
+        if size > 50 * 1024 * 1024:
+            raise ValueError('This free Supabase bucket currently accepts files up to 50 MB. Choose a smaller file.')
         key = media_storage.make_key(scope, safe_name)
-        media_storage.upload(scope, key, upload.stream, upload.mimetype or 'application/octet-stream')
+        media_storage.upload(scope, key, stream, upload.mimetype or 'application/octet-stream')
         return key
     local_directory.mkdir(parents=True, exist_ok=True)
     local_name = f"{secrets.token_hex(12)}{Path(safe_name).suffix.lower()}"
@@ -1450,7 +1457,7 @@ def create_story():
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
         try:
             media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
-        except (MediaStorageError, OSError):
+        except (MediaStorageError, OSError, ValueError):
             app.logger.exception('Story media upload failed')
             flash('Zrydy could not store that story. Please try again.', 'error')
             return redirect(url_for('dashboard'))
