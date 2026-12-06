@@ -1106,6 +1106,7 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         JOIN users u ON u.id = p.user_id
         WHERE (? = '' OR p.caption LIKE ? OR u.username LIKE ? OR u.full_name LIKE ?)
         AND COALESCE(p.draft, 0) = 0
+        AND COALESCE(u.is_suspended, 0) = 0
         {following_clause}
         {living_drop_clause}
         {inner_circle_clause}
@@ -1170,13 +1171,18 @@ def get_active_stories():
            LEFT JOIN polls story_poll
              ON story_poll.story_id = s.id AND story_poll.expires_at > ?
            WHERE s.expires_at > ?
+             AND COALESCE(u.is_suspended, 0) = 0
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
                  WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
                     OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
              )
+             AND NOT EXISTS (
+                 SELECT 1 FROM mutes m
+                 WHERE m.muter_id = ? AND m.muted_id = s.user_id
+             )
            ORDER BY s.created_at DESC LIMIT 40''',
-        (viewer_id, viewer_id, current_time, current_time, viewer_id, viewer_id),
+        (viewer_id, viewer_id, current_time, current_time, viewer_id, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1189,12 +1195,17 @@ def search_users(query):
              (SELECT COUNT(*) FROM follows f WHERE f.followed_id = users.id) AS follower_count
         FROM users
                 WHERE id != ?
-                    AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = users.id)
+                    AND COALESCE(is_suspended, 0) = 0
+                    AND NOT EXISTS (
+                        SELECT 1 FROM blocks b
+                        WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+                           OR (b.blocker_id = users.id AND b.blocked_id = ?)
+                    )
                     AND (? = '' OR full_name LIKE ? OR username LIKE ?)
         ORDER BY username
         LIMIT 25
         ''',
-                (session['user_id'], session['user_id'], query.strip(), search, search),
+                (session['user_id'], session['user_id'], session['user_id'], query.strip(), search, search),
     ).fetchall()
 
 
@@ -1724,9 +1735,12 @@ def dashboard():
         ]
 
     trend_rows = get_db().execute(
-        '''SELECT caption FROM posts
-           WHERE COALESCE(draft, 0) = 0 AND COALESCE(privacy, 'public') = 'public'
-           ORDER BY created_at DESC, id DESC LIMIT 300'''
+        '''SELECT p.caption
+           FROM posts p JOIN users u ON u.id = p.user_id
+           WHERE COALESCE(p.draft, 0) = 0
+             AND COALESCE(p.privacy, 'public') = 'public'
+             AND COALESCE(u.is_suspended, 0) = 0
+           ORDER BY p.created_at DESC, p.id DESC LIMIT 300'''
     ).fetchall()
     trend_counts = {}
     for trend_row in trend_rows:
