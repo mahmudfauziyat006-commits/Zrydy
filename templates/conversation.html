@@ -16,7 +16,7 @@
         <section class="conversation-panel">
             <header class="conversation-header">
                 {% if other_user['profile_picture'] %}<img class="avatar-image large-avatar" src="{{ url_for('uploaded_file', filename=other_user['profile_picture']) }}" alt="Profile picture">{% else %}<span class="large-avatar">{{ other_user['full_name'][:1] }}</span>{% endif %}
-                <div><h1>{{ other_user['full_name'] }}</h1><p>@{{ other_user['username'] }}</p></div>
+                <div><h1>{{ other_user['full_name'] }}</h1><p>@{{ other_user['username'] }} · {% if other_user_online %}Online{% else %}Offline{% endif %}</p></div>
                 <div class="call-actions">
                     {% if other_user['phone'] %}<a class="call-link" href="tel:{{ other_user['phone'] }}">Call</a>{% endif %}
                     <a class="call-link" target="_blank" rel="noopener" href="https://meet.jit.si/zrydy-{{ session['user_id'] }}-{{ other_user['id'] }}">Video call</a>
@@ -34,7 +34,15 @@
                     <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}">
                         {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
                         <p>{{ message['body'] }}</p>
-                        <time>{{ message['created_at'] }}</time>
+                        <time>{{ message['created_at'] }}{% if message['edited_at'] %} · edited{% endif %}{% if message['sender_id'] == session['user_id'] and message['is_read'] %} · Seen{% endif %}</time>
+                        {% if message['sender_id'] == session['user_id'] and message['body'] %}
+                            <details class="message-tools"><summary>•••</summary>
+                                <form method="POST" action="{{ url_for('edit_message', message_id=message['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="body" value="{{ message['body'] }}" maxlength="5000" required><button type="submit">Save edit</button></form>
+                                <form method="POST" action="{{ url_for('delete_message', message_id=message['id']) }}" data-confirm="Delete this message for everyone?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Delete message</button></form>
+                            </details>
+                        {% else %}
+                            <form method="POST" action="{{ url_for('report_content') }}" class="message-report-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="target_type" value="message"><input type="hidden" name="target_id" value="{{ message['id'] }}"><input type="hidden" name="reason" value="Reported from chat"><button type="submit">Report</button></form>
+                        {% endif %}
                     </div>
                 {% else %}
                     <div class="empty-feed"><p>Start the conversation.</p></div>
@@ -43,15 +51,17 @@
             <form class="reply-form" method="POST" enctype="multipart/form-data" action="{{ url_for('conversation', user_id=other_user['id']) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input id="chat-body" type="text" name="body" placeholder="Write a reply..." autocomplete="off">
-                <input type="file" name="media" accept="image/*,video/*,audio/*">
+                <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><label class="chat-camera-icon" for="chat-camera" title="Take a photo">▣</label><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><span id="chat-media-preview" aria-live="polite"></span>
                 <button type="button" class="tool-button" id="chat-emoji">😊</button>
                 <button type="button" class="tool-button" id="chat-sticker">Sticker</button>
-                <button type="button" id="record-voice">Voice note</button>
+                <button type="button" id="record-voice" aria-label="Voice note" title="Voice note">🎙</button>
                 <button type="submit">Send</button>
             </form>
         </section>
     </main>
     <script>
+        document.getElementById('chat-media').addEventListener('change', function () { document.getElementById('chat-media-preview').textContent = this.files[0] ? 'Preview: ' + this.files[0].name : ''; });
+        document.getElementById('chat-camera').addEventListener('change', function () { document.getElementById('chat-media-preview').textContent = this.files[0] ? 'Camera photo: ' + this.files[0].name : ''; });
         document.getElementById('chat-emoji').onclick = function () { document.getElementById('chat-body').value += ' 😊 ❤️ 😂 🔥'; };
         document.getElementById('chat-sticker').onclick = function () { document.getElementById('chat-body').value += ' [sticker: 🎉]'; };
         const recordButton = document.getElementById('record-voice');
@@ -66,9 +76,9 @@
                     const file = new File([new Blob(chunks, {type: 'audio/webm'})], 'voice-note.webm', {type: 'audio/webm'});
                     const input = document.querySelector('input[name="media"]');
                     const transfer = new DataTransfer(); transfer.items.add(file); input.files = transfer.files;
-                    chunks = []; recordButton.textContent = 'Voice note ready';
+                    chunks = []; recordButton.textContent = '🎙'; recordButton.setAttribute('aria-label', 'Voice note ready');
                 };
-                recorder.start(); recordButton.textContent = 'Stop recording';
+                recorder.start(); recordButton.textContent = '■'; recordButton.setAttribute('aria-label', 'Stop voice note recording');
             } else { recorder.stop(); recorder = null; }
         });
     </script>
