@@ -869,3 +869,50 @@ body.zrydy-shell-page.light-mode .story-poll-option {
 }
 body.zrydy-shell-page.light-mode .story-poll-option-fill {background:rgba(111,77,214,.14)}
 body.zrydy-shell-page.light-mode .story-poll-total {color:#5d5478}
+
+
+/* Pinned profile post presentation */
+body.zrydy-shell-page .public-post-row.is-pinned-post {
+  border-color:rgba(151,119,255,.58);
+  box-shadow:0 0 0 1px rgba(151,119,255,.12),0 12px 34px rgba(62,37,150,.16);
+}
+body.zrydy-shell-page .profile-pinned-label {
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  margin-bottom:9px;
+  padding:5px 9px;
+  border:1px solid rgba(153,124,255,.35);
+  border-radius:999px;
+  background:rgba(122,84,255,.16);
+  color:#cfc1ff;
+  font-size:.68rem;
+  font-weight:850;
+  letter-spacing:.08em;
+}
+body.zrydy-shell-page .profile-pin-form {margin:10px 0 0}
+body.zrydy-shell-page .profile-pin-form button {
+  min-height:36px;
+  padding:8px 13px;
+  border:1px solid rgba(130,110,255,.32);
+  border-radius:999px;
+  background:rgba(99,69,193,.16);
+  color:inherit;
+  font-size:.78rem;
+  font-weight:750;
+  cursor:pointer;
+}
+body.zrydy-shell-page .profile-pin-form button:hover {
+  border-color:rgba(169,140,255,.82);
+  background:rgba(106,75,219,.28);
+}
+body.zrydy-shell-page.light-mode .public-post-row.is-pinned-post {
+  border-color:#c5b8ec;
+  box-shadow:0 8px 24px rgba(58,43,112,.1);
+}
+body.zrydy-shell-page.light-mode .profile-pinned-label {
+  color:#51358c;background:#f1ebff;border-color:#d8c9fa;
+}
+body.zrydy-shell-page.light-mode .profile-pin-form button {
+  color:#392c63;background:#f5f1ff;border-color:#d8cff0;
+}
