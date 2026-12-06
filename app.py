@@ -436,7 +436,8 @@ def init_postgres_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''',
         '''CREATE TABLE IF NOT EXISTS polls (
-            id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), question TEXT NOT NULL,
+            id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+            story_id INTEGER REFERENCES stories(id), question TEXT NOT NULL,
             options TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''',
         '''CREATE TABLE IF NOT EXISTS poll_votes (
@@ -473,6 +474,7 @@ def init_postgres_db():
     )""")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_path TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT 'text'")
+    db.execute("ALTER TABLE polls ADD COLUMN IF NOT EXISTS story_id INTEGER REFERENCES stories(id)")
     db.execute('ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_read INTEGER NOT NULL DEFAULT 0')
     for column, definition in {
         'banner_picture': "TEXT DEFAULT ''",
@@ -526,6 +528,7 @@ def init_postgres_db():
         'CREATE INDEX IF NOT EXISTS messages_unread_recipient_idx ON messages (recipient_id, is_read)',
         'CREATE INDEX IF NOT EXISTS notifications_user_unread_created_idx ON notifications (user_id, is_read, created_at DESC)',
         'CREATE INDEX IF NOT EXISTS stories_expiry_created_idx ON stories (expires_at, created_at DESC)',
+        'CREATE UNIQUE INDEX IF NOT EXISTS polls_story_id_unique_idx ON polls (story_id) WHERE story_id IS NOT NULL',
     ):
         db.execute(index_statement)
     harden_legacy_admin(db)
@@ -726,9 +729,10 @@ def init_db():
             FOREIGN KEY(story_id) REFERENCES stories(id), FOREIGN KEY(user_id) REFERENCES users(id)
         )''')
         db.execute('''CREATE TABLE IF NOT EXISTS polls (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, question TEXT NOT NULL,
-            options TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(user_id) REFERENCES users(id)
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, story_id INTEGER,
+            question TEXT NOT NULL, options TEXT NOT NULL, expires_at TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(story_id) REFERENCES stories(id)
         )''')
         db.execute('''CREATE TABLE IF NOT EXISTS poll_votes (
             poll_id INTEGER NOT NULL, user_id INTEGER NOT NULL, option_index INTEGER NOT NULL,
@@ -744,6 +748,9 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL,
             subject_hash TEXT NOT NULL, occurred_at TEXT NOT NULL
         )''')
+        poll_columns = {row['name'] for row in db.execute('PRAGMA table_info(polls)').fetchall()}
+        if 'story_id' not in poll_columns:
+            db.execute('ALTER TABLE polls ADD COLUMN story_id INTEGER REFERENCES stories(id)')
         post_columns = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
         for column, definition in {
             'music_path': 'TEXT DEFAULT ""',
@@ -1116,8 +1123,14 @@ def get_active_stories():
                   (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
                   (SELECT COUNT(*) FROM story_reactions sr WHERE sr.story_id = s.id) AS reaction_count,
                   (SELECT COUNT(*) FROM story_replies srp WHERE srp.story_id = s.id) AS reply_count,
+                  story_poll.id AS poll_id, story_poll.question AS poll_question,
+                  story_poll.options AS poll_options,
+                  (SELECT option_index FROM poll_votes pv WHERE pv.poll_id = story_poll.id AND pv.user_id = ?) AS poll_my_vote,
+                  (SELECT COUNT(*) FROM poll_votes pv WHERE pv.poll_id = story_poll.id) AS poll_vote_count,
                   EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?) AS viewed
            FROM stories s JOIN users u ON u.id = s.user_id
+           LEFT JOIN polls story_poll
+             ON story_poll.story_id = s.id AND story_poll.expires_at > ?
            WHERE s.expires_at > ?
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
@@ -1125,7 +1138,7 @@ def get_active_stories():
                     OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
              )
            ORDER BY s.created_at DESC LIMIT 40''',
-        (viewer_id, current_time, viewer_id, viewer_id),
+        (viewer_id, viewer_id, current_time, current_time, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1701,6 +1714,20 @@ def dashboard():
 @login_required
 def create_story():
     caption = request.form.get('caption', '').strip()[:500]
+    poll_question = request.form.get('poll_question', '').strip()[:160]
+    raw_poll_options = request.form.get('poll_options', '').strip()
+    poll_options = []
+    if poll_question or raw_poll_options:
+        source_options = raw_poll_options.split('|') if '|' in raw_poll_options else raw_poll_options.splitlines()
+        poll_options = []
+        for item in source_options:
+            option = item.strip()[:60]
+            if option and option.casefold() not in {existing.casefold() for existing in poll_options}:
+                poll_options.append(option)
+        if not poll_question or not 2 <= len(poll_options) <= 4:
+            flash('A story poll needs a question and 2 to 4 different options. Separate options with |.', 'error')
+            return redirect(url_for('dashboard'))
+
     media = request.files.get('media')
     media_path = ''
     media_type = 'text'
@@ -1714,15 +1741,21 @@ def create_story():
             app.logger.info('Story upload rejected: %s', error)
             flash(str(error) if isinstance(error, ValueError) else 'Zrydy could not store that story. Please try again.', 'error')
             return redirect(url_for('dashboard'))
-    if not caption and not media_path:
-        flash('Add a photo, video, or short note to your story.', 'error')
+    if not caption and not media_path and not poll_question:
+        flash('Add a photo, video, short note, or poll to your story.', 'error')
         return redirect(url_for('dashboard'))
     expires_at = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
     db = get_db()
-    db.execute(
-        'INSERT INTO stories (user_id, caption, media_path, media_type, expires_at) VALUES (?, ?, ?, ?, ?)',
+    story = db.execute(
+        '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+           VALUES (?, ?, ?, ?, ?) RETURNING id''',
         (session['user_id'], caption, media_path, media_type, expires_at),
-    )
+    ).fetchone()
+    if poll_question:
+        db.execute(
+            'INSERT INTO polls (user_id, story_id, question, options, expires_at) VALUES (?, ?, ?, ?, ?)',
+            (session['user_id'], story['id'], poll_question, json.dumps(poll_options, ensure_ascii=False), expires_at),
+        )
     db.commit()
     flash('Your story is live for 24 hours.', 'success')
     return redirect(url_for('dashboard'))
@@ -1882,6 +1915,86 @@ def reply_to_story(story_id):
         )
     db.commit()
     return jsonify({'sent': True, 'message': 'Story reply sent.'})
+
+
+@app.route('/stories/<int:story_id>/poll', methods=['GET', 'POST'])
+def story_poll(story_id):
+    db = get_db()
+    now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    story = db.execute(
+        '''SELECT s.id, s.user_id, p.id AS poll_id, p.question, p.options
+           FROM stories s JOIN polls p ON p.story_id = s.id
+           WHERE s.id = ? AND s.expires_at > ? AND p.expires_at > ?''',
+        (story_id, now, now),
+    ).fetchone()
+    if story is None:
+        return jsonify({'error': 'This story poll is no longer available.'}), 404
+    viewer_id = session.get('user_id', 0)
+    if viewer_id and db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (viewer_id, story['user_id'], story['user_id'], viewer_id),
+    ).fetchone():
+        return jsonify({'error': 'This story poll is no longer available.'}), 404
+
+    try:
+        options = json.loads(story['options'])
+    except (TypeError, ValueError):
+        return jsonify({'error': 'This poll could not be loaded.'}), 500
+    if not isinstance(options, list) or not 2 <= len(options) <= 4:
+        return jsonify({'error': 'This poll could not be loaded.'}), 500
+
+    if request.method == 'POST':
+        if not viewer_id:
+            return jsonify({'error': 'Log in to vote in this poll.'}), 401
+        submitted = (request.get_json(silent=True) or {}).get('option_index')
+        if submitted is None:
+            submitted = request.form.get('option_index', '')
+        try:
+            option_index = int(submitted)
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Choose one of the poll options.'}), 400
+        if option_index < 0 or option_index >= len(options):
+            return jsonify({'error': 'Choose one of the poll options.'}), 400
+        db.execute(
+            '''INSERT INTO poll_votes (poll_id, user_id, option_index)
+               VALUES (?, ?, ?)
+               ON CONFLICT (poll_id, user_id) DO UPDATE
+               SET option_index = excluded.option_index, created_at = CURRENT_TIMESTAMP''',
+            (story['poll_id'], viewer_id, option_index),
+        )
+        if story['user_id'] != viewer_id:
+            notify(
+                story['user_id'], viewer_id, 'story_poll_vote',
+                f"{session.get('username', 'Someone')} voted in your story poll.",
+                url_for('dashboard', _anchor='stories'),
+            )
+        db.commit()
+
+    totals_by_option = {
+        row['option_index']: row['total']
+        for row in db.execute(
+            'SELECT option_index, COUNT(*) AS total FROM poll_votes WHERE poll_id = ? GROUP BY option_index',
+            (story['poll_id'],),
+        ).fetchall()
+    }
+    totals = [totals_by_option.get(index, 0) for index in range(len(options))]
+    my_vote = None
+    if viewer_id:
+        vote = db.execute(
+            'SELECT option_index FROM poll_votes WHERE poll_id = ? AND user_id = ?',
+            (story['poll_id'], viewer_id),
+        ).fetchone()
+        my_vote = vote['option_index'] if vote else None
+    return jsonify({
+        'question': story['question'],
+        'options': options,
+        'totals': totals,
+        'total_votes': sum(totals),
+        'my_vote': my_vote,
+    })
 
 
 @app.route('/live')
