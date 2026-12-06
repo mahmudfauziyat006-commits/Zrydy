@@ -82,9 +82,21 @@
  main.addEventListener('change',()=>{camera.value='';show(chosen());}); camera.addEventListener('change',()=>{main.value='';show(chosen());});
  filter.addEventListener('change',()=>{img.style.filter=filter.value;video.style.filter=filter.value;});
  document.getElementById('creator-clear').onclick=()=>{main.value='';camera.value='';show(null);};
- document.getElementById('creator-crop').onclick=async()=>{const file=chosen();if(!file||!file.type.startsWith('image/')){alert('Choose an image to crop.');return;}const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));const cropped=new File([blob],'zrydy-cropped.jpg',{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(cropped);if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;show(cropped);};
+ document.getElementById('creator-crop').onclick=async()=>{const file=chosen();if(!file||!file.type.startsWith('image/')){alert('Choose an image to crop.');return;}const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));const cropped=new File([blob],'zrydy-cropped.jpg',{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(cropped);if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;show(cropped);filter.value='none';img.style.filter='none';};
  sound.addEventListener('change',()=>{soundPreview.hidden=!sound.files[0];if(sound.files[0])soundPreview.src=URL.createObjectURL(sound.files[0]);});
- form.addEventListener('submit',e=>{if(!document.getElementById('caption').value.trim()&&!chosen()){e.preventDefault();alert('Add a caption or media before publishing.');}});
+ let processing=false;
+ form.addEventListener('submit',async e=>{
+   if(processing)return;
+   if(!document.getElementById('caption').value.trim()&&!chosen()){e.preventDefault();alert('Add a caption or media before publishing.');return;}
+   const file=chosen();
+   if(file&&file.type.startsWith('image/')&&filter.value!=='none'){
+     e.preventDefault();const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+     const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,0,0);
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92)),edited=new File([blob],'zrydy-edited.jpg',{type:'image/jpeg'}),transfer=new DataTransfer();transfer.items.add(edited);
+     if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;
+     filter.value='none';show(edited);processing=true;form.requestSubmit();
+   }
+ });
 })();
 </script>
 </body>
