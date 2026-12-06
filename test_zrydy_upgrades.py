@@ -583,6 +583,12 @@ def test_admin_moderation_queue_actions_are_audited(client):
             ).fetchone()['id'])
         db.commit()
 
+    admin_page = client.get('/admin')
+    assert admin_page.status_code == 200
+    assert b'Moderation queue' in admin_page.data
+    assert b'Flagged post body' in admin_page.data
+    assert b'Automated test flag' in admin_page.data
+
     for action, queue_id in zip(actions, queue_ids):
         response = client.post('/admin/action', data={
             'action': action,
