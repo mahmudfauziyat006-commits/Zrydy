@@ -365,6 +365,7 @@ def init_postgres_db():
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_deleted INTEGER NOT NULL DEFAULT 0")
+    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP")
     db.execute("""CREATE TABLE IF NOT EXISTS admin_audit_logs (
         id SERIAL PRIMARY KEY, admin_id INTEGER NOT NULL, target_user_id INTEGER,
         action TEXT NOT NULL, details TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -526,6 +527,8 @@ def init_db():
             db.execute('ALTER TABLE messages ADD COLUMN read_at TIMESTAMP')
         if 'is_deleted' not in message_columns:
             db.execute('ALTER TABLE messages ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0')
+        if 'expires_at' not in message_columns:
+            db.execute('ALTER TABLE messages ADD COLUMN expires_at TIMESTAMP')
         db.execute(
             '''
             CREATE TABLE IF NOT EXISTS groups (
@@ -1714,15 +1717,20 @@ def conversation(user_id):
         if body or media_path:
             if app.config['AUTH_RATE_LIMITS_ENABLED']:
                 record_rate_limit_events('message-send', [message_subject])
+            timer_hours = request.form.get('timer_hours', '720')
+            if timer_hours not in {'24', '168', '720', '0'}:
+                timer_hours = '720'
+            expires_at = (datetime.utcnow() + timedelta(hours=int(timer_hours))).isoformat(timespec='seconds') if timer_hours != '0' else None
             db.execute(
-                'INSERT INTO messages (sender_id, recipient_id, body, media_path, media_type, is_read) VALUES (?, ?, ?, ?, ?, 0)',
-                (session['user_id'], user_id, body, media_path, media_type),
+                'INSERT INTO messages (sender_id, recipient_id, body, media_path, media_type, is_read, expires_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+                (session['user_id'], user_id, body, media_path, media_type, expires_at),
             )
             notify(user_id, session['user_id'], 'message', f"{session.get('username', 'Someone')} sent you a message.", url_for('conversation', user_id=session['user_id']))
             db.commit()
         return redirect(url_for('conversation', user_id=user_id))
 
     now_read = datetime.utcnow().isoformat(timespec='seconds')
+    db.execute('DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?', (now_read,))
     db.execute(
         'UPDATE messages SET is_read = 1, read_at = ? WHERE sender_id = ? AND recipient_id = ? AND is_read = 0',
         (now_read, user_id, session['user_id']),
