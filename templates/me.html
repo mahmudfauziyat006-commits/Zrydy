@@ -96,11 +96,11 @@
                             </div>
                             {% if post['caption'] %}<p class="me-post-caption">{{ post['caption'] }}</p>{% endif %}
                             {% if post['media_path'] and post['media_type'] == 'image' %}
-                                <img class="me-post-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
+                                <img class="me-post-media" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Post image">
                             {% elif post['media_path'] and post['media_type'] == 'video' %}
-                                <video class="me-post-media" controls playsinline src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                                <video class="me-post-media" controls playsinline src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
                             {% endif %}
-                            {% if post['music_path'] %}<audio class="me-post-audio" controls preload="none" src="{{ url_for('uploaded_file', filename=post['music_path']) }}"></audio>{% endif %}
+                            {% if post['music_path'] %}<audio class="me-post-audio" controls preload="none" src="{{ url_for('post_asset', post_id=post['id'], asset_name='music') }}"></audio>{% endif %}
                             {% if section == 'saved' %}
                                 <p class="me-post-byline">By <a href="{{ url_for('view_profile', user_id=post['user_id']) }}">@{{ post['username'] }}</a></p>
                                 <form method="POST" action="{{ url_for('toggle_saved_post', post_id=post['id']) }}">
