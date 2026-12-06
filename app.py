@@ -2168,7 +2168,9 @@ def admin():
            FROM reports r
            LEFT JOIN users reporter ON reporter.id = r.reporter_id
            LEFT JOIN posts p ON r.target_type = 'post' AND p.id = r.target_id
-           LEFT JOIN users target_user ON r.target_type = 'user' AND target_user.id = r.target_id
+           LEFT JOIN messages msg ON r.target_type = 'message' AND msg.id = r.target_id
+           LEFT JOIN users message_sender ON r.target_type = 'message' AND message_sender.id = msg.sender_id
+           LEFT JOIN users target_user ON r.target_type IN ('user', 'chat') AND target_user.id = r.target_id
            ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.created_at DESC
            LIMIT 100'''
     ).fetchall()
