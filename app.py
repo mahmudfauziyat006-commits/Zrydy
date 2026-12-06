@@ -1514,7 +1514,7 @@ def login():
             return render_template('login.html'), 429
 
         user = get_user_by_username(username)
-        if user and check_password_hash(user['password_hash'], password):
+        if user and not user['is_suspended'] and not (('is_banned' in user.keys()) and user['is_banned']) and check_password_hash(user['password_hash'], password):
             db = get_db()
             db.execute(
                 'DELETE FROM auth_rate_events WHERE scope = ? AND subject_hash = ?',
@@ -2529,7 +2529,7 @@ def delete_draft(post_id):
 def view_profile(user_id):
     db = get_db()
     user = get_user_by_id(user_id)
-    if user is None:
+    if user is None or user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
         return 'Profile not found.', 404
     if 'user_id' in session and db.execute(
         'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)',
@@ -3322,6 +3322,30 @@ def delete_account():
         return redirect(url_for('profile'))
     db = get_db()
     user_id = session['user_id']
+
+    def account_table_exists(table_name):
+        if app.config['DATABASE_URL']:
+            return bool(db.execute(
+                '''SELECT 1 FROM information_schema.tables
+                   WHERE table_schema = current_schema() AND table_name = ?''',
+                (table_name,),
+            ).fetchone())
+        return bool(db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+            (table_name,),
+        ).fetchone())
+
+    # Completed exchanges and the immutable credit ledger must survive account closure.
+    preserve_exchange_history = False
+    if account_table_exists('exchanges') and account_table_exists('help_posts'):
+        preserve_exchange_history = bool(db.execute(
+            '''SELECT 1 FROM exchanges e
+               WHERE e.requester_id = ? OR e.helper_id = ? OR e.initiator_id = ?
+                  OR e.help_post_id IN (SELECT id FROM help_posts WHERE user_id = ?)
+               LIMIT 1''',
+            (user_id, user_id, user_id, user_id),
+        ).fetchone())
+
     # Remove every interaction attached to the account or to posts being deleted.
     owned_post_ids = db.execute(
         'SELECT id FROM posts WHERE user_id = ?', (user_id,)
@@ -3432,6 +3456,58 @@ def delete_account():
     db.execute('UPDATE notifications SET actor_id = NULL WHERE actor_id = ?', (user_id,))
     db.execute('DELETE FROM reports WHERE reporter_id = ?', (user_id,))
 
+    # If transaction history must be retained, remove other personal activity rows
+    # explicitly because the anonymized account row remains for ledger references.
+    if preserve_exchange_history:
+        for table_name, column_name in (
+            ('followed_categories', 'user_id'),
+            ('helpful_marks', 'user_id'),
+            ('group_message_reads', 'user_id'),
+            ('chat_message_rate_events', 'user_id'),
+            ('content_submissions', 'user_id'),
+            ('active_sessions', 'user_id'),
+            ('meeting_plan_shares', 'user_id'),
+        ):
+            if account_table_exists(table_name):
+                db.execute(f'DELETE FROM {table_name} WHERE {column_name} = ?', (user_id,))
+        if account_table_exists('post_helpful_marks'):
+            db.execute(
+                '''DELETE FROM post_helpful_marks
+                   WHERE user_id = ?
+                      OR post_id IN (SELECT id FROM posts WHERE user_id = ?)''',
+                (user_id, user_id),
+            )
+        if account_table_exists('trust_reviews'):
+            db.execute(
+                "UPDATE trust_reviews SET body = '' WHERE reviewer_id = ?",
+                (user_id,),
+            )
+        if account_table_exists('help_posts'):
+            db.execute(
+                '''UPDATE help_posts
+                   SET description = 'This request is no longer available.',
+                       time_estimate = '', location_mode = 'online', status = 'closed'
+                   WHERE user_id = ?''',
+                (user_id,),
+            )
+        if account_table_exists('time_credit_accounts') and account_table_exists('time_credit_ledger'):
+            credit_account = db.execute(
+                'SELECT balance FROM time_credit_accounts WHERE user_id = ?',
+                (user_id,),
+            ).fetchone()
+            remaining_credit = int(credit_account['balance']) if credit_account else 0
+            if remaining_credit > 0:
+                db.execute(
+                    '''INSERT INTO time_credit_ledger
+                       (user_id, exchange_id, entry_type, delta_minutes)
+                       VALUES (?, NULL, 'account_closure', ?)''',
+                    (user_id, -remaining_credit),
+                )
+                db.execute(
+                    'UPDATE time_credit_accounts SET balance = 0, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?',
+                    (user_id,),
+                )
+
     # Remove story and poll references before deleting the member account.
     owned_stories = db.execute(
         'SELECT id, media_path FROM stories WHERE user_id = ?', (user_id,)
@@ -3471,7 +3547,49 @@ def delete_account():
     db.execute('DELETE FROM stories WHERE user_id = ?', (user_id,))
 
     db.execute('DELETE FROM posts WHERE user_id = ?', (user_id,))
-    db.execute('DELETE FROM users WHERE id = ?', (user_id,))
+    if preserve_exchange_history:
+        user_columns = (
+            {row['column_name'] for row in db.execute(
+                '''SELECT column_name FROM information_schema.columns
+                   WHERE table_schema = current_schema() AND table_name = 'users' '''
+            ).fetchall()}
+            if app.config['DATABASE_URL']
+            else {row['name'] for row in db.execute('PRAGMA table_info(users)').fetchall()}
+        )
+        anonymized_values = {
+            'full_name': 'Deleted member',
+            'username': f'deleted_member_{user_id}',
+            'email': f'deleted_member_{user_id}@deleted.invalid',
+            'password_hash': generate_password_hash(secrets.token_urlsafe(48)),
+            'bio': '',
+            'profile_picture': '',
+            'phone': '',
+            'banner_picture': '',
+            'interests': '',
+            'skills': '',
+            'languages': '',
+            'links': '',
+            'city': '',
+            'presence_state': 'Quiet / Recharging',
+            'privacy_default': 'private',
+            'quiet_mode': 1,
+            'notification_preferences': 'none',
+            'settings_json': '{}',
+            'is_admin': 0,
+            'is_suspended': 1,
+            'is_banned': 1,
+            'suspension_reason': 'Account closed by member',
+            'online': 0,
+            'last_seen': None,
+        }
+        updates = [(column, value) for column, value in anonymized_values.items() if column in user_columns]
+        assignments = ', '.join(f'{column} = ?' for column, _ in updates)
+        db.execute(
+            f'UPDATE users SET {assignments} WHERE id = ?',
+            [value for _, value in updates] + [user_id],
+        )
+    else:
+        db.execute('DELETE FROM users WHERE id = ?', (user_id,))
     db.commit()
 
     # Delete uploaded objects only after the database transaction succeeds.
@@ -3496,7 +3614,14 @@ def delete_account():
             except (OSError, MediaStorageError):
                 app.logger.warning('Could not remove deleted story media: %s', media_key)
     session.clear()
-    flash('Your Zrydy account and associated data were deleted.', 'success')
+    if preserve_exchange_history:
+        flash(
+            'Your account is closed and personal content has been removed. '
+            'Historical exchanges and credit records remain with your identity anonymized.',
+            'success',
+        )
+    else:
+        flash('Your Zrydy account and associated data were deleted.', 'success')
     return redirect(url_for('index'))
 
 
