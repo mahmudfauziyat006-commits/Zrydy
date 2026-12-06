@@ -1086,3 +1086,66 @@ def test_story_highlights_keep_expired_stories_and_can_be_deleted(client, monkey
     assert deleted.status_code == 302
     assert client.get(f'/highlights/{highlight_id}').status_code == 404
     assert client.get(f'/story-asset/{first_story_id}').status_code == 404
+
+
+def test_discovery_hides_suspended_blocked_and_muted_accounts(client):
+    from datetime import datetime, timedelta
+    from app import get_db
+
+    login(client)
+    expires = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
+    with app.app_context():
+        db = get_db()
+        viewer_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        author_ids = {}
+        for username in ('lookup_visible', 'lookup_blocked', 'lookup_suspended', 'lookup_muted'):
+            author_ids[username] = db.execute(
+                '''INSERT INTO users (full_name, username, email, password_hash)
+                   VALUES (?, ?, ?, 'unused') RETURNING id''',
+                (username.replace('_', ' ').title(), username, f'{username}@example.com'),
+            ).fetchone()['id']
+
+        db.execute('UPDATE users SET is_suspended = 1 WHERE id = ?', (author_ids['lookup_suspended'],))
+        # This member has blocked the viewer, so the relationship is deliberately reverse-direction.
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (author_ids['lookup_blocked'], viewer_id),
+        )
+        db.execute(
+            'INSERT INTO mutes (muter_id, muted_id) VALUES (?, ?)',
+            (viewer_id, author_ids['lookup_muted']),
+        )
+
+        for username, author_id in author_ids.items():
+            db.execute(
+                '''INSERT INTO posts (user_id, caption, privacy)
+                   VALUES (?, ?, 'public')''',
+                (author_id, f'Discovery post by {username}'),
+            )
+            db.execute(
+                '''INSERT INTO stories (user_id, caption, expires_at)
+                   VALUES (?, ?, ?)''',
+                (author_id, f'Story by {username}', expires),
+            )
+        db.commit()
+
+    search = client.get('/dashboard?q=lookup_')
+    assert search.status_code == 200
+    assert b'lookup_visible' in search.data
+    assert b'lookup_muted' in search.data
+    assert b'lookup_blocked' not in search.data
+    assert b'lookup_suspended' not in search.data
+
+    feed = client.get('/dashboard?feed=for_you')
+    assert feed.status_code == 200
+    assert b'Discovery post by lookup_visible' in feed.data
+    assert b'Discovery post by lookup_muted' not in feed.data
+    assert b'Discovery post by lookup_blocked' not in feed.data
+    assert b'Discovery post by lookup_suspended' not in feed.data
+
+    assert b'Story by lookup_visible' in feed.data
+    assert b'Story by lookup_blocked' not in feed.data
+    assert b'Story by lookup_suspended' not in feed.data
+    assert b'Story by lookup_muted' not in feed.data
