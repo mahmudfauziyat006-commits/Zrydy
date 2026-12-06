@@ -106,14 +106,29 @@
                 <span>{{ post_count }} posts · page {{ page }} of {{ page_count }}</span>
             </div>
             {% if session.get('user_id') %}
-                <form class="digest-mode-form" method="GET" action="{{ url_for('dashboard') }}" aria-label="Choose your feed">
-                    <div class="seg" role="group" aria-label="Choose feed mode">
-                        {% for value, label in [('for_you', 'For you'), ('following', 'Following'), ('saved', 'Saved')] %}
-                            <button type="submit" name="feed" value="{{ value }}" class="{% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
+                <div class="digest-mode-form" aria-label="Choose your feed">
+                    <form method="GET" action="{{ url_for('dashboard') }}" class="feed-primary-tabs" role="group" aria-label="Main feed tabs">
+                        {% for value, label in [('for_you', 'For You'), ('following', 'Following'), ('saved', 'Saved')] %}
+                            <button type="submit" name="feed" value="{{ value }}" class="feed-tab {% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-current="page" aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
                         {% endfor %}
-                    </div>
-                    <p class="muted" aria-live="polite">Choose recommendations, posts from people you follow, or posts you saved.</p>
-                </form>
+                    </form>
+                    <details class="feed-more-menu" {% if feed_mode not in ['for_you', 'following', 'saved'] %}open{% endif %}>
+                        <summary><span>Explore more feeds</span><span aria-hidden="true">⌄</span></summary>
+                        <div class="feed-more-grid">
+                            {% for value, label, hint in [
+                                ('trending', 'Trending', 'Posts getting the most conversations'),
+                                ('latest', 'Latest', 'Newest posts first'),
+                                ('inner_circle', 'Inner Circle', 'Updates from people you follow'),
+                                ('living_drops', 'Living Drops', 'Ongoing updates'),
+                                ('live_radar', 'Live Radar', 'Fresh activity from the last 72 hours')
+                            ] %}
+                                <a class="feed-more-option {% if feed_mode == value %}selected{% endif %}" href="{{ url_for('dashboard', feed=value, q=query if query else none) }}" {% if feed_mode == value %}aria-current="page"{% endif %}>
+                                    <strong>{{ label }}</strong><small>{{ hint }}</small>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </details>
+                </div>
             {% endif %}
             {% if query %}
                 <p class="digest-search-note">Showing digest matches for “{{ query }}”. <a href="{{ url_for('dashboard', feed='digest') }}">Clear search</a></p>
