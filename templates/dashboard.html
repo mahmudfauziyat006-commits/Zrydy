@@ -709,50 +709,7 @@
                 const response = await fetch(activeStoryPollUrl, {credentials: 'same-origin'});
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.error || 'Poll could not be loaded.');
-                storyPollQuestion.textContent = result.question;
-                storyPollOptions.replaceChildren();
-                result.options.forEach((option, index) => {
-                    const choice = document.createElement('button');
-                    choice.type = 'button';
-                    choice.className = 'story-poll-option';
-                    choice.disabled = !activeStoryPollCanVote;
-                    choice.setAttribute('aria-pressed', String(result.my_vote === index));
-                    const label = document.createElement('span');
-                    label.className = 'story-poll-option-label';
-                    label.textContent = option;
-                    const votes = document.createElement('span');
-                    votes.className = 'story-poll-option-votes';
-                    votes.textContent = String(result.totals[index] || 0);
-                    const meter = document.createElement('span');
-                    meter.className = 'story-poll-option-meter';
-                    const fill = document.createElement('span');
-                    fill.className = 'story-poll-option-fill';
-                    fill.style.width = result.total_votes ? String((result.totals[index] / result.total_votes) * 100) + '%' : '0%';
-                    meter.appendChild(fill);
-                    choice.append(label, votes, meter);
-                    choice.addEventListener('click', async () => {
-                        if (!activeStoryPollCanVote || !activeStoryPollUrl) return;
-                        choice.disabled = true;
-                        try {
-                            const voteResponse = await fetch(activeStoryPollUrl, {
-                                method: 'POST',
-                                headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
-                                body: JSON.stringify({option_index: index})
-                            });
-                            const voteResult = await voteResponse.json();
-                            if (!voteResponse.ok) throw new Error(voteResult.error || 'Your vote could not be saved.');
-                            renderStoryPoll(voteResult);
-                            storyFeedback.textContent = 'Your vote has been saved.';
-                            resetStoryTimer();
-                        } catch (error) {
-                            storyFeedback.textContent = error.message || 'Your vote could not be saved.';
-                        } finally {
-                            choice.disabled = false;
-                        }
-                    });
-                    storyPollOptions.appendChild(choice);
-                });
-                storyPollTotal.textContent = result.total_votes + (result.total_votes === 1 ? ' vote' : ' votes');
+                renderStoryPoll(result);
             } catch (error) {
                 storyPollQuestion.textContent = 'Poll unavailable';
                 storyPollTotal.textContent = error.message || 'Poll could not be loaded.';
@@ -849,10 +806,19 @@
         storyViewer.addEventListener('click', event => { if (event.target === storyViewer) closeStoryViewer(); });
         document.addEventListener('keydown', event => { if (event.key === 'Escape' && !storyViewer.hidden) closeStoryViewer(); });
         document.querySelector('.story-create')?.addEventListener('submit', event => {
+            const form = event.currentTarget;
             const input = document.getElementById('story-media');
-            if (!input.files.length && !event.currentTarget.querySelector('[name="caption"]').value.trim()) {
+            const caption = form.querySelector('[name="caption"]').value.trim();
+            const question = form.querySelector('[name="poll_question"]').value.trim();
+            const options = form.querySelector('[name="poll_options"]').value.trim();
+            if (!input.files.length && !caption && !question) {
                 event.preventDefault();
-                showToast('Add a photo, video, or short note first.');
+                showToast('Add a photo, video, note, or poll first.');
+                return;
+            }
+            if ((question && !options) || (!question && options)) {
+                event.preventDefault();
+                showToast('Add both a poll question and its options.');
             }
         });
         if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
