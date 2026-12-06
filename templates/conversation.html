@@ -119,7 +119,7 @@
             if (!(form instanceof HTMLFormElement)) return;
             const isReply = form.matches('.reply-form');
             const isMessageEditOrDelete = form.matches('.chat-message-actions form') &&
-                /\\/(edit|delete)$/.test(new URL(form.action, location.href).pathname);
+                (form.action.endsWith('/edit') || form.action.endsWith('/delete'));
             if (!isReply && !isMessageEditOrDelete) return;
             event.preventDefault();
             event.stopImmediatePropagation();
