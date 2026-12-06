@@ -5441,3 +5441,9 @@ body.zrydy-unified.light-mode .me-person-identity,body.zrydy-unified.light-mode 
  body.zrydy-unified .me-stat-grid strong{font-size:1rem}
  body.zrydy-unified .me-draft-actions{display:grid;grid-template-columns:1fr 1fr}
 }
+
+/* Accessible show/hide controls for password fields */
+.zrydy-password-field{display:flex;align-items:stretch;gap:8px;width:100%;margin:0 0 14px}
+.zrydy-password-field input{flex:1;min-width:0;margin:0}
+.zrydy-password-toggle{flex:0 0 auto;min-width:64px;padding:8px 12px;border:1px solid var(--border-color,rgba(255,255,255,.18));border-radius:10px;background:var(--surface-2,rgba(255,255,255,.07));color:inherit;font:inherit;font-size:.88rem;cursor:pointer}
+.zrydy-password-toggle:focus-visible{outline:2px solid var(--accent,#8b7cff);outline-offset:3px}
