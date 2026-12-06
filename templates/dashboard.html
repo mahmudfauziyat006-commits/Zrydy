@@ -233,9 +233,9 @@
             </div>
             {% if posts and page < page_count %}
                 <nav class="digest-pagination" aria-label="Daily Digest pages">
-                    {% if page > 1 %}<a class="outline-link" href="{{ url_for('dashboard', feed='digest', page=page - 1, q=query or None, category_q=category_query or None) }}">Previous</a>{% endif %}
+                    {% if page > 1 %}<a class="outline-link" href="{{ url_for('dashboard', feed=feed_mode, page=page - 1, q=query or None, category_q=category_query or None) }}">Previous</a>{% endif %}
                     <span>Page {{ page }} of {{ page_count }}</span>
-                    <a class="outline-link" href="{{ url_for('dashboard', feed='digest', page=page + 1, q=query or None, category_q=category_query or None) }}">Next 20 posts</a>
+                    <a class="outline-link" href="{{ url_for('dashboard', feed=feed_mode, page=page + 1, q=query or None, category_q=category_query or None) }}">Next 20 posts</a>
                 </nav>
             {% elif posts and page == page_count %}
                 <section class="caught-up" role="status"><h2>You're all caught up</h2><p>Take your time. New posts will be here when you're ready.</p></section>
