@@ -909,7 +909,7 @@ def test_account_deletion_removes_story_poll_relations(client):
         db = get_db()
         assert db.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone() is None
         assert db.execute('SELECT id FROM stories WHERE id = ?', (story_id,)).fetchone() is None
-        assert db.execute('SELECT id FROM story_views WHERE story_id = ?', (story_id,)).fetchone() is None
+        assert db.execute('SELECT story_id FROM story_views WHERE story_id = ?', (story_id,)).fetchone() is None
         assert db.execute('SELECT story_id FROM story_reactions WHERE story_id = ?', (story_id,)).fetchone() is None
         assert db.execute('SELECT id FROM story_replies WHERE story_id = ?', (story_id,)).fetchone() is None
         assert db.execute('SELECT id FROM polls WHERE id = ?', (poll_id,)).fetchone() is None
