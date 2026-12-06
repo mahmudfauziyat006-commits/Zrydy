@@ -1569,6 +1569,8 @@ def delete_conversation(user_id):
 @login_required
 def messages():
     db = get_db()
+    db.execute('DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at <= ?', (datetime.utcnow().isoformat(timespec='seconds'),))
+    db.commit()
     conversations = db.execute(
         '''
         SELECT u.id, u.full_name, u.username, u.profile_picture,
