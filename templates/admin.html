@@ -70,10 +70,13 @@
                             </form>
                             {% if report['target_type'] == 'post' and report['post_caption'] is not none %}
                                 <form method="POST" action="{{ url_for('admin_action') }}" data-confirm="Remove this post and its likes, reactions and comments?">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <input type="hidden" name="action" value="delete_post">
-                                    <input type="hidden" name="target_id" value="{{ report['target_id'] }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_post"><input type="hidden" name="target_id" value="{{ report['target_id'] }}">
                                     <button class="danger-action" type="submit">Remove post</button>
+                                </form>
+                            {% elif report['target_type'] == 'message' and report['post_caption'] is not none %}
+                                <form method="POST" action="{{ url_for('admin_action') }}" data-confirm="Remove this reported message?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_message"><input type="hidden" name="target_id" value="{{ report['target_id'] }}">
+                                    <button class="danger-action" type="submit">Remove message</button>
                                 </form>
                             {% endif %}
                         </div>
