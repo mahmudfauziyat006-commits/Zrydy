@@ -68,9 +68,9 @@
 
                 <label class="field-label" for="privacy">Who can see this post?</label>
                 <select id="privacy" name="privacy">
-                    <option value="public" {% if draft and draft['privacy'] == 'public' %}selected{% endif %}>Everyone</option>
-                    <option value="circle" {% if draft and draft['privacy'] == 'circle' %}selected{% endif %}>My circle</option>
-                    <option value="private" {% if draft and draft['privacy'] == 'private' %}selected{% endif %}>Only me</option>
+                    <option value="public" {% if (draft and draft['privacy'] == 'public') or (not draft and privacy_default == 'public') %}selected{% endif %}>Everyone</option>
+                    <option value="circle" {% if (draft and draft['privacy'] == 'circle') or (not draft and privacy_default == 'circle') %}selected{% endif %}>My circle</option>
+                    <option value="private" {% if (draft and draft['privacy'] == 'private') or (not draft and privacy_default == 'private') %}selected{% endif %}>Only me</option>
                 </select>
 
                 <div class="creator-submit-row">
