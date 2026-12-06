@@ -884,6 +884,33 @@ def test_account_deletion_removes_story_poll_relations(client, monkeypatch, tmp_
         user_id = db.execute(
             'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
         ).fetchone()['id']
+        peer_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Account Retention Peer', 'account_peer', 'account-peer@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        db.execute(
+            'UPDATE users SET profile_picture = ?, banner_picture = ? WHERE id = ?',
+            ('profile-photo.jpg', 'banner-photo.jpg', user_id),
+        )
+        post_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, media_path, media_type, music_path, privacy)
+               VALUES (?, 'Account-owned media post', 'account-post.jpg', 'image', 'account-track.mp3', 'public')
+               RETURNING id''',
+            (user_id,),
+        ).fetchone()['id']
+        db.execute('INSERT INTO likes (user_id, post_id) VALUES (?, ?)', (peer_id, post_id))
+        db.execute(
+            'INSERT INTO post_reactions (user_id, post_id, reaction) VALUES (?, ?, ?)',
+            (peer_id, post_id, '🔥'),
+        )
+        db.execute(
+            'INSERT INTO comments (post_id, user_id, body) VALUES (?, ?, ?)',
+            (post_id, peer_id, 'Comment on deleted account post'),
+        )
+        db.execute('INSERT INTO saved_posts (user_id, post_id) VALUES (?, ?)', (peer_id, post_id))
+        db.execute('INSERT INTO reposts (user_id, post_id) VALUES (?, ?)', (peer_id, post_id))
+        db.execute('INSERT INTO pinned_posts (user_id, post_id) VALUES (?, ?)', (user_id, post_id))
         story_id = db.execute(
             '''INSERT INTO stories (user_id, caption, expires_at)
                VALUES (?, 'Delete account story', ?) RETURNING id''',
@@ -909,6 +936,80 @@ def test_account_deletion_removes_story_poll_relations(client, monkeypatch, tmp_
         db.execute(
             'INSERT INTO poll_votes (poll_id, user_id, option_index) VALUES (?, ?, ?)',
             (poll_id, user_id, 0),
+        )
+
+        # A group with another active member survives and transfers ownership.
+        owned_group_id = db.execute(
+            'INSERT INTO groups (name, owner_id) VALUES (?, ?) RETURNING id',
+            ('Keep this group', user_id),
+        ).fetchone()['id']
+        db.executemany(
+            'INSERT INTO group_members (group_id, user_id) VALUES (?, ?)',
+            [(owned_group_id, user_id), (owned_group_id, peer_id)],
+        )
+        db.execute(
+            'INSERT INTO group_messages (group_id, sender_id, body) VALUES (?, ?, ?)',
+            (owned_group_id, user_id, 'Remove this authored group message'),
+        )
+        db.execute(
+            'INSERT INTO group_messages (group_id, sender_id, body) VALUES (?, ?, ?)',
+            (owned_group_id, peer_id, 'Keep the peer group message'),
+        )
+        empty_group_id = db.execute(
+            'INSERT INTO groups (name, owner_id) VALUES (?, ?) RETURNING id',
+            ('Remove this empty group', user_id),
+        ).fetchone()['id']
+        db.execute(
+            'INSERT INTO group_members (group_id, user_id) VALUES (?, ?)',
+            (empty_group_id, user_id),
+        )
+
+        owned_pulse_id = db.execute(
+            '''INSERT INTO pulses (user_id, body, expires_at)
+               VALUES (?, 'Owned Pulse', ?) RETURNING id''',
+            (user_id, expires),
+        ).fetchone()['id']
+        peer_pulse_id = db.execute(
+            '''INSERT INTO pulses (user_id, body, expires_at)
+               VALUES (?, 'Peer Pulse', ?) RETURNING id''',
+            (peer_id, expires),
+        ).fetchone()['id']
+        db.executemany(
+            'INSERT INTO pulse_members (pulse_id, user_id) VALUES (?, ?)',
+            [(owned_pulse_id, user_id), (owned_pulse_id, peer_id),
+             (peer_pulse_id, user_id), (peer_pulse_id, peer_id)],
+        )
+        db.execute(
+            'INSERT INTO pulse_messages (pulse_id, user_id, body) VALUES (?, ?, ?)',
+            (owned_pulse_id, user_id, 'Delete owned pulse message'),
+        )
+        db.execute(
+            'INSERT INTO pulse_messages (pulse_id, user_id, body) VALUES (?, ?, ?)',
+            (peer_pulse_id, user_id, 'Delete member pulse message'),
+        )
+        db.execute(
+            'INSERT INTO pulse_messages (pulse_id, user_id, body) VALUES (?, ?, ?)',
+            (peer_pulse_id, peer_id, 'Keep peer pulse message'),
+        )
+        db.execute(
+            '''INSERT INTO messages (sender_id, recipient_id, body, media_path, media_type, is_read)
+               VALUES (?, ?, 'Attachment to remove', 'account-message.jpg', 'image', 0)''',
+            (peer_id, user_id),
+        )
+        db.execute(
+            '''INSERT INTO notifications (user_id, actor_id, kind, body)
+               VALUES (?, ?, 'message', 'Remove this account notification')''',
+            (user_id, peer_id),
+        )
+        peer_notification_id = db.execute(
+            '''INSERT INTO notifications (user_id, actor_id, kind, body)
+               VALUES (?, ?, 'follow', 'Keep notification but anonymize actor') RETURNING id''',
+            (peer_id, user_id),
+        ).fetchone()['id']
+        db.execute(
+            '''INSERT INTO reports (reporter_id, target_type, target_id, reason)
+               VALUES (?, 'problem', 0, 'Remove report submitted by deleted account')''',
+            (user_id,),
         )
         db.commit()
 
