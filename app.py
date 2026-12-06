@@ -1681,6 +1681,17 @@ def conversation(user_id):
         return redirect(url_for('messages'))
 
     db = get_db()
+    now_presence = datetime.utcnow().isoformat(timespec='seconds')
+    db.execute('UPDATE users SET online = 1, last_seen = ? WHERE id = ?', (now_presence, session['user_id']))
+    last_seen = other_user['last_seen'] if 'last_seen' in other_user.keys() else None
+    if isinstance(last_seen, datetime):
+        last_seen_value = last_seen
+    else:
+        try:
+            last_seen_value = datetime.fromisoformat(str(last_seen)) if last_seen else None
+        except ValueError:
+            last_seen_value = None
+    other_user_online = bool(other_user['online']) and bool(last_seen_value and datetime.utcnow() - last_seen_value < timedelta(minutes=2))
     if request.method == 'POST':
         message_subject = f"user:{session['user_id']}"
         if app.config['AUTH_RATE_LIMITS_ENABLED'] and rate_limit_exceeded(
@@ -1728,7 +1739,7 @@ def conversation(user_id):
         (session['user_id'], user_id, user_id, session['user_id']),
     ).fetchall()
     return render_template('conversation.html', other_user=other_user, messages=messages_between_users,
-                           safety_banner=False, other_user_online=bool(other_user['online']) if 'online' in other_user.keys() else False)
+                           safety_banner=False, other_user_online=other_user_online)
 
 
 @app.route('/messages/<int:message_id>/edit', methods=['POST'])
@@ -2225,11 +2236,23 @@ def admin_action():
         db.execute('DELETE FROM mutes WHERE muted_id = ?', (target_id,))
         db.execute('DELETE FROM notifications WHERE actor_id = ?', (target_id,))
         db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
-        db.execute('DELETE FROM group_messages WHERE sender_id = ?', (target_id,))
         db.execute('DELETE FROM reports WHERE reporter_id = ?', (target_id,))
+        db.execute('DELETE FROM story_views WHERE story_id IN (SELECT id FROM stories WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM poll_votes WHERE poll_id IN (SELECT id FROM polls WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM pulse_members WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM pulse_messages WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM group_messages WHERE group_id IN (SELECT id FROM groups WHERE owner_id = ?)', (target_id,))
+        db.execute('DELETE FROM group_messages WHERE sender_id = ?', (target_id,))
+        db.execute('DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM post_reactions WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM saved_posts WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
+        db.execute('DELETE FROM reposts WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM stories WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM polls WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM pulse_members WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM pulse_messages WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM pulses WHERE user_id = ?', (target_id,))
         db.execute('DELETE FROM groups WHERE owner_id = ?', (target_id,))
         db.execute('DELETE FROM users WHERE id = ?', (target_id,))
@@ -2329,6 +2352,10 @@ def developers_page():
 
 @app.route('/logout', methods=['POST'])
 def logout():
+    if session.get('user_id'):
+        get_db().execute('UPDATE users SET online = 0, last_seen = ? WHERE id = ?',
+                         (datetime.utcnow().isoformat(timespec='seconds'), session['user_id']))
+        get_db().commit()
     session.clear()
     return redirect(url_for('login'))
 
