@@ -987,3 +987,102 @@ def test_profile_pinned_post_can_be_set_replaced_and_removed(client):
         assert get_db().execute(
             'SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,)
         ).fetchone() is None
+
+
+def test_story_highlights_keep_expired_stories_and_can_be_deleted(client, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta
+    import app as app_module
+    from app import get_db
+
+    login(client)
+    private_dir = tmp_path / 'highlight-media'
+    private_dir.mkdir()
+    (private_dir / 'highlight-one.jpg').write_bytes(b'highlight-photo-one')
+    (private_dir / 'highlight-two.jpg').write_bytes(b'highlight-photo-two')
+    monkeypatch.setattr(app_module, 'PRIVATE_UPLOAD_FOLDER', private_dir)
+
+    expired = (datetime.utcnow() - timedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S')
+    with app.app_context():
+        db = get_db()
+        user_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        first_story_id = db.execute(
+            '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+               VALUES (?, 'First saved travel memory', 'highlight-one.jpg', 'image', ?)
+               RETURNING id''',
+            (user_id, expired),
+        ).fetchone()['id']
+        second_story_id = db.execute(
+            '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+               VALUES (?, 'Second saved travel memory', 'highlight-two.jpg', 'image', ?)
+               RETURNING id''',
+            (user_id, expired),
+        ).fetchone()['id']
+        db.commit()
+
+    first = client.post(
+        f'/stories/{first_story_id}/highlight',
+        data={'title': 'Travel'},
+    )
+    assert first.status_code == 200
+    highlight_id = first.get_json()['highlight_id']
+    assert first.get_json()['saved'] is True
+
+    second = client.post(
+        f'/stories/{second_story_id}/highlight',
+        data={'title': 'Travel'},
+    )
+    assert second.status_code == 200
+    assert second.get_json()['highlight_id'] == highlight_id
+
+    duplicate = client.post(
+        f'/stories/{first_story_id}/highlight',
+        data={'title': 'Travel'},
+    )
+    assert duplicate.status_code == 200
+    assert duplicate.get_json()['already_saved'] is True
+
+    profile = client.get(f'/profile/{user_id}')
+    assert profile.status_code == 200
+    assert b'Story Highlights' in profile.data
+    assert b'Travel' in profile.data
+    assert f'/highlights/{highlight_id}'.encode() in profile.data
+
+    page = client.get(f'/highlights/{highlight_id}')
+    assert page.status_code == 200
+    assert b'First saved travel memory' in page.data
+    assert b'Second saved travel memory' in page.data
+
+    old_media = client.get(f'/story-asset/{first_story_id}')
+    assert old_media.status_code == 200
+    assert old_media.data == b'highlight-photo-one'
+    assert 'private' in old_media.headers.get('Cache-Control', '')
+    assert client.get('/uploads/highlight-one.jpg').status_code == 404
+
+    # Highlighted stories remain visible to guests, but blocking still hides them.
+    guest = app.app.test_client()
+    assert guest.get(f'/highlights/{highlight_id}').status_code == 200
+    with app.app.app_context():
+        db = get_db()
+        blocker_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Highlight Blocker', 'highlight_blocker', 'highlight-blocker@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (blocker_id, user_id),
+        )
+        db.commit()
+    blocked_client = app.app.test_client()
+    with blocked_client.session_transaction() as session:
+        session['user_id'] = blocker_id
+        session['username'] = 'highlight_blocker'
+    assert blocked_client.get(f'/highlights/{highlight_id}').status_code == 404
+    assert blocked_client.get(f'/story-asset/{first_story_id}').status_code == 404
+
+    deleted = client.post(f'/highlights/{highlight_id}/delete')
+    assert deleted.status_code == 302
+    assert client.get(f'/highlights/{highlight_id}').status_code == 404
+    assert client.get(f'/story-asset/{first_story_id}').status_code == 404
