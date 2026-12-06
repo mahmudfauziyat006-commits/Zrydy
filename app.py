@@ -3025,17 +3025,50 @@ def conversation_updates(user_id):
 @app.route('/messages/<int:user_id>/receipts')
 @login_required
 def message_receipts(user_id):
-    rows = get_db().execute(
-        'SELECT id FROM messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 1 AND is_deleted = 0',
-        (session['user_id'], user_id),
+    if user_id == session['user_id']:
+        abort(404)
+    db = get_db()
+    peer = db.execute(
+        '''SELECT u.id FROM users u
+           WHERE u.id = ? AND COALESCE(u.is_suspended, 0) = 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                    OR (b.blocker_id = u.id AND b.blocked_id = ?)
+             )''',
+        (user_id, session['user_id'], session['user_id']),
+    ).fetchone()
+    if peer is None:
+        abort(404)
+    now = datetime.utcnow().isoformat(timespec='seconds')
+    rows = db.execute(
+        '''SELECT id FROM messages
+           WHERE sender_id = ? AND recipient_id = ?
+             AND is_read = 1 AND is_deleted = 0
+             AND (expires_at IS NULL OR expires_at > ?)''',
+        (session['user_id'], user_id, now),
     ).fetchall()
-    return jsonify({'seen': [row['id'] for row in rows]})
+    response = jsonify({'seen': [row['id'] for row in rows]})
+    response.headers['Cache-Control'] = 'private, no-store, max-age=0'
+    return response
 
 
 @app.route('/presence/status/<int:user_id>')
 @login_required
 def presence_status(user_id):
-    row = get_db().execute('SELECT online, last_seen FROM users WHERE id = ?', (user_id,)).fetchone()
+    if user_id == session['user_id']:
+        return jsonify({'online': True})
+    row = get_db().execute(
+        '''SELECT u.online, u.last_seen
+           FROM users u
+           WHERE u.id = ? AND COALESCE(u.is_suspended, 0) = 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                    OR (b.blocker_id = u.id AND b.blocked_id = ?)
+             )''',
+        (user_id, session['user_id'], session['user_id']),
+    ).fetchone()
     if not row:
         return jsonify({'online': False}), 404
     last_seen = row['last_seen']
