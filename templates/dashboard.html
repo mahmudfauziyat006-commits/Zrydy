@@ -87,7 +87,7 @@
                 </div>
             </section>
 
-            <section class="stories-section" aria-label="Stories">
+            <section class="stories-section" id="stories" aria-label="Stories">
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
                 <div class="stories-rail">
                     {% if session.get('user_id') %}
@@ -261,20 +261,22 @@
         </section>
 
         <aside class="sidebar zrydy-right-rail suggestions">
-            <h2>Live Connections</h2>
-            {% for person in people[:5] %}
+            <div class="rail-section-heading"><h2>Online Friends</h2><a href="{{ url_for('friends') }}">See all →</a></div>
+            {% for person in friends_online %}
                 <a class="zrydy-live-person" href="{{ url_for('conversation', user_id=person['id']) }}">
-                    <span class="avatar">{{ person['full_name'][:1] }}</span>
-                    <span><strong>{{ person['full_name'] }}</strong><small>@{{ person['username'] }}</small></span>
-                    <b>•</b>
+                    {% if person['profile_picture'] %}<img class="avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="avatar">{{ person['full_name'][:1] }}</span>{% endif %}
+                    <span><strong>{{ person['full_name'] }}</strong><small>@{{ person['username'] }} · Online</small></span>
+                    <b>●</b>
                 </a>
             {% else %}
-                <p class="muted">Your live connections will appear here.</p>
+                <p class="muted">When your connections are active, they will appear here.</p>
             {% endfor %}
-            <h2>Trending Topics</h2>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Live') }}"><span>1</span><strong>Live Connections</strong><small>Trending now</small></a>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Creative') }}"><span>2</span><strong>Creative Work</strong><small>Rising topics</small></a>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Community') }}"><span>3</span><strong>Community</strong><small>New conversations</small></a>
+            <div class="rail-section-heading"><h2>Trending Now 🔥</h2><a href="{{ url_for('dashboard', feed='trending') }}">See all →</a></div>
+            {% for tag in trending_tags %}
+                <a class="zrydy-topic" href="{{ url_for('dashboard', q='#' ~ tag['name']) }}"><span>{{ loop.index }}</span><strong>#{{ tag['name'] }}</strong><small>{{ tag['count'] }} posts</small></a>
+            {% else %}
+                <p class="muted">Popular hashtags will appear here as people post.</p>
+            {% endfor %}
             <section class="pulse-composer" aria-label="Publish a Live Intent Pulse">
                 <h2>Live Intent</h2>
                 <form action="{{ url_for('create_pulse') }}" method="POST">
