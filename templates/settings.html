@@ -45,8 +45,6 @@
                     <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="section" value="profile">
-                        <label for="city">City</label>
-                        <input id="city" name="city" maxlength="100" value="{{ user['city'] or '' }}" autocomplete="address-level2">
                         <label class="toggle-row"><span><strong>Show me in Nearby</strong><small>Use only your city to suggest relevant local help.</small></span><input type="checkbox" name="show_in_nearby" {% if settings.privacy.show_in_nearby %}checked{% endif %}></label>
                         <button type="submit">Save profile settings</button>
                     </form>
