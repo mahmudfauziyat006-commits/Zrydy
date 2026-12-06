@@ -132,7 +132,6 @@ class SupabaseMediaStorage:
                     json={"prefixes": [key]},
                     headers={
                         "apikey": self.key,
-                        "Authorization": f"Bearer {self.key}",
                     },
                 )
                 response.raise_for_status()
