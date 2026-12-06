@@ -2809,7 +2809,18 @@ def group_conversation(group_id):
                 'INSERT INTO group_messages (group_id, sender_id, body) VALUES (?, ?, ?)',
                 (group_id, session['user_id'], body),
             )
-            members = db.execute('SELECT user_id FROM group_members WHERE group_id = ? AND user_id != ?', (group_id, session['user_id'])).fetchall()
+            members = db.execute(
+                '''SELECT gm.user_id
+                   FROM group_members gm JOIN users u ON u.id = gm.user_id
+                   WHERE gm.group_id = ? AND gm.user_id != ?
+                     AND COALESCE(u.is_suspended, 0) = 0
+                     AND NOT EXISTS (
+                         SELECT 1 FROM blocks b
+                         WHERE (b.blocker_id = ? AND b.blocked_id = gm.user_id)
+                            OR (b.blocker_id = gm.user_id AND b.blocked_id = ?)
+                     )''',
+                (group_id, session['user_id'], session['user_id'], session['user_id']),
+            ).fetchall()
             for member in members:
                 notify(member['user_id'], session['user_id'], 'message', f"New group message in {group['name']}.", url_for('group_conversation', group_id=group_id))
             db.commit()
@@ -2819,18 +2830,28 @@ def group_conversation(group_id):
         SELECT gm.*, u.username, u.full_name
         FROM group_messages gm JOIN users u ON u.id = gm.sender_id
         WHERE gm.group_id = ? AND COALESCE(u.is_suspended, 0) = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = gm.sender_id)
+                 OR (b.blocker_id = gm.sender_id AND b.blocked_id = ?)
+          )
         ORDER BY gm.created_at ASC, gm.id ASC
         ''',
-        (group_id,),
+        (group_id, session['user_id'], session['user_id']),
     ).fetchall()
     members = db.execute(
         '''
         SELECT u.id, u.full_name, u.username
         FROM users u JOIN group_members gm ON gm.user_id = u.id
         WHERE gm.group_id = ? AND COALESCE(u.is_suspended, 0) = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = ?)
+          )
         ORDER BY u.username
         ''',
-        (group_id,),
+        (group_id, session['user_id'], session['user_id']),
     ).fetchall()
     return render_template('group_conversation.html', group=group, messages=group_messages, members=members)
 
