@@ -861,11 +861,23 @@ def test_story_polls_can_be_created_voted_and_expire(client):
     ).status_code == 404
 
 
-def test_account_deletion_removes_story_poll_relations(client):
+def test_account_deletion_removes_story_poll_relations(client, monkeypatch, tmp_path):
     from datetime import datetime, timedelta
+    import app as app_module
     from app import get_db
 
     login(client)
+    public_dir = tmp_path / 'account-public-media'
+    private_dir = tmp_path / 'account-private-media'
+    public_dir.mkdir()
+    private_dir.mkdir()
+    for filename in ('profile-photo.jpg', 'banner-photo.jpg', 'account-post.jpg', 'account-track.mp3'):
+        (public_dir / filename).write_bytes(b'account-public-test')
+    for filename in ('account-message.jpg', 'account-story.jpg'):
+        (private_dir / filename).write_bytes(b'account-private-test')
+    monkeypatch.setattr(app_module, 'UPLOAD_FOLDER', public_dir)
+    monkeypatch.setattr(app_module, 'PRIVATE_UPLOAD_FOLDER', private_dir)
+    monkeypatch.setitem(app.config, 'UPLOAD_FOLDER', str(public_dir))
     expires = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
     with app.app_context():
         db = get_db()
