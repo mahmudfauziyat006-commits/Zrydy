@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Settings | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-security-fields-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-security-fields-v3') }}">
 </head>
 <body class="zrydy-unified social-body zrydy-shell-page {{ 'light-mode' if settings.appearance.theme == 'light' else 'dark-mode' }}{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
     {% include "_zrydy_shell.html" %}
@@ -131,6 +131,6 @@
             </section>
         </div>
     </main>
-    <script src="{{ url_for('static', filename='theme.js', v='20261206-security-fields-v2') }}"></script>
+    <script src="{{ url_for('static', filename='theme.js', v='20261206-security-fields-v3') }}"></script>
 </body>
 </html>
