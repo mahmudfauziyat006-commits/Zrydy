@@ -1529,18 +1529,17 @@ def dashboard():
         ]
 
     trend_rows = get_db().execute(
-        '''SELECT caption, hashtags FROM posts
+        '''SELECT caption FROM posts
            WHERE COALESCE(draft, 0) = 0 AND COALESCE(privacy, 'public') = 'public'
            ORDER BY created_at DESC, id DESC LIMIT 300'''
     ).fetchall()
     trend_counts = {}
     for trend_row in trend_rows:
         post_tags = set()
-        for raw_text in (trend_row['caption'] or '', trend_row['hashtags'] or ''):
-            for token in str(raw_text).split():
-                tag = token.strip(".,!?;:()[]{}<>\\\"'").lower()
-                if tag.startswith('#') and 2 <= len(tag) <= 36:
-                    post_tags.add(tag[1:])
+        for token in str(trend_row['caption'] or '').split():
+            tag = token.strip(".,!?;:()[]{}<>\\\"'").lower()
+            if tag.startswith('#') and 2 <= len(tag) <= 36:
+                post_tags.add(tag[1:])
         for tag in post_tags:
             trend_counts[tag] = trend_counts.get(tag, 0) + 1
     trending_tags = [
