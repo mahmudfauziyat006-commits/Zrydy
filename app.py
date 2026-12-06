@@ -440,6 +440,17 @@ def init_postgres_db():
             user_id INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''',
+        '''CREATE TABLE IF NOT EXISTS story_highlights (
+            id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+            title TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(user_id, title)
+        )''',
+        '''CREATE TABLE IF NOT EXISTS story_highlight_items (
+            highlight_id INTEGER NOT NULL REFERENCES story_highlights(id) ON DELETE CASCADE,
+            story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(highlight_id, story_id)
+        )''',
         '''CREATE TABLE IF NOT EXISTS polls (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
             story_id INTEGER REFERENCES stories(id), question TEXT NOT NULL,
@@ -738,6 +749,17 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, story_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             body TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(story_id) REFERENCES stories(id), FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS story_highlights (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, title), FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS story_highlight_items (
+            highlight_id INTEGER NOT NULL, story_id INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(highlight_id, story_id),
+            FOREIGN KEY(highlight_id) REFERENCES story_highlights(id) ON DELETE CASCADE,
+            FOREIGN KEY(story_id) REFERENCES stories(id) ON DELETE CASCADE
         )''')
         db.execute('''CREATE TABLE IF NOT EXISTS polls (
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, story_id INTEGER,
@@ -1779,7 +1801,17 @@ def create_story():
 def story_asset(story_id):
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = get_db().execute(
-        'SELECT id, user_id, media_path FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, s.media_path
+           FROM stories s
+           WHERE s.id = ?
+             AND (
+                 s.expires_at > ?
+                 OR EXISTS (
+                     SELECT 1 FROM story_highlight_items hi
+                     JOIN story_highlights h ON h.id = hi.highlight_id
+                     WHERE hi.story_id = s.id
+                 )
+             )''',
         (story_id, now),
     ).fetchone()
     if story is None or not story['media_path']:
@@ -1929,6 +1961,104 @@ def reply_to_story(story_id):
         )
     db.commit()
     return jsonify({'sent': True, 'message': 'Story reply sent.'})
+
+
+@app.route('/stories/<int:story_id>/highlight', methods=['POST'])
+@login_required
+def add_story_to_highlight(story_id):
+    db = get_db()
+    story = db.execute(
+        'SELECT id, user_id FROM stories WHERE id = ?',
+        (story_id,),
+    ).fetchone()
+    if story is None or story['user_id'] != session['user_id']:
+        abort(404)
+
+    highlight_id = request.form.get('highlight_id', '').strip()
+    title = request.form.get('title', '').strip()[:32]
+    if highlight_id:
+        if not highlight_id.isdigit():
+            return jsonify({'error': 'Choose a valid highlight.'}), 400
+        highlight = db.execute(
+            'SELECT id FROM story_highlights WHERE id = ? AND user_id = ?',
+            (int(highlight_id), session['user_id']),
+        ).fetchone()
+        if highlight is None:
+            return jsonify({'error': 'That highlight does not belong to your account.'}), 404
+        highlight_id = highlight['id']
+    else:
+        if not title:
+            return jsonify({'error': 'Enter a name for your highlight.'}), 400
+        highlight = db.execute(
+            '''INSERT INTO story_highlights (user_id, title)
+               VALUES (?, ?)
+               ON CONFLICT (user_id, title) DO UPDATE
+               SET updated_at = CURRENT_TIMESTAMP
+               RETURNING id''',
+            (session['user_id'], title),
+        ).fetchone()
+        highlight_id = highlight['id']
+
+    position = fetch_scalar(
+        'SELECT COALESCE(MAX(position), -1) + 1 FROM story_highlight_items WHERE highlight_id = ?',
+        (highlight_id,),
+    )
+    inserted = db.execute(
+        '''INSERT INTO story_highlight_items (highlight_id, story_id, position)
+           VALUES (?, ?, ?)
+           ON CONFLICT (highlight_id, story_id) DO NOTHING''',
+        (highlight_id, story_id, position),
+    )
+    db.execute(
+        'UPDATE story_highlights SET updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        (highlight_id,),
+    )
+    db.commit()
+    already_saved = inserted.rowcount == 0
+    return jsonify({
+        'saved': not already_saved,
+        'already_saved': already_saved,
+        'highlight_id': highlight_id,
+        'title': title or db.execute(
+            'SELECT title FROM story_highlights WHERE id = ?', (highlight_id,)
+        ).fetchone()['title'],
+        'url': url_for('view_story_highlight', highlight_id=highlight_id),
+    })
+
+
+@app.route('/highlights/<int:highlight_id>')
+def view_story_highlight(highlight_id):
+    db = get_db()
+    highlight = db.execute(
+        '''SELECT h.*, u.username, u.full_name
+           FROM story_highlights h JOIN users u ON u.id = h.user_id
+           WHERE h.id = ? AND COALESCE(u.is_suspended, 0) = 0''',
+        (highlight_id,),
+    ).fetchone()
+    if highlight is None:
+        abort(404)
+    viewer_id = session.get('user_id', 0)
+    if viewer_id and db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (viewer_id, highlight['user_id'], highlight['user_id'], viewer_id),
+    ).fetchone():
+        abort(404)
+    stories = db.execute(
+        '''SELECT s.id, s.caption, s.media_path, s.media_type, s.created_at,
+                  (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count
+           FROM story_highlight_items hi
+           JOIN stories s ON s.id = hi.story_id
+           WHERE hi.highlight_id = ?
+           ORDER BY hi.position, hi.created_at''',
+        (highlight_id,),
+    ).fetchall()
+    return render_template(
+        'story_highlight.html', highlight=dict(highlight),
+        stories=[dict(story) for story in stories],
+    )
 
 
 @app.route('/stories/<int:story_id>/poll', methods=['GET', 'POST'])
@@ -2397,8 +2527,23 @@ def view_profile(user_id):
     ).fetchall()
     user['post_count'] = len(posts)
     user['like_count'] = sum(row['like_count'] for row in posts)
+    highlights = db.execute(
+        '''SELECT h.id, h.title, h.updated_at,
+                  (SELECT COUNT(*) FROM story_highlight_items hi WHERE hi.highlight_id = h.id) AS story_count,
+                  (SELECT hi.story_id FROM story_highlight_items hi
+                   WHERE hi.highlight_id = h.id ORDER BY hi.position, hi.created_at LIMIT 1) AS cover_story_id
+           FROM story_highlights h
+           WHERE h.user_id = ?
+             AND EXISTS (SELECT 1 FROM story_highlight_items hi WHERE hi.highlight_id = h.id)
+           ORDER BY h.updated_at DESC, h.id DESC''',
+        (user_id,),
+    ).fetchall()
+    highlights = [dict(row) for row in highlights]
     is_self = 'user_id' in session and session['user_id'] == user_id
-    return render_template('public_profile.html', user=user, posts=posts, reposts=reposts, is_self=is_self)
+    return render_template(
+        'public_profile.html', user=user, posts=posts, reposts=reposts,
+        highlights=highlights, is_self=is_self,
+    )
 
 
 @app.route('/user/<int:user_id>/follow', methods=['POST'])
@@ -3029,6 +3174,13 @@ def delete_account():
     owned_stories = db.execute(
         'SELECT id, media_path FROM stories WHERE user_id = ?', (user_id,)
     ).fetchall()
+    db.execute(
+        '''DELETE FROM story_highlight_items
+           WHERE highlight_id IN (SELECT id FROM story_highlights WHERE user_id = ?)
+              OR story_id IN (SELECT id FROM stories WHERE user_id = ?)''',
+        (user_id, user_id),
+    )
+    db.execute('DELETE FROM story_highlights WHERE user_id = ?', (user_id,))
     db.execute(
         'DELETE FROM story_views WHERE user_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ?)',
         (user_id, user_id),
