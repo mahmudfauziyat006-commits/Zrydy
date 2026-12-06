@@ -4172,38 +4172,13 @@ def admin_action():
         if not target or target['is_admin']:
             flash('Administrator accounts cannot be deleted here.', 'error')
             return redirect(url_for('admin'))
-        db.execute('INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
-                   (session['user_id'], target_id, 'delete_user', 'Account and associated content removed by admin'))
-        for table, column in [('likes','user_id'),('post_reactions','user_id'),('comments','user_id'),('saved_posts','user_id'),('reposts','user_id'),('follows','follower_id'),('blocks','blocker_id'),('mutes','muter_id'),('notifications','user_id'),('story_views','user_id'),('poll_votes','user_id'),('pulse_members','user_id'),('pulse_messages','user_id'),('group_members','user_id')]:
-            db.execute(f'DELETE FROM {table} WHERE {column} = ?', (target_id,))
-        db.execute('DELETE FROM follows WHERE followed_id = ?', (target_id,))
-        db.execute('DELETE FROM blocks WHERE blocked_id = ?', (target_id,))
-        db.execute('DELETE FROM mutes WHERE muted_id = ?', (target_id,))
-        db.execute('DELETE FROM notifications WHERE actor_id = ?', (target_id,))
-        db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
-        db.execute('DELETE FROM reports WHERE reporter_id = ?', (target_id,))
-        db.execute('DELETE FROM hidden_conversations WHERE user_id = ? OR other_user_id = ?', (target_id, target_id))
-        db.execute('DELETE FROM story_views WHERE story_id IN (SELECT id FROM stories WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM poll_votes WHERE poll_id IN (SELECT id FROM polls WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM pulse_members WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM pulse_messages WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM group_messages WHERE group_id IN (SELECT id FROM groups WHERE owner_id = ?)', (target_id,))
-        db.execute('DELETE FROM group_members WHERE group_id IN (SELECT id FROM groups WHERE owner_id = ?)', (target_id,))
-        db.execute('DELETE FROM group_messages WHERE sender_id = ?', (target_id,))
-        db.execute('DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM post_reactions WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM saved_posts WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM reposts WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
-        db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM stories WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM polls WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM pulse_members WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM pulse_messages WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM pulses WHERE user_id = ?', (target_id,))
-        db.execute('DELETE FROM groups WHERE owner_id = ?', (target_id,))
-        db.execute('DELETE FROM users WHERE id = ?', (target_id,))
-        flash('Account and associated content deleted.', 'success')
+        # Do not use the legacy hard-delete routine: it bypasses the safe account
+        # closure path and can break group ownership and immutable exchange records.
+        flash(
+            'Admin hard deletion is disabled. Suspend the account here; account owners '
+            'can use Account Settings to close it safely and preserve transaction history.',
+            'error',
+        )
     elif action == 'delete_message':
         db.execute("UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?", (target_id,))
         flash('Reported message removed.', 'success')
