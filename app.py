@@ -2348,9 +2348,47 @@ def report_content():
         flash('Choose a valid report type and reason.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
     db = get_db()
+    target_pk = int(target_id)
+
+    if target_type in {'user', 'chat'}:
+        target_user = get_user_by_id(target_pk)
+        if target_user is None or target_pk == session['user_id']:
+            abort(404)
+    elif target_type == 'post':
+        if get_viewable_post(target_pk) is None:
+            abort(404)
+    elif target_type == 'comment':
+        comment = db.execute(
+            'SELECT post_id FROM comments WHERE id = ?', (target_pk,)
+        ).fetchone()
+        if comment is None or get_viewable_post(comment['post_id']) is None:
+            abort(404)
+    elif target_type == 'message':
+        now = datetime.utcnow().isoformat(timespec='seconds')
+        message = db.execute(
+            '''SELECT sender_id, recipient_id, is_deleted, expires_at
+               FROM messages WHERE id = ?''',
+            (target_pk,),
+        ).fetchone()
+        if (
+            message is None
+            or session['user_id'] not in (message['sender_id'], message['recipient_id'])
+            or message['is_deleted']
+            or (message['expires_at'] and message['expires_at'] <= now)
+        ):
+            abort(404)
+        if db.execute(
+            '''SELECT 1 FROM blocks
+               WHERE (blocker_id = ? AND blocked_id = ?)
+                  OR (blocker_id = ? AND blocked_id = ?)
+               LIMIT 1''',
+            (message['sender_id'], message['recipient_id'], message['recipient_id'], message['sender_id']),
+        ).fetchone():
+            abort(404)
+
     db.execute(
         'INSERT INTO reports (reporter_id, target_type, target_id, reason) VALUES (?, ?, ?, ?)',
-        (session['user_id'], target_type, int(target_id), reason),
+        (session['user_id'], target_type, target_pk, reason),
     )
     db.commit()
     flash('Report submitted for moderation.', 'success')
