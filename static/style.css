@@ -5512,3 +5512,66 @@ body.social-body .settings-content .zrydy-password-toggle {
         font-size: 17px;
     }
 }
+
+
+/* Final security password field layout: wide typing area, compact Show control */
+body.social-body .settings-content form:has(.zrydy-password-field) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}
+body.social-body .settings-content .zrydy-password-field {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    min-height: 72px;
+    height: 72px;
+    gap: 8px;
+    box-sizing: border-box;
+}
+body.social-body .settings-content .zrydy-password-field input {
+    display: block;
+    flex: 1 1 0%;
+    width: 0;
+    max-width: none;
+    min-width: 0;
+    height: 72px;
+    min-height: 72px;
+    box-sizing: border-box;
+    padding: 16px 18px;
+    font-size: 19px;
+    line-height: 1.4;
+}
+body.social-body .settings-content .zrydy-password-field .zrydy-password-toggle {
+    flex: 0 0 54px;
+    width: 54px;
+    min-width: 54px;
+    max-width: 54px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 6px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1;
+}
+@media (max-width: 480px) {
+    body.social-body .settings-content .zrydy-password-field,
+    body.social-body .settings-content .zrydy-password-field input {
+        height: 64px;
+        min-height: 64px;
+    }
+    body.social-body .settings-content .zrydy-password-field input {
+        padding: 12px;
+        font-size: 17px;
+    }
+    body.social-body .settings-content .zrydy-password-field .zrydy-password-toggle {
+        flex-basis: 50px;
+        width: 50px;
+        min-width: 50px;
+        max-width: 50px;
+        height: 36px;
+        min-height: 36px;
+        font-size: 12px;
+    }
+}
