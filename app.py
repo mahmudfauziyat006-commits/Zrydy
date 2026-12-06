@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import secrets
 import sqlite3
+import threading
 from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
@@ -19,11 +20,16 @@ from zrydy.services.settings import DEFAULT_SETTINGS, dump_user_settings, load_u
 try:
     import psycopg
     from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
 except ImportError:
     psycopg = None
     dict_row = None
+    ConnectionPool = None
 
 app = Flask(__name__)
+_postgres_pool = None
+_postgres_pool_pid = None
+_postgres_pool_lock = threading.Lock()
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 APP_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = Path(os.environ.get('UPLOAD_PATH', str(APP_DIR / 'uploads')))
@@ -172,8 +178,9 @@ def add_security_headers(response):
 
 
 class PostgresDatabase:
-    def __init__(self, connection):
+    def __init__(self, connection, pool):
         self.connection = connection
+        self.pool = pool
 
     def execute(self, sql, parameters=()):
         return self.connection.execute(sql.replace('?', '%s'), parameters)
@@ -190,7 +197,38 @@ class PostgresDatabase:
         self.connection.rollback()
 
     def close(self):
-        self.connection.close()
+        self.pool.putconn(self.connection)
+
+
+def get_postgres_pool():
+    global _postgres_pool, _postgres_pool_pid
+    process_id = os.getpid()
+    if _postgres_pool is None or _postgres_pool_pid != process_id:
+        with _postgres_pool_lock:
+            if _postgres_pool is None or _postgres_pool_pid != process_id:
+                if _postgres_pool is not None:
+                    try:
+                        _postgres_pool.close()
+                    except Exception:
+                        pass
+                if ConnectionPool is None:
+                    raise RuntimeError('psycopg-pool is required when DATABASE_URL is configured')
+                try:
+                    configured_size = int(os.environ.get('DB_POOL_MAX_SIZE', '5'))
+                except (TypeError, ValueError):
+                    configured_size = 5
+                pool_size = max(1, min(configured_size, 10))
+                _postgres_pool = ConnectionPool(
+                    conninfo=app.config['DATABASE_URL'],
+                    min_size=1,
+                    max_size=pool_size,
+                    timeout=10,
+                    kwargs={'row_factory': dict_row},
+                    open=False,
+                )
+                _postgres_pool.open(wait=True)
+                _postgres_pool_pid = process_id
+    return _postgres_pool
 
 
 def get_db():
@@ -199,7 +237,8 @@ def get_db():
         if app.config['DATABASE_URL']:
             if psycopg is None:
                 raise RuntimeError('psycopg is required when DATABASE_URL is configured')
-            db = PostgresDatabase(psycopg.connect(app.config['DATABASE_URL'], row_factory=dict_row))
+            pool = get_postgres_pool()
+            db = PostgresDatabase(pool.getconn(timeout=10), pool)
         else:
             db = sqlite3.connect(app.config['DATABASE'])
             db.row_factory = sqlite3.Row
@@ -420,6 +459,20 @@ def init_postgres_db():
         muter_id INTEGER NOT NULL REFERENCES users(id), muted_id INTEGER NOT NULL REFERENCES users(id),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(muter_id, muted_id)
     )''')
+    for index_statement in (
+        'CREATE INDEX IF NOT EXISTS posts_feed_created_idx ON posts (created_at DESC, id DESC)',
+        'CREATE INDEX IF NOT EXISTS posts_author_created_idx ON posts (user_id, created_at DESC, id DESC)',
+        'CREATE INDEX IF NOT EXISTS comments_post_created_idx ON comments (post_id, created_at, id)',
+        'CREATE INDEX IF NOT EXISTS likes_post_idx ON likes (post_id)',
+        'CREATE INDEX IF NOT EXISTS reposts_post_idx ON reposts (post_id)',
+        'CREATE INDEX IF NOT EXISTS post_reactions_post_idx ON post_reactions (post_id)',
+        'CREATE INDEX IF NOT EXISTS messages_sender_recipient_created_idx ON messages (sender_id, recipient_id, created_at DESC, id DESC)',
+        'CREATE INDEX IF NOT EXISTS messages_recipient_sender_created_idx ON messages (recipient_id, sender_id, created_at DESC, id DESC)',
+        'CREATE INDEX IF NOT EXISTS messages_unread_recipient_idx ON messages (recipient_id, is_read)',
+        'CREATE INDEX IF NOT EXISTS notifications_user_unread_created_idx ON notifications (user_id, is_read, created_at DESC)',
+        'CREATE INDEX IF NOT EXISTS stories_expiry_created_idx ON stories (expires_at, created_at DESC)',
+    ):
+        db.execute(index_statement)
     harden_legacy_admin(db)
     provision_configured_admin(db)
     db.commit()
@@ -856,10 +909,13 @@ def update_theme_preference():
     return jsonify({'theme': theme})
 
 
-def get_feed_posts(query='', feed_mode='for_you'):
+def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     db = get_db()
     search = f'%{query.strip()}%'
     user_id = session.get('user_id', 0)
+    page = max(1, int(page or 1))
+    per_page = max(1, min(int(per_page or 20), 50))
+    offset = (page - 1) * per_page
     following_clause = "" if feed_mode != 'following' else 'AND (p.user_id = ? OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id))'
     living_drop_clause = 'AND p.is_living_drop = 1' if feed_mode == 'living_drops' else ''
     inner_circle_clause = 'AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id)' if feed_mode == 'inner_circle' else ''
@@ -868,7 +924,7 @@ def get_feed_posts(query='', feed_mode='for_you'):
     else:
         radar_clause = ''
     saved_clause = 'AND EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = ? AND s.post_id = p.id)' if feed_mode == 'saved' else ''
-    order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC'
+    order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC, p.id DESC'
     blocked_clause = 'AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = p.user_id)'
     blocked_clause += ' AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
     parameters = [query.strip(), search, search, search]
@@ -878,17 +934,8 @@ def get_feed_posts(query='', feed_mode='for_you'):
         parameters.append(user_id)
     if feed_mode == 'inner_circle':
         parameters.append(user_id)
-    parameters.append(user_id)
-    parameters.append(user_id)
-    rows = db.execute(
-        '''
-        SELECT p.*,
-               u.username,
-               u.full_name,
-               u.profile_picture,
-               (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
-               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
-               (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
+    parameters.extend([user_id, user_id])
+    filters = '''
         FROM posts p
         JOIN users u ON u.id = p.user_id
         WHERE (? = '' OR p.caption LIKE ? OR u.username LIKE ? OR u.full_name LIKE ?)
@@ -899,11 +946,26 @@ def get_feed_posts(query='', feed_mode='for_you'):
         {radar_clause}
         {saved_clause}
         {blocked_clause}
-        ORDER BY {order_clause}
-        '''.format(following_clause=following_clause, living_drop_clause=living_drop_clause,
-                   inner_circle_clause=inner_circle_clause, radar_clause=radar_clause,
-                   saved_clause=saved_clause, blocked_clause=blocked_clause, order_clause=order_clause),
-        parameters,
+    '''.format(
+        following_clause=following_clause,
+        living_drop_clause=living_drop_clause,
+        inner_circle_clause=inner_circle_clause,
+        radar_clause=radar_clause,
+        saved_clause=saved_clause,
+        blocked_clause=blocked_clause,
+    )
+    total_posts = fetch_scalar('SELECT COUNT(*) ' + filters, parameters) or 0
+    rows = db.execute(
+        '''
+        SELECT p.*,
+               u.username,
+               u.full_name,
+               u.profile_picture,
+               (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+               (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
+        ''' + filters + f' ORDER BY {order_clause} LIMIT ? OFFSET ?',
+        (*parameters, per_page, offset),
     ).fetchall()
     posts = [dict(row) for row in rows]
     for post in posts:
@@ -918,8 +980,7 @@ def get_feed_posts(query='', feed_mode='for_you'):
         post.setdefault('trusted_helpful_count', 0)
         post.setdefault('recommendation_reason', '')
         post.setdefault('marked_helpful', False)
-    return posts
-
+    return posts, total_posts
 
 def get_active_stories():
         db = get_db()
@@ -1238,28 +1299,77 @@ def dashboard():
     feed_mode = request.args.get('feed', 'for_you')
     if feed_mode not in {'for_you', 'following', 'saved', 'live_radar', 'inner_circle', 'living_drops', 'chronos', 'latest', 'trending'}:
         feed_mode = 'for_you'
-    posts = get_feed_posts(query, feed_mode)
-    for post in posts:
-        post['comments'] = get_comments_for_post(post['id'])
-        reaction_rows = get_db().execute(
-            'SELECT reaction, COUNT(*) AS total FROM post_reactions WHERE post_id = ? GROUP BY reaction',
-            (post['id'],),
+    try:
+        page = max(1, int(request.args.get('page', '1')))
+    except (TypeError, ValueError):
+        page = 1
+    posts, total_posts = get_feed_posts(query, feed_mode, page=page, per_page=20)
+    page_count = max(1, (total_posts + 19) // 20)
+    if page > page_count:
+        page = page_count
+        posts, total_posts = get_feed_posts(query, feed_mode, page=page, per_page=20)
+
+    if posts:
+        db = get_db()
+        post_ids = [post['id'] for post in posts]
+        placeholders = ','.join('?' for _ in post_ids)
+        comments_by_post = {post_id: [] for post_id in post_ids}
+        comment_rows = db.execute(
+            f'''SELECT c.*, u.username, u.full_name
+                FROM comments c JOIN users u ON u.id = c.user_id
+                WHERE c.post_id IN ({placeholders})
+                ORDER BY c.created_at ASC, c.id ASC''',
+            post_ids,
         ).fetchall()
-        post['reaction_counts'] = {row['reaction']: row['total'] for row in reaction_rows}
-        post['reaction_total'] = sum(post['reaction_counts'].values())
-        my_reaction = get_db().execute(
-            'SELECT reaction FROM post_reactions WHERE user_id = ? AND post_id = ?',
-            (session.get('user_id', 0), post['id']),
-        ).fetchone() if 'user_id' in session else None
-        post['my_reaction'] = my_reaction['reaction'] if my_reaction else ''
-        post['following_author'] = bool('user_id' in session and get_db().execute(
-            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
-            (session['user_id'], post['user_id']),
-        ).fetchone())
-        post['reposted_by_me'] = bool(get_db().execute(
-            'SELECT 1 FROM reposts WHERE user_id = ? AND post_id = ?',
-            (session.get('user_id', 0), post['id']),
-        ).fetchone()) if 'user_id' in session else False
+        for row in comment_rows:
+            comment = dict(row)
+            comment.setdefault('marked_helpful', False)
+            comment.setdefault('helpful_count', 0)
+            comment.setdefault('replies', [])
+            comments_by_post[comment['post_id']].append(comment)
+
+        reaction_rows = db.execute(
+            f'''SELECT post_id, reaction, COUNT(*) AS total
+                FROM post_reactions WHERE post_id IN ({placeholders})
+                GROUP BY post_id, reaction''',
+            post_ids,
+        ).fetchall()
+        reactions_by_post = {}
+        for row in reaction_rows:
+            reactions_by_post.setdefault(row['post_id'], {})[row['reaction']] = row['total']
+
+        viewer_id = session.get('user_id')
+        my_reactions = {}
+        following_ids = set()
+        reposted_ids = set()
+        author_ids = list({post['user_id'] for post in posts})
+        if viewer_id:
+            for row in db.execute(
+                f'SELECT post_id, reaction FROM post_reactions WHERE user_id = ? AND post_id IN ({placeholders})',
+                [viewer_id, *post_ids],
+            ).fetchall():
+                my_reactions[row['post_id']] = row['reaction']
+            author_placeholders = ','.join('?' for _ in author_ids)
+            following_ids = {
+                row['followed_id'] for row in db.execute(
+                    f'SELECT followed_id FROM follows WHERE follower_id = ? AND followed_id IN ({author_placeholders})',
+                    [viewer_id, *author_ids],
+                ).fetchall()
+            }
+            reposted_ids = {
+                row['post_id'] for row in db.execute(
+                    f'SELECT post_id FROM reposts WHERE user_id = ? AND post_id IN ({placeholders})',
+                    [viewer_id, *post_ids],
+                ).fetchall()
+            }
+
+        for post in posts:
+            post['comments'] = comments_by_post[post['id']]
+            post['reaction_counts'] = reactions_by_post.get(post['id'], {})
+            post['reaction_total'] = sum(post['reaction_counts'].values())
+            post['my_reaction'] = my_reactions.get(post['id'], '')
+            post['following_author'] = post['user_id'] in following_ids
+            post['reposted_by_me'] = post['id'] in reposted_ids
     people = search_users(query) if 'user_id' in session else []
     if 'user_id' in session:
         db = get_db()
@@ -1271,7 +1381,7 @@ def dashboard():
     return render_template(
         'dashboard.html', user=user, posts=posts, people=people, query=query,
         feed_mode=feed_mode, stories=get_active_stories(), pulses=get_active_pulses(), signature_feature=signature_feature,
-        post_count=len(posts), page=1, page_count=1, category_query='', feed_error=False,
+        post_count=total_posts, page=page, page_count=page_count, category_query='', feed_error=False,
     )
 
 
