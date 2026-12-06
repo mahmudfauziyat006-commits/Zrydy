@@ -780,3 +780,92 @@ body.zrydy-shell-page.light-mode .story-feedback {color:#51407f}
   body.zrydy-shell-page .story-reply-form {gap:6px}
   body.zrydy-shell-page .story-reply-form button {padding-inline:12px}
 }
+
+
+/* Story polls: compact composer and live voting results */
+body.zrydy-shell-page .story-create .story-poll-question-input,
+body.zrydy-shell-page .story-create .story-poll-options-input {
+  min-width:150px;
+  min-height:40px;
+  padding:9px 12px;
+  border:1px solid rgba(126,107,255,.28);
+  border-radius:12px;
+  background:rgba(10,13,38,.82);
+  color:#f5f2ff;
+  font-size:.78rem;
+}
+body.zrydy-shell-page .story-poll-card {
+  display:grid;
+  gap:10px;
+  width:100%;
+  margin:10px 0;
+  padding:14px;
+  border:1px solid rgba(126,107,255,.32);
+  border-radius:16px;
+  background:rgba(14,17,48,.9);
+  color:#f5f2ff;
+}
+body.zrydy-shell-page .story-poll-card h3 {
+  margin:0;
+  color:inherit;
+  font-size:1rem;
+}
+body.zrydy-shell-page .story-poll-options {
+  display:grid;
+  gap:8px;
+}
+body.zrydy-shell-page .story-poll-option {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  padding:10px 12px;
+  overflow:hidden;
+  border:1px solid rgba(133,112,255,.30);
+  border-radius:12px;
+  background:rgba(82,61,157,.15);
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+body.zrydy-shell-page .story-poll-option[aria-pressed="true"] {
+  border-color:#a78bfa;
+  background:rgba(111,77,214,.3);
+}
+body.zrydy-shell-page .story-poll-option:disabled {cursor:default}
+body.zrydy-shell-page .story-poll-option-label,
+body.zrydy-shell-page .story-poll-option-votes {position:relative;z-index:1}
+body.zrydy-shell-page .story-poll-option-label {font-weight:700}
+body.zrydy-shell-page .story-poll-option-votes {font-size:.8rem;opacity:.88}
+body.zrydy-shell-page .story-poll-option-meter {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  border-radius:inherit;
+  pointer-events:none;
+}
+body.zrydy-shell-page .story-poll-option-fill {
+  display:block;
+  height:100%;
+  background:rgba(130,84,255,.22);
+  transition:width .2s ease;
+}
+body.zrydy-shell-page .story-poll-total {
+  margin:0;
+  color:#bdb4ea;
+  font-size:.78rem;
+}
+body.zrydy-shell-page.light-mode .story-create .story-poll-question-input,
+body.zrydy-shell-page.light-mode .story-create .story-poll-options-input {
+  background:#fff;color:#25213d;border-color:#c9c4df;
+}
+body.zrydy-shell-page.light-mode .story-poll-card {
+  background:#f8f6ff;color:#292342;border-color:#ded8f1;
+}
+body.zrydy-shell-page.light-mode .story-poll-option {
+  background:#fff;color:#30294d;border-color:#d9d2ec;
+}
+body.zrydy-shell-page.light-mode .story-poll-option-fill {background:rgba(111,77,214,.14)}
+body.zrydy-shell-page.light-mode .story-poll-total {color:#5d5478}
