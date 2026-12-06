@@ -358,6 +358,15 @@ def init_postgres_db():
     for statement in statements:
         db.execute(statement)
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS settings_json TEXT NOT NULL DEFAULT '{}'")
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended INTEGER NOT NULL DEFAULT 0")
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspension_reason TEXT DEFAULT ''")
+    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
+    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP")
+    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_deleted INTEGER NOT NULL DEFAULT 0")
+    db.execute("""CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        id SERIAL PRIMARY KEY, admin_id INTEGER NOT NULL, target_user_id INTEGER,
+        action TEXT NOT NULL, details TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )""")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_path TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT 'text'")
     db.execute('ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_read INTEGER NOT NULL DEFAULT 0')
@@ -429,6 +438,10 @@ def init_db():
         user_columns = {row['name'] for row in db.execute('PRAGMA table_info(users)').fetchall()}
         if 'phone' not in user_columns:
             db.execute('ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ""')
+        if 'is_suspended' not in user_columns:
+            db.execute('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0')
+        if 'suspension_reason' not in user_columns:
+            db.execute('ALTER TABLE users ADD COLUMN suspension_reason TEXT DEFAULT ""')
         for column, definition in {
             'banner_picture': 'TEXT DEFAULT ""',
             'interests': 'TEXT DEFAULT ""',
@@ -504,6 +517,12 @@ def init_db():
             db.execute('ALTER TABLE messages ADD COLUMN media_type TEXT DEFAULT "text"')
         if 'is_read' not in message_columns:
             db.execute('ALTER TABLE messages ADD COLUMN is_read INTEGER NOT NULL DEFAULT 0')
+        if 'edited_at' not in message_columns:
+            db.execute('ALTER TABLE messages ADD COLUMN edited_at TIMESTAMP')
+        if 'read_at' not in message_columns:
+            db.execute('ALTER TABLE messages ADD COLUMN read_at TIMESTAMP')
+        if 'is_deleted' not in message_columns:
+            db.execute('ALTER TABLE messages ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0')
         db.execute(
             '''
             CREATE TABLE IF NOT EXISTS groups (
@@ -638,6 +657,11 @@ def init_db():
             FOREIGN KEY(muter_id) REFERENCES users(id), FOREIGN KEY(muted_id) REFERENCES users(id)
         )''')
 
+        db.execute('''CREATE TABLE IF NOT EXISTS admin_audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id INTEGER NOT NULL,
+            target_user_id INTEGER, action TEXT NOT NULL, details TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
@@ -720,6 +744,14 @@ def login_required(view):
             session.clear()
             flash('Your session expired. Please log in again.', 'error')
             return redirect(url_for('login'))
+        active_user = get_user_by_id(session['user_id'])
+        if active_user and active_user['is_suspended']:
+            if session.get('admin_impersonator_id'):
+                session.clear()
+            else:
+                session.clear()
+                flash('This account is suspended. Contact Zrydy support if you believe this is a mistake.', 'error')
+                return redirect(url_for('login'))
         return view(*args, **kwargs)
 
     return wrapped_view
@@ -1409,7 +1441,7 @@ def report_content():
     target_type = request.form.get('target_type', '').strip().lower()
     target_id = request.form.get('target_id', '').strip()
     reason = request.form.get('reason', '').strip()[:500]
-    if target_type not in {'post', 'comment', 'message', 'user'} or not target_id.isdigit() or not reason:
+    if target_type not in {'post', 'comment', 'message', 'user', 'chat'} or not target_id.isdigit() or not reason:
         flash('Choose a valid report type and reason.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
     db = get_db()
@@ -1675,10 +1707,12 @@ def conversation(user_id):
             db.commit()
         return redirect(url_for('conversation', user_id=user_id))
 
+    now_read = datetime.utcnow().isoformat(timespec='seconds')
     db.execute(
-        'UPDATE messages SET is_read = 1 WHERE sender_id = ? AND recipient_id = ?',
-        (user_id, session['user_id']),
+        'UPDATE messages SET is_read = 1, read_at = ? WHERE sender_id = ? AND recipient_id = ? AND is_read = 0',
+        (now_read, user_id, session['user_id']),
     )
+    db.execute("UPDATE users SET online = 1, last_seen = CURRENT_TIMESTAMP WHERE id = ?", (session['user_id'],))
     db.commit()
 
     messages_between_users = db.execute(
@@ -1686,13 +1720,41 @@ def conversation(user_id):
         SELECT m.*, u.username AS sender_username
         FROM messages m
         JOIN users u ON u.id = m.sender_id
-        WHERE (m.sender_id = ? AND m.recipient_id = ?)
-           OR (m.sender_id = ? AND m.recipient_id = ?)
+        WHERE ((m.sender_id = ? AND m.recipient_id = ?) OR (m.sender_id = ? AND m.recipient_id = ?)) AND m.is_deleted = 0
         ORDER BY m.created_at ASC, m.id ASC
         ''',
         (session['user_id'], user_id, user_id, session['user_id']),
     ).fetchall()
-    return render_template('conversation.html', other_user=other_user, messages=messages_between_users)
+    return render_template('conversation.html', other_user=other_user, messages=messages_between_users,
+                           safety_banner=False, other_user_online=bool(other_user['online']) if 'online' in other_user.keys() else False)
+
+
+@app.route('/messages/<int:message_id>/edit', methods=['POST'])
+@login_required
+def edit_message(message_id):
+    body = request.form.get('body', '').strip()[:5000]
+    if not body:
+        flash('A message cannot be empty.', 'error')
+        return redirect(request.referrer or url_for('messages'))
+    db = get_db()
+    message = db.execute('SELECT * FROM messages WHERE id = ? AND sender_id = ?', (message_id, session['user_id'])).fetchone()
+    if not message:
+        abort(404)
+    db.execute('UPDATE messages SET body = ?, edited_at = CURRENT_TIMESTAMP WHERE id = ?', (body, message_id))
+    db.commit()
+    return redirect(url_for('conversation', user_id=message['recipient_id'] if message['sender_id'] == session['user_id'] else message['sender_id']))
+
+
+@app.route('/messages/<int:message_id>/delete', methods=['POST'])
+@login_required
+def delete_message(message_id):
+    db = get_db()
+    message = db.execute('SELECT * FROM messages WHERE id = ? AND sender_id = ?', (message_id, session['user_id'])).fetchone()
+    if not message:
+        abort(404)
+    db.execute('UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?', (message_id,))
+    db.commit()
+    return redirect(url_for('conversation', user_id=message['recipient_id']))
 
 
 @app.route('/post/<int:post_id>/like', methods=['POST'])
@@ -2066,6 +2128,50 @@ def admin():
     return render_template('admin.html', users=users, reports=reports, metrics=metrics, safety_queue=[])
 
 
+@app.route('/admin/impersonate/<int:target_user_id>', methods=['POST'])
+@login_required
+def admin_impersonate(target_user_id):
+    admin_user = get_user_by_id(session['user_id'])
+    if not admin_user or not admin_user['is_admin'] or session.get('admin_impersonator_id'):
+        abort(403)
+    target = get_user_by_id(target_user_id)
+    if not target or target['is_admin'] or target['is_suspended']:
+        flash('That account cannot be opened.', 'error')
+        return redirect(url_for('admin'))
+    db = get_db()
+    db.execute('INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+               (admin_user['id'], target_user_id, 'impersonation_started', 'Admin opened user session'))
+    db.commit()
+    session['admin_impersonator_id'] = admin_user['id']
+    session['admin_impersonator_username'] = admin_user['username']
+    session['user_id'] = target['id']
+    session['username'] = target['username']
+    session['is_admin'] = False
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/admin/stop-impersonating', methods=['POST'])
+@login_required
+def admin_stop_impersonating():
+    admin_id = session.get('admin_impersonator_id')
+    if not admin_id:
+        abort(403)
+    db = get_db()
+    db.execute('INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+               (admin_id, session.get('user_id'), 'impersonation_ended', 'Admin returned to administrator session'))
+    db.commit()
+    admin_user = get_user_by_id(admin_id)
+    if not admin_user or not admin_user['is_admin']:
+        session.clear()
+        return redirect(url_for('login'))
+    session.pop('admin_impersonator_id', None)
+    session.pop('admin_impersonator_username', None)
+    session['user_id'] = admin_user['id']
+    session['username'] = admin_user['username']
+    session['is_admin'] = True
+    return redirect(url_for('admin'))
+
+
 @app.route('/admin/action', methods=['POST'])
 @login_required
 def admin_action():
@@ -2089,6 +2195,43 @@ def admin_action():
         status = 'resolved' if action == 'resolve_report' else 'open'
         db.execute('UPDATE reports SET status = ? WHERE id = ?', (status, target_id))
         flash('Report updated.', 'success')
+    elif action in ('suspend_user', 'restore_user'):
+        if target_id == session['user_id']:
+            flash('You cannot suspend your own administrator account.', 'error')
+            return redirect(url_for('admin'))
+        target = get_user_by_id(target_id)
+        if not target or target['is_admin']:
+            flash('Administrator accounts cannot be changed here.', 'error')
+            return redirect(url_for('admin'))
+        suspended = 1 if action == 'suspend_user' else 0
+        reason = request.form.get('reason', '').strip()[:500]
+        db.execute('UPDATE users SET is_suspended = ?, suspension_reason = ? WHERE id = ?', (suspended, reason if suspended else '', target_id))
+        db.execute('INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+                   (session['user_id'], target_id, action, reason))
+        flash('Account suspended.' if suspended else 'Account reactivated.', 'success')
+    elif action == 'delete_user':
+        target = get_user_by_id(target_id)
+        if not target or target['is_admin']:
+            flash('Administrator accounts cannot be deleted here.', 'error')
+            return redirect(url_for('admin'))
+        db.execute('INSERT INTO admin_audit_logs (admin_id, target_user_id, action, details) VALUES (?, ?, ?, ?)',
+                   (session['user_id'], target_id, 'delete_user', 'Account and associated content removed by admin'))
+        for table, column in [('likes','user_id'),('post_reactions','user_id'),('comments','user_id'),('saved_posts','user_id'),('reposts','user_id'),('follows','follower_id'),('blocks','blocker_id'),('mutes','muter_id'),('notifications','user_id'),('story_views','user_id'),('poll_votes','user_id'),('pulse_members','user_id'),('pulse_messages','user_id'),('group_members','user_id')]:
+            db.execute(f'DELETE FROM {table} WHERE {column} = ?', (target_id,))
+        db.execute('DELETE FROM follows WHERE followed_id = ?', (target_id,))
+        db.execute('DELETE FROM blocks WHERE blocked_id = ?', (target_id,))
+        db.execute('DELETE FROM mutes WHERE muted_id = ?', (target_id,))
+        db.execute('DELETE FROM notifications WHERE actor_id = ?', (target_id,))
+        db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
+        db.execute('DELETE FROM group_messages WHERE sender_id = ?', (target_id,))
+        db.execute('DELETE FROM reports WHERE reporter_id = ?', (target_id,))
+        db.execute('DELETE FROM posts WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM stories WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM polls WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM pulses WHERE user_id = ?', (target_id,))
+        db.execute('DELETE FROM groups WHERE owner_id = ?', (target_id,))
+        db.execute('DELETE FROM users WHERE id = ?', (target_id,))
+        flash('Account and associated content deleted.', 'success')
     elif action == 'delete_post':
         db.execute('DELETE FROM likes WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM post_reactions WHERE post_id = ?', (target_id,))
