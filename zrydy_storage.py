@@ -22,7 +22,7 @@ class MediaStorageError(RuntimeError):
 class SupabaseMediaStorage:
     def __init__(self) -> None:
         self.url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
-        self.key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        self.key = (os.environ.get("SUPABASE_SECRET_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
         self.public_bucket = os.environ.get("SUPABASE_PUBLIC_MEDIA_BUCKET", "zrydy-public").strip()
         self.private_bucket = os.environ.get("SUPABASE_PRIVATE_MEDIA_BUCKET", "zrydy-private").strip()
         configured = (bool(self.url), bool(self.key))
@@ -67,7 +67,6 @@ class SupabaseMediaStorage:
             stream = iter(lambda: file_obj.read(1024 * 1024), b"")
             headers = {
                 "apikey": self.key,
-                "Authorization": f"Bearer {self.key}",
                 "Content-Type": content_type or "application/octet-stream",
                 "Cache-Control": "public, max-age=3600" if scope == "public" else "private, no-store",
                 "x-upsert": "false",
@@ -110,7 +109,6 @@ class SupabaseMediaStorage:
                     json={"expiresIn": max(60, min(int(expires_in), 900))},
                     headers={
                         "apikey": self.key,
-                        "Authorization": f"Bearer {self.key}",
                     },
                 )
                 response.raise_for_status()
