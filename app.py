@@ -234,19 +234,25 @@ def harden_legacy_admin(db):
 
 
 def provision_configured_admin(db):
+    # Email-only bootstrap promotes an existing account without changing its
+    # username or password. Set this variable temporarily in the hosting
+    # dashboard, deploy once, then remove it.
+    admin_email = os.environ.get('BOOTSTRAP_ADMIN_EMAIL', '').strip().lower()
     username = os.environ.get('BOOTSTRAP_ADMIN_USERNAME', '').strip().lower()
-    email = os.environ.get('BOOTSTRAP_ADMIN_EMAIL', '').strip().lower()
     password = os.environ.get('BOOTSTRAP_ADMIN_PASSWORD', '')
-    if not username and not email and not password:
+    if admin_email and not username and not password:
+        db.execute('UPDATE users SET is_admin = 1 WHERE LOWER(email) = ?', (admin_email,))
         return
-    if not username or not email or len(password) < 24:
-        raise RuntimeError('Configure BOOTSTRAP_ADMIN_USERNAME, BOOTSTRAP_ADMIN_EMAIL, and a 24-character BOOTSTRAP_ADMIN_PASSWORD together.')
+    if not username and not admin_email and not password:
+        return
+    if not username or not admin_email or len(password) < 24:
+        raise RuntimeError('Configure BOOTSTRAP_ADMIN_USERNAME, BOOTSTRAP_ADMIN_EMAIL, and a 24-character BOOTSTRAP_ADMIN_PASSWORD together, or use BOOTSTRAP_ADMIN_EMAIL alone to promote an existing account.')
     existing = db.execute(
         'SELECT id, username, email FROM users WHERE username = ? OR email = ?',
-        (username, email),
+        (username, admin_email),
     ).fetchone()
     if existing:
-        if existing['username'] != username or existing['email'] != email:
+        if existing['username'] != username or existing['email'] != admin_email:
             raise RuntimeError('Bootstrap admin username/email conflicts with an existing account.')
         db.execute(
             'UPDATE users SET password_hash = ?, is_admin = 1 WHERE id = ?',
@@ -255,7 +261,7 @@ def provision_configured_admin(db):
         return
     db.execute(
         'INSERT INTO users (full_name, username, email, password_hash, bio, profile_picture, is_admin) VALUES (?, ?, ?, ?, ?, ?, 1)',
-        ('Platform Administrator', username, email, generate_password_hash(password), 'Platform administration', ''),
+        ('Platform Administrator', username, admin_email, generate_password_hash(password), 'Platform administration', ''),
     )
 
 
@@ -2035,8 +2041,64 @@ def admin():
         return redirect(url_for('dashboard'))
 
     db = get_db()
-    users = db.execute('SELECT id, full_name, username, email, is_admin FROM users ORDER BY id').fetchall()
-    return render_template('admin.html', users=users)
+    metrics = {
+        'users': fetch_scalar('SELECT COUNT(*) FROM users') or 0,
+        'posts': fetch_scalar('SELECT COUNT(*) FROM posts') or 0,
+        'open_reports': fetch_scalar("SELECT COUNT(*) FROM reports WHERE status = 'open'") or 0,
+        'live_pulses': fetch_scalar("SELECT COUNT(*) FROM pulses WHERE status = 'live'") or 0,
+    }
+    users = db.execute(
+        '''SELECT u.id, u.full_name, u.username, u.email, u.is_admin,
+                  (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count
+           FROM users u ORDER BY u.id DESC LIMIT 200'''
+    ).fetchall()
+    reports = db.execute(
+        '''SELECT r.*, reporter.username AS reporter_username,
+                  CASE WHEN r.target_type = 'post' THEN p.caption ELSE NULL END AS post_caption,
+                  target_user.username AS target_username
+           FROM reports r
+           LEFT JOIN users reporter ON reporter.id = r.reporter_id
+           LEFT JOIN posts p ON r.target_type = 'post' AND p.id = r.target_id
+           LEFT JOIN users target_user ON r.target_type = 'user' AND target_user.id = r.target_id
+           ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.created_at DESC
+           LIMIT 100'''
+    ).fetchall()
+    return render_template('admin.html', users=users, reports=reports, metrics=metrics, safety_queue=[])
+
+
+@app.route('/admin/action', methods=['POST'])
+@login_required
+def admin_action():
+    user = get_user_by_id(session['user_id'])
+    if user is None or not user['is_admin']:
+        session['is_admin'] = False
+        flash('Access denied. Admin only.', 'error')
+        return redirect(url_for('dashboard'))
+
+    db = get_db()
+    action = request.form.get('action', '')
+    try:
+        target_id = int(request.form.get('target_id', '0'))
+    except (TypeError, ValueError):
+        target_id = 0
+    if target_id < 1:
+        flash('Invalid moderation target.', 'error')
+        return redirect(url_for('admin'))
+
+    if action in ('resolve_report', 'reopen_report'):
+        status = 'resolved' if action == 'resolve_report' else 'open'
+        db.execute('UPDATE reports SET status = ? WHERE id = ?', (status, target_id))
+        flash('Report updated.', 'success')
+    elif action == 'delete_post':
+        db.execute('DELETE FROM likes WHERE post_id = ?', (target_id,))
+        db.execute('DELETE FROM post_reactions WHERE post_id = ?', (target_id,))
+        db.execute('DELETE FROM comments WHERE post_id = ?', (target_id,))
+        db.execute('DELETE FROM posts WHERE id = ?', (target_id,))
+        flash('Post removed.', 'success')
+    else:
+        flash('That admin action is not available yet.', 'error')
+    db.commit()
+    return redirect(url_for('admin'))
 
 
 def info_page(title, heading, content):
