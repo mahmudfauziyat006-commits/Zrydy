@@ -4,30 +4,55 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Admin Control | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <meta name="theme-color" content="#071018">
+    <title>Command Center | Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-future-ui') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode admin-page zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
     <nav class="topbar zrydy-topbar">
-        <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
-        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('messages') }}">Inbox</a><a href="{{ url_for('profile') }}">Profile</a><button type="button" class="theme-toggle" data-theme-toggle>Light mode</button></div>
+        <a class="brand" href="{{ url_for('dashboard') }}">ZRYDY</a>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard') }}">Open platform ↗</a>
+            <button type="button" data-theme-toggle>Light mode</button>
+        </div>
     </nav>
     <main id="main-content" class="admin-workspace">
         <header class="admin-heading">
-            <div><p class="eyebrow">CONTROL ROOM</p><h1>Admin console</h1><p class="muted">Signed in with administrator access. Manage reports and review community activity.</p></div>
+            <div>
+                <p class="eyebrow">ZRYDY / PLATFORM OPERATIONS</p>
+                <h1>Command center</h1>
+                <p class="muted">A live overview of your community, content and safety queue.</p>
+            </div>
+            <span class="admin-live-indicator">Administrator session</span>
         </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}
+        {% endwith %}
+
         <section class="admin-metrics" aria-label="Platform overview">
-            <article><span>Members</span><strong>{{ metrics['users'] }}</strong></article>
-            <article><span>Posts</span><strong>{{ metrics['posts'] }}</strong></article>
-            <article><span>Open reports</span><strong>{{ metrics['open_reports'] }}</strong></article>
+            <article><span>Total members</span><strong>{{ metrics['users'] }}</strong></article>
+            <article><span>Published posts</span><strong>{{ metrics['posts'] }}</strong></article>
+            <article><span>Open safety reports</span><strong>{{ metrics['open_reports'] }}</strong></article>
             <article><span>Live Pulses</span><strong>{{ metrics['live_pulses'] }}</strong></article>
         </section>
-        <section class="admin-section">
-            <div class="admin-section-heading"><div><p class="eyebrow">SAFETY QUEUE</p><h2>Reports</h2></div><span>{{ reports|length }} recent</span></div>
-            <div class="admin-report-list">
+
+        <section class="admin-section" aria-labelledby="reports-title">
+            <div class="admin-section-heading">
+                <div><p class="eyebrow">TRUST & SAFETY</p><h2 id="reports-title">Report queue</h2></div>
+                <span>{{ reports|length }} recent reports</span>
+            </div>
+            <div class="admin-toolbar">
+                <input id="report-search" type="search" placeholder="Search reports, reasons or members…" aria-label="Search reports">
+                <select id="report-status" aria-label="Filter reports by status">
+                    <option value="all">All statuses</option><option value="open">Open only</option><option value="resolved">Resolved only</option>
+                </select>
+                <span class="muted" id="report-count" aria-live="polite">{{ reports|length }} shown</span>
+            </div>
+            <div class="admin-report-list" id="admin-report-list">
                 {% for report in reports %}
-                    <article class="admin-report-row">
+                    <article class="admin-report-row" data-status="{{ report['status'] }}" data-search="{{ (report['target_type'] ~ ' ' ~ report['target_id'] ~ ' ' ~ (report['reporter_username'] or '') ~ ' ' ~ (report['target_username'] or '') ~ ' ' ~ (report['reason'] or '') ~ ' ' ~ (report['post_caption'] or ''))|lower }}">
                         <div class="admin-report-info">
                             <span class="admin-status {{ report['status'] }}">{{ report['status'] }}</span>
                             <strong>{{ report['target_type']|title }} #{{ report['target_id'] }}</strong>
@@ -41,10 +66,10 @@
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="action" value="{{ 'resolve_report' if report['status'] == 'open' else 'reopen_report' }}">
                                 <input type="hidden" name="target_id" value="{{ report['id'] }}">
-                                <button type="submit">{{ 'Resolve' if report['status'] == 'open' else 'Reopen' }}</button>
+                                <button type="submit">{{ 'Resolve report' if report['status'] == 'open' else 'Reopen report' }}</button>
                             </form>
                             {% if report['target_type'] == 'post' and report['post_caption'] is not none %}
-                                <form method="POST" action="{{ url_for('admin_action') }}" onsubmit="return confirm('Remove this post and its likes, reactions and comments?');">
+                                <form method="POST" action="{{ url_for('admin_action') }}" data-confirm="Remove this post and its likes, reactions and comments?">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="action" value="delete_post">
                                     <input type="hidden" name="target_id" value="{{ report['target_id'] }}">
@@ -53,23 +78,66 @@
                             {% endif %}
                         </div>
                     </article>
-                {% else %}<p class="admin-empty">No reports have been submitted.</p>{% endfor %}
+                {% else %}<p class="admin-empty">Your safety queue is clear. New reports will appear here.</p>{% endfor %}
+                <p class="admin-empty" id="reports-no-match" hidden>No reports match these filters.</p>
             </div>
         </section>
-        <section class="admin-section">
-            <div class="admin-section-heading"><div><p class="eyebrow">COMMUNITY</p><h2>Accounts</h2></div><span>{{ users|length }} recent members</span></div>
-            <div class="admin-user-list">
+
+        <section class="admin-section" aria-labelledby="accounts-title">
+            <div class="admin-section-heading">
+                <div><p class="eyebrow">COMMUNITY DIRECTORY</p><h2 id="accounts-title">Member accounts</h2></div>
+                <span>{{ users|length }} recent members</span>
+            </div>
+            <div class="admin-toolbar">
+                <input id="account-search" type="search" placeholder="Find by name, username or email…" aria-label="Search member accounts">
+                <span class="muted" id="account-count" aria-live="polite">{{ users|length }} shown</span>
+            </div>
+            <div class="admin-user-list" id="admin-user-list">
                 {% for account in users %}
-                    <article class="admin-user-row">
-                        <div><strong>{{ account['full_name'] }}</strong><small>@{{ account['username'] }} · {{ account['email'] }}</small></div>
-                        <span class="admin-user-meta">{{ account['post_count'] }} posts{% if account['is_admin'] %} · Admin{% endif %}</span>
+                    <article class="admin-user-row" data-search="{{ (account['full_name'] ~ ' ' ~ account['username'] ~ ' ' ~ account['email'])|lower }}">
+                        <div>
+                            <strong>{{ account['full_name'] }}</strong>
+                            <small>@{{ account['username'] }} · {{ account['email'] }}</small>
+                        </div>
+                        <span class="admin-user-meta">{{ account['post_count'] }} posts</span>
                         {% if account['is_admin'] %}<span class="admin-protected">Administrator</span>{% endif %}
+                        <a class="admin-view-link" href="{{ url_for('view_profile', user_id=account['id']) }}">View profile ↗</a>
                     </article>
                 {% else %}<p class="admin-empty">No accounts found.</p>{% endfor %}
+                <p class="admin-empty" id="accounts-no-match" hidden>No accounts match that search.</p>
             </div>
         </section>
-        <a class="admin-back-link" href="{{ url_for('dashboard') }}">Back to Zrydy</a>
+        <a class="admin-back-link" href="{{ url_for('dashboard') }}">← Return to Zrydy</a>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script>
+    (function () {
+        function filterRows(inputId, rowSelector, countId, emptyId, statusId) {
+            const input = document.getElementById(inputId);
+            const rows = Array.from(document.querySelectorAll(rowSelector));
+            const count = document.getElementById(countId);
+            const empty = document.getElementById(emptyId);
+            const status = statusId ? document.getElementById(statusId) : null;
+            function apply() {
+                const query = input.value.trim().toLowerCase();
+                const wanted = status ? status.value : 'all';
+                let visible = 0;
+                rows.forEach(function (row) {
+                    const match = (row.dataset.search || '').includes(query) &&
+                        (wanted === 'all' || row.dataset.status === wanted);
+                    row.hidden = !match;
+                    if (match) visible += 1;
+                });
+                count.textContent = visible + ' shown';
+                empty.hidden = visible !== 0;
+            }
+            input.addEventListener('input', apply);
+            if (status) status.addEventListener('change', apply);
+            apply();
+        }
+        filterRows('report-search', '#admin-report-list .admin-report-row', 'report-count', 'reports-no-match', 'report-status');
+        filterRows('account-search', '#admin-user-list .admin-user-row', 'account-count', 'accounts-no-match');
+    })();
+    </script>
 </body>
 </html>
