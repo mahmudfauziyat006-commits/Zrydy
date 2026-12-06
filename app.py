@@ -2042,6 +2042,18 @@ def create_post():
             flash('Please add a caption or media.', 'error')
             return redirect(url_for('dashboard'))
 
+        music_path = ''
+        soundtrack = request.files.get('soundtrack')
+        if soundtrack and soundtrack.filename:
+            try:
+                sound_type, music_path = inspect_message_media(soundtrack)
+                if sound_type != 'audio':
+                    raise ValueError('Choose an audio file for the soundtrack.')
+                soundtrack.save(UPLOAD_FOLDER / music_path)
+            except ValueError as error:
+                flash(str(error), 'error')
+                return redirect(url_for('create_post'))
+
         media_path = ''
         media_type = 'text'
         if media and media.filename:
