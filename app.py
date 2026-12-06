@@ -56,9 +56,10 @@ def save_media_upload(upload, scope, local_directory):
         key = media_storage.make_key(scope, safe_name)
         media_storage.upload(scope, key, stream, upload.mimetype or 'application/octet-stream')
         return key
-    local_directory.mkdir(parents=True, exist_ok=True)
+    target_directory = PRIVATE_UPLOAD_FOLDER if scope == 'private' else local_directory
+    target_directory.mkdir(parents=True, exist_ok=True)
     local_name = f"{secrets.token_hex(12)}{Path(safe_name).suffix.lower()}"
-    upload.save(local_directory / local_name)
+    upload.save(target_directory / local_name)
     return local_name
 
 
@@ -69,7 +70,8 @@ def delete_stored_media(scope, key, local_directory):
         media_storage.delete(scope, key)
         return
     try:
-        (local_directory / Path(key).name).unlink(missing_ok=True)
+        target_directory = PRIVATE_UPLOAD_FOLDER if scope == 'private' else local_directory
+        (target_directory / Path(key).name).unlink(missing_ok=True)
     except OSError:
         app.logger.warning('Could not remove legacy media file: %s', key)
 
@@ -952,6 +954,43 @@ def update_theme_preference():
     return jsonify({'theme': theme})
 
 
+def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
+    """Return a post only when the viewer is allowed to see its content."""
+    viewer_id = session.get('user_id', 0) if viewer_id is None else viewer_id
+    post = get_db().execute(
+        '''SELECT p.*, u.is_suspended
+           FROM posts p JOIN users u ON u.id = p.user_id
+           WHERE p.id = ?''',
+        (post_id,),
+    ).fetchone()
+    if post is None or post['is_suspended']:
+        return None
+    if post['draft'] and not (allow_draft and viewer_id and viewer_id == post['user_id']):
+        return None
+    if viewer_id and viewer_id == post['user_id']:
+        return post
+    if not viewer_id:
+        return post if (post['privacy'] or 'public') == 'public' else None
+    blocked = get_db().execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (viewer_id, post['user_id'], post['user_id'], viewer_id),
+    ).fetchone()
+    if blocked:
+        return None
+    privacy = post['privacy'] or 'public'
+    if privacy == 'public':
+        return post
+    if privacy == 'circle' and get_db().execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, post['user_id']),
+    ).fetchone():
+        return post
+    return None
+
+
 def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     db = get_db()
     search = f'%{query.strip()}%'
@@ -968,14 +1007,33 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         radar_clause = ''
     saved_clause = 'AND EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = ? AND s.post_id = p.id)' if feed_mode == 'saved' else ''
     order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC, p.id DESC'
-    blocked_clause = 'AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = p.user_id)'
-    blocked_clause += ' AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
+    blocked_clause = '''AND NOT EXISTS (
+        SELECT 1 FROM blocks b
+        WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+           OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+    )'''
+    muted_clause = 'AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
+    privacy_clause = '''AND (
+        COALESCE(p.privacy, 'public') = 'public'
+        OR p.user_id = ?
+        OR (
+            COALESCE(p.privacy, 'public') = 'circle'
+            AND EXISTS (
+                SELECT 1 FROM follows circle_follow
+                WHERE circle_follow.follower_id = ?
+                  AND circle_follow.followed_id = p.user_id
+            )
+        )
+    )'''
     parameters = [query.strip(), search, search, search]
     if feed_mode == 'following':
         parameters.extend([user_id, user_id])
     if feed_mode == 'saved':
         parameters.append(user_id)
     if feed_mode == 'inner_circle':
+        parameters.append(user_id)
+    parameters.extend([user_id, user_id])
+    if feed_mode:
         parameters.append(user_id)
     parameters.extend([user_id, user_id])
     filters = '''
@@ -989,6 +1047,8 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         {radar_clause}
         {saved_clause}
         {blocked_clause}
+        {muted_clause}
+        {privacy_clause}
     '''.format(
         following_clause=following_clause,
         living_drop_clause=living_drop_clause,
@@ -996,6 +1056,8 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         radar_clause=radar_clause,
         saved_clause=saved_clause,
         blocked_clause=blocked_clause,
+        muted_clause=muted_clause,
+        privacy_clause=privacy_clause,
     )
     total_posts = fetch_scalar('SELECT COUNT(*) ' + filters, parameters) or 0
     rows = db.execute(
@@ -1156,15 +1218,68 @@ def notifications():
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
+    # Post and message media must go through their owner/visibility-checked routes.
+    if is_storage_key(filename, 'private') or '/' in filename:
+        abort(404)
+    db = get_db()
+    if db.execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
+        abort(404)
+    if db.execute(
+        '''SELECT 1 FROM posts
+           WHERE (media_path = ? OR music_path = ?)
+             AND COALESCE(privacy, 'public') != 'public'
+           LIMIT 1''',
+        (filename, filename),
+    ).fetchone():
+        abort(404)
     if is_storage_key(filename, 'public'):
         if not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(filename), code=302)
-    if '/' in filename:
-        abort(404)
-    if get_db().execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
-        abort(404)
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
+def serve_post_asset(post_id, asset_name):
+    if asset_name not in {'media', 'music'}:
+        abort(404)
+    post = get_viewable_post(post_id, allow_draft=True)
+    if post is None:
+        abort(404)
+    media_path = (post['media_path'] if asset_name == 'media' else post['music_path']) or ''
+    if not media_path:
+        abort(404)
+    private_post = (post['privacy'] or 'public') != 'public'
+    if is_storage_key(media_path, 'private'):
+        if not media_storage.enabled:
+            abort(404)
+        response = redirect(media_storage.signed_private_url(media_path), code=302)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+    if is_storage_key(media_path, 'public'):
+        # Legacy public-bucket objects cannot be made private by hiding the page link.
+        if private_post:
+            abort(404)
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.public_url(media_path), code=302)
+    if '/' in media_path:
+        abort(404)
+    filename = Path(media_path).name
+    private_file = PRIVATE_UPLOAD_FOLDER / filename
+    if private_file.is_file():
+        directory = PRIVATE_UPLOAD_FOLDER
+    else:
+        directory = Path(app.config['UPLOAD_FOLDER'])
+    response = send_from_directory(directory, filename, max_age=0 if private_post else 3600)
+    if private_post:
+        response.headers['Cache-Control'] = 'private, no-store'
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
+
+@app.route('/post-asset/<int:post_id>/<asset_name>')
+def post_asset(post_id, asset_name):
+    return serve_post_asset(post_id, asset_name)
 
 
 @app.route('/message-uploads/<path:filename>')
@@ -1922,7 +2037,8 @@ def delete_draft(post_id):
     for filename in (draft['media_path'], draft['music_path']):
         if filename:
             try:
-                delete_stored_media('public', filename, UPLOAD_FOLDER)
+                scope = 'private' if is_storage_key(filename, 'private') or (PRIVATE_UPLOAD_FOLDER / Path(filename).name).is_file() else 'public'
+        delete_stored_media(scope, filename, UPLOAD_FOLDER)
             except (OSError, MediaStorageError):
                 app.logger.warning('Could not remove deleted draft media: %s', filename)
     flash('Draft deleted.', 'success')
@@ -1943,11 +2059,9 @@ def view_profile(user_id):
     user = dict(user)
     user['follower_count'] = fetch_scalar('SELECT COUNT(*) FROM follows WHERE followed_id = ?', (user_id,)) or 0
     user['following_count'] = fetch_scalar('SELECT COUNT(*) FROM follows WHERE follower_id = ?', (user_id,)) or 0
-    user['post_count'] = fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ? AND COALESCE(draft, 0) = 0', (user_id,)) or 0
-    user['like_count'] = fetch_scalar(
-        'SELECT COUNT(*) FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)',
-        (user_id,),
-    ) or 0
+    viewer_id = session.get('user_id', 0)
+    user['post_count'] = 0
+    user['like_count'] = 0
     user['following'] = bool('user_id' in session and db.execute(
         'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], user_id),
     ).fetchone())
@@ -1955,8 +2069,17 @@ def view_profile(user_id):
         '''SELECT p.*, (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
-           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0 ORDER BY p.created_at DESC''',
-        (user_id,),
+           FROM posts p
+           WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
+             AND (
+                 COALESCE(p.privacy, 'public') = 'public'
+                 OR p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'circle' AND EXISTS (
+                     SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                 ))
+             )
+           ORDER BY p.created_at DESC''',
+        (user_id, viewer_id, viewer_id),
     ).fetchall()
     reposts = db.execute(
         '''SELECT p.*, u.username, u.full_name, u.profile_picture,
@@ -1964,9 +2087,24 @@ def view_profile(user_id):
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r2 WHERE r2.post_id = p.id) AS repost_count
            FROM reposts r JOIN posts p ON p.id = r.post_id JOIN users u ON u.id = p.user_id
-           WHERE r.user_id = ? ORDER BY r.created_at DESC''',
-        (user_id,),
+           WHERE r.user_id = ?
+             AND (
+                 COALESCE(p.privacy, 'public') = 'public'
+                 OR p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'circle' AND EXISTS (
+                     SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                 ))
+             )
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                    OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+             )
+           ORDER BY r.created_at DESC''',
+        (user_id, viewer_id, viewer_id, viewer_id, viewer_id),
     ).fetchall()
+    user['post_count'] = len(posts)
+    user['like_count'] = sum(row['like_count'] for row in posts)
     is_self = 'user_id' in session and session['user_id'] == user_id
     return render_template('public_profile.html', user=user, posts=posts, reposts=reposts, is_self=is_self)
 
@@ -2434,6 +2572,9 @@ def forward_message(message_id):
 @app.route('/post/<int:post_id>/like', methods=['POST'])
 @login_required
 def toggle_like(post_id):
+    post = get_viewable_post(post_id)
+    if post is None:
+        abort(404)
     db = get_db()
     existing = db.execute(
         'SELECT id FROM likes WHERE user_id = ? AND post_id = ?',
@@ -2467,8 +2608,7 @@ def react_to_post(post_id):
     reaction = (request.get_json(silent=True) or {}).get('reaction', '')
     if reaction not in allowed_reactions:
         return jsonify({'error': 'Choose a supported reaction.'}), 400
-    db = get_db()
-    post = db.execute('SELECT user_id FROM posts WHERE id = ?', (post_id,)).fetchone()
+    post = get_viewable_post(post_id)
     if post is None:
         return jsonify({'error': 'Post not found.'}), 404
     existing = db.execute(
@@ -2504,12 +2644,14 @@ def react_to_post(post_id):
 @app.route('/post/<int:post_id>/comment', methods=['POST'])
 @login_required
 def add_comment(post_id):
+    post = get_viewable_post(post_id)
+    if post is None:
+        abort(404)
     comment = request.form.get('comment', '').strip()
     parent_id = request.form.get('parent_id', '').strip()
     parent_id = int(parent_id) if parent_id.isdigit() else None
     if comment:
         db = get_db()
-        post = db.execute('SELECT user_id FROM posts WHERE id = ?', (post_id,)).fetchone()
         db.execute(
             'INSERT INTO comments (post_id, user_id, body, parent_id) VALUES (?, ?, ?, ?)',
             (post_id, session['user_id'], comment, parent_id),
@@ -2534,7 +2676,7 @@ def add_comment(post_id):
 @login_required
 def append_living_drop(post_id):
     db = get_db()
-    post = db.execute('SELECT id, user_id, is_living_drop, caption FROM posts WHERE id = ?', (post_id,)).fetchone()
+    post = get_viewable_post(post_id)
     if post is None or post['user_id'] != session['user_id']:
         flash('Only the author can update this Living Drop.', 'error')
         return redirect(url_for('dashboard'))
@@ -2599,6 +2741,8 @@ def delete_account():
 @app.route('/post/<int:post_id>/save', methods=['POST'])
 @login_required
 def toggle_saved_post(post_id):
+    if get_viewable_post(post_id) is None:
+        abort(404)
     db = get_db()
     existing = db.execute(
         'SELECT 1 FROM saved_posts WHERE user_id = ? AND post_id = ?',
@@ -2620,11 +2764,10 @@ def toggle_saved_post(post_id):
 @app.route('/post/<int:post_id>/repost', methods=['POST'])
 @login_required
 def toggle_repost(post_id):
-    db = get_db()
-    post = db.execute('SELECT id, user_id FROM posts WHERE id = ?', (post_id,)).fetchone()
+    post = get_viewable_post(post_id)
     if post is None:
-        flash('Post not found.', 'error')
-        return redirect(request.referrer or url_for('dashboard'))
+        abort(404)
+    db = get_db()
     existing = db.execute(
         'SELECT 1 FROM reposts WHERE user_id = ? AND post_id = ?',
         (session['user_id'], post_id),
@@ -2658,7 +2801,9 @@ def create_post():
             ).fetchone()
             if not draft:
                 abort(404)
-        return render_template('create_post.html', draft=draft)
+        current_user = get_user_by_id(session['user_id'])
+        privacy_default = (current_user['privacy_default'] if current_user else 'public') or 'public'
+        return render_template('create_post.html', draft=draft, privacy_default=privacy_default)
 
     db = get_db()
     draft_id = request.form.get('draft_id', '').strip()
@@ -2676,9 +2821,12 @@ def create_post():
     media = request.files.get('media') or request.files.get('camera_media')
     soundtrack = request.files.get('soundtrack')
     caption = request.form.get('caption', '').strip()[:5000]
-    privacy = request.form.get('privacy', 'public').strip()
+    current_user = get_user_by_id(session['user_id'])
+    privacy_default = (current_user['privacy_default'] if current_user else 'public') or 'public'
+    privacy = request.form.get('privacy', privacy_default).strip()
     if privacy not in {'public', 'circle', 'private'}:
-        privacy = 'public'
+        privacy = privacy_default if privacy_default in {'public', 'circle', 'private'} else 'public'
+    media_scope = 'public' if privacy == 'public' else 'private'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
@@ -2694,6 +2842,18 @@ def create_post():
     saved_remote_keys = []
 
     try:
+        if existing_draft and privacy != 'public' and existing_media_path and not (
+            is_storage_key(existing_media_path, 'private')
+            or (PRIVATE_UPLOAD_FOLDER / Path(existing_media_path).name).is_file()
+        ) and not (media and media.filename):
+            raise ValueError('Re-upload the photo or video after changing this draft to Circle or Only me, so its media is stored privately.')
+
+        if existing_draft and privacy != 'public' and existing_music_path and not (
+            is_storage_key(existing_music_path, 'private')
+            or (PRIVATE_UPLOAD_FOLDER / Path(existing_music_path).name).is_file()
+        ) and not (soundtrack and soundtrack.filename):
+            raise ValueError('Re-upload the soundtrack after changing this draft to Circle or Only me, so its audio is stored privately.')
+
         if media and media.filename:
             safe_name = secure_filename(media.filename)
             extension = Path(safe_name).suffix.lower()
@@ -2710,22 +2870,22 @@ def create_post():
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
             media_path = f"{secrets.token_hex(12)}_{safe_name}"
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', media_path))
+                saved_remote_keys.append((media_scope, media_path))
             else:
-                saved_paths.append(UPLOAD_FOLDER / media_path)
+                saved_paths.append((PRIVATE_UPLOAD_FOLDER if media_scope == 'private' else UPLOAD_FOLDER) / media_path)
 
         if soundtrack and soundtrack.filename:
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
             music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
-            music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
+            music_path = save_media_upload(soundtrack, media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', music_path))
+                saved_remote_keys.append((media_scope, music_path))
             else:
-                saved_paths.append(UPLOAD_FOLDER / music_path)
+                saved_paths.append((PRIVATE_UPLOAD_FOLDER if media_scope == 'private' else UPLOAD_FOLDER) / music_path)
 
         if app.config['DATABASE_URL']:
             has_music_column = bool(fetch_scalar(
