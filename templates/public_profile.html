@@ -68,6 +68,23 @@
                 {% endif %}
             </div>
         </section>
+        {% if highlights %}
+            <section class="profile-highlights-section" aria-label="Story Highlights">
+                <div class="profile-highlights-heading">
+                    <h2>Story Highlights</h2>
+                    <span>{{ highlights|length }} saved collections</span>
+                </div>
+                <div class="profile-highlights-grid">
+                    {% for highlight in highlights %}
+                        <a class="profile-highlight-card" href="{{ url_for('view_story_highlight', highlight_id=highlight['id']) }}">
+                            <span class="profile-highlight-cover">{{ highlight['title'][:1]|upper }}</span>
+                            <strong>{{ highlight['title'] }}</strong>
+                            <small>{{ highlight['story_count'] }} {{ 'story' if highlight['story_count'] == 1 else 'stories' }}</small>
+                        </a>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
         <section class="public-posts-section">
             <h2>Posts</h2>
             {% for post in posts %}
