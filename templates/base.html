@@ -8,8 +8,8 @@
         <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">+</span><small>Create</small></button>
         <a href="{{ url_for('messages') }}" aria-label="Inbox"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9993;</span><small>Inbox</small></a>
         <a href="{{ url_for('profile') }}" aria-label="Profile"{% if request.endpoint in ['profile', 'public_profile'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9679;</span><small>Profile</small></a>
+        <a href="{{ url_for('settings_page') }}" aria-label="Settings"{% if request.endpoint == 'settings_page' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9881;</span><small>Settings</small></a>
     </nav>
-    <a class="zrydy-shell-theme" href="{{ url_for('settings_page') }}">Settings</a>
     <button class="zrydy-shell-theme" type="button" data-theme-toggle aria-label="Change color theme">Light mode</button>
     {% if session.get('is_admin') %}
         <a class="zrydy-shell-theme" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin</a>
