@@ -555,3 +555,120 @@ body.zrydy-shell-page .reply-form button[type="submit"] {
     to {opacity:1;transform:translateY(0) scale(1)}
   }
 }
+
+
+
+/* Accessible light theme: readable ink, surfaces, controls and navigation */
+body.zrydy-unified.light-mode,
+body.zrydy-shell-page.light-mode,
+body.social-body.light-mode {
+  color:#20213a !important;
+  background:#f3f4fb !important;
+  background-image:radial-gradient(ellipse at 52% 0%,rgba(125,91,255,.10),transparent 42%) !important;
+  color-scheme:light;
+}
+body.zrydy-shell-page.light-mode :is(.zrydy-shell-rail, .zrydy-topbar, .zrydy-mobile-dock) {
+  background:#fff !important;
+  border-color:#deddf0 !important;
+  color:#252342 !important;
+  box-shadow:0 5px 22px rgba(38,31,83,.07);
+}
+body.zrydy-shell-page.light-mode .zrydy-rail-brand strong,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav a,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav button,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav a span,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav button span,
+body.zrydy-shell-page.light-mode .zrydy-rail-more summary,
+body.zrydy-shell-page.light-mode > .topbar .brand,
+body.zrydy-shell-page.light-mode > .topbar .nav-actions>a,
+body.zrydy-shell-page.light-mode > .topbar .nav-actions>button,
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock .dock-item {
+  color:#302b50 !important;
+}
+body.zrydy-shell-page.light-mode .zrydy-rail-nav a.active,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav a:hover,
+body.zrydy-shell-page.light-mode .zrydy-rail-nav button:hover {
+  color:#fff !important;
+  background:linear-gradient(100deg,#7544e8,#4c35bd) !important;
+}
+body.zrydy-shell-page.light-mode .zrydy-shell-theme,
+body.zrydy-shell-page.light-mode > .topbar .nav-actions>a,
+body.zrydy-shell-page.light-mode > .topbar .nav-actions>button {
+  background:#f4f2ff !important;
+  border-color:#dcd5fa !important;
+  color:#30245f !important;
+}
+body.zrydy-shell-page.light-mode > main,
+body.zrydy-shell-page.light-mode .zrydy-feed-layout,
+body.zrydy-shell-page.light-mode .feed-column {
+  color:#25243b !important;
+}
+body.zrydy-shell-page.light-mode :is(
+  .message-panel,.conversation-panel,.live-panel,.public-profile-header,.public-post-row,
+  .admin-section,.help-board,.help-matches-panel,.creator-studio,.create-post-card,
+  .settings-content,.settings-menu,.me-profile-card,.me-content-section,
+  .profile-layout .dashboard-container,.notification-panel,.new-message-box,
+  .friends-section,.friends-heading,.post-card,.stories-section,.zrydy-quick-composer,
+  .zrydy-right-rail,.premium-hero,.premium-benefits article,.friend-card
+) {
+  background:#fff !important;
+  color:#25243b !important;
+  border-color:#e1def0 !important;
+  box-shadow:0 8px 28px rgba(39,31,82,.07) !important;
+}
+body.zrydy-shell-page.light-mode :is(h1,h2,h3,h4,h5,h6,strong,b,label,.post-author a,.post-header strong,.feed-heading h1,.stories-heading h2,.section-heading h1,.creator-studio-heading h1,.settings-content h2,.me-section-heading h2,.friend-identity a) {
+  color:#211d3b !important;
+}
+body.zrydy-shell-page.light-mode :is(p,li,span,small,time,.muted,.me-handle,.me-eyebrow,.me-presence,.post-caption,.post-header span,.post-header time,.stories-heading span,.story-name,.upload-note,.premium-hero p,.premium-benefits article span,.friend-identity small,.friends-empty) {
+  color:#514d68 !important;
+}
+body.zrydy-shell-page.light-mode a {color:#5638b7}
+body.zrydy-shell-page.light-mode a:hover {color:#38218e}
+body.zrydy-shell-page.light-mode :is(input,select,textarea),
+body.zrydy-shell-page.light-mode .zrydy-topbar .search-form input,
+body.zrydy-shell-page.light-mode .reply-form input[name="body"] {
+  background:#fff !important;
+  color:#211d3b !important;
+  border-color:#c9c4df !important;
+}
+body.zrydy-shell-page.light-mode :is(input,select,textarea)::placeholder {color:#77728e !important;opacity:1}
+body.zrydy-shell-page.light-mode .reply-form,
+body.zrydy-shell-page.light-mode .conversation-header,
+body.zrydy-shell-page.light-mode .message-list,
+body.zrydy-shell-page.light-mode .pulse-composer {
+  background:#f7f6fc !important;
+  color:#25243b !important;
+  border-color:#e1def0 !important;
+}
+body.zrydy-shell-page.light-mode .message-bubble,
+body.zrydy-shell-page.light-mode .message-bubble.received {
+  background:#eeedf7 !important;color:#28243f !important;border-color:#dedbed !important;
+}
+body.zrydy-shell-page.light-mode .message-bubble.sent {
+  background:linear-gradient(135deg,#6843c5,#4e39a4) !important;color:#fff !important;
+}
+body.zrydy-shell-page.light-mode .message-bubble time {color:#68627f !important}
+body.zrydy-shell-page.light-mode .message-bubble.sent time {color:#eee8ff !important}
+body.zrydy-shell-page.light-mode .post-actions,
+body.zrydy-shell-page.light-mode .post-actions button,
+body.zrydy-shell-page.light-mode .post-actions a {color:#40366c !important}
+body.zrydy-shell-page.light-mode .post-media {background:#f0eef8 !important}
+body.zrydy-shell-page.light-mode .zrydy-more-menu {background:#fff !important;border-color:#e1def0 !important}
+body.zrydy-shell-page.light-mode .zrydy-more-menu a {color:#302b50 !important}
+body.zrydy-shell-page.light-mode .zrydy-live-person,
+body.zrydy-shell-page.light-mode .zrydy-topic {color:#302b50 !important;border-color:#e9e6f2 !important}
+body.zrydy-shell-page.light-mode .zrydy-live-person small,
+body.zrydy-shell-page.light-mode .zrydy-topic small {color:#68627f !important}
+body.zrydy-shell-page.light-mode .zrydy-premium-card,
+body.zrydy-shell-page.light-mode .premium-hero {
+  background:linear-gradient(145deg,#f2edff,#fff) !important;color:#282044 !important;
+}
+body.zrydy-shell-page.light-mode .premium-hero h1,
+body.zrydy-shell-page.light-mode .premium-benefits article strong {color:#211d3b !important}
+body.zrydy-shell-page.light-mode .premium-hero p {color:#514d68 !important}
+body.zrydy-unified.auth-page.light-mode {color:#211d3b !important}
+body.zrydy-unified.auth-page.light-mode .auth-container {background:#fff !important;color:#211d3b !important}
+body.zrydy-unified.auth-page.light-mode .auth-container :is(h1,h2,h3,label,strong) {color:#211d3b !important}
+body.zrydy-unified.auth-page.light-mode .auth-container :is(p,small) {color:#514d68 !important}
+body.zrydy-unified.auth-page.light-mode .auth-container :is(input,select,textarea) {background:#fff !important;color:#211d3b !important;border-color:#c9c4df !important}
+body.zrydy-unified.auth-page.light-mode .auth-container input::placeholder {color:#77728e !important}
