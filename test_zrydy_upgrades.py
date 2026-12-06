@@ -1149,3 +1149,72 @@ def test_discovery_hides_suspended_blocked_and_muted_accounts(client):
     assert b'Story by lookup_blocked' not in feed.data
     assert b'Story by lookup_suspended' not in feed.data
     assert b'Story by lookup_muted' not in feed.data
+
+
+def test_blocked_users_cannot_open_send_forward_or_fetch_direct_messages(client, monkeypatch, tmp_path):
+    import app as app_module
+    from app import get_db
+
+    login(client)
+    private_dir = tmp_path / 'private-blocked-chat'
+    private_dir.mkdir()
+    (private_dir / 'blocked-chat.jpg').write_bytes(b'blocked-chat-image')
+    monkeypatch.setattr(app_module, 'PRIVATE_UPLOAD_FOLDER', private_dir)
+
+    with app.app_context():
+        db = get_db()
+        viewer_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        peer_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Blocked Peer', 'blocked_peer', 'blocked-peer@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        safe_peer_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Safe Peer', 'safe_peer', 'safe-peer@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        message_id = db.execute(
+            '''INSERT INTO messages
+               (sender_id, recipient_id, body, media_path, media_type, is_read)
+               VALUES (?, ?, 'Blocked incoming message', 'blocked-chat.jpg', 'image', 0)
+               RETURNING id''',
+            (peer_id, viewer_id),
+        ).fetchone()['id']
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (peer_id, viewer_id),
+        )
+        db.commit()
+
+    assert client.get(f'/messages/{peer_id}').status_code == 404
+    assert client.post(
+        f'/messages/{peer_id}',
+        data={'body': 'This must not be delivered'},
+    ).status_code == 404
+    assert client.get('/message-uploads/blocked-chat.jpg').status_code == 404
+
+    inbox = client.get('/messages')
+    assert inbox.status_code == 200
+    assert b'blocked_peer' not in inbox.data
+
+    forward = client.post(
+        f'/messages/{message_id}/forward',
+        data={'recipient_id': safe_peer_id},
+    )
+    assert forward.status_code == 404
+
+    follow = client.post(f'/user/{peer_id}/follow')
+    assert follow.status_code == 302
+    with app.app_context():
+        db = get_db()
+        assert db.execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, peer_id),
+        ).fetchone() is None
+        assert db.execute(
+            'SELECT COUNT(*) FROM messages WHERE sender_id = ? AND recipient_id = ? AND body = ?',
+            (viewer_id, peer_id, 'This must not be delivered'),
+        ).fetchone()[0] == 0
