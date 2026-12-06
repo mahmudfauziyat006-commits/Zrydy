@@ -5447,3 +5447,27 @@ body.zrydy-unified.light-mode .me-person-identity,body.zrydy-unified.light-mode 
 .zrydy-password-field input{flex:1;min-width:0;margin:0}
 .zrydy-password-toggle{flex:0 0 auto;min-width:64px;padding:8px 12px;border:1px solid var(--border-color,rgba(255,255,255,.18));border-radius:10px;background:var(--surface-2,rgba(255,255,255,.07));color:inherit;font:inherit;font-size:.88rem;cursor:pointer}
 .zrydy-password-toggle:focus-visible{outline:2px solid var(--accent,#8b7cff);outline-offset:3px}
+
+/* Larger password entry fields: comfortable typing and readable text */
+.zrydy-password-field{display:flex;align-items:center;gap:10px;width:100%;max-width:100%;box-sizing:border-box}
+.zrydy-password-field input,
+body.auth-page .zrydy-password-field input,
+body.social-body .zrydy-password-field input{
+    display:block;
+    flex:1 1 0%;
+    width:100%;
+    min-width:0;
+    min-height:58px;
+    height:58px;
+    box-sizing:border-box;
+    padding:14px 16px;
+    font-size:16px;
+    line-height:1.4;
+    letter-spacing:.02em;
+}
+.zrydy-password-toggle{min-height:58px;align-self:stretch;padding:0 16px;font-size:15px;white-space:nowrap}
+@media(max-width:480px){
+    .zrydy-password-field{gap:7px}
+    .zrydy-password-field input{min-height:56px;height:56px;padding:12px;font-size:16px}
+    .zrydy-password-toggle{min-height:56px;padding:0 12px}
+}
