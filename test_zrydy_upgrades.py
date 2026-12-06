@@ -1457,3 +1457,112 @@ def test_group_creation_rejects_blocked_and_suspended_invitees(client):
     assert b'group_suspended' not in group_page.data
     assert b'group_blocked_by_owner' not in group_page.data
     assert b'group_blocked_owner' not in group_page.data
+
+
+def test_account_closure_anonymizes_identity_but_preserves_exchange_ledger(client):
+    login(client)
+    from app import get_db
+
+    with app.app_context():
+        db = get_db()
+        user_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        peer_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Credit History Peer', 'credit_peer', 'credit-peer@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+
+        db.execute('''CREATE TABLE IF NOT EXISTS help_posts (
+            id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            request_type TEXT NOT NULL, skill_category_id INTEGER NOT NULL, description TEXT NOT NULL,
+            time_estimate TEXT NOT NULL, location_mode TEXT NOT NULL, urgency TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS exchanges (
+            id INTEGER PRIMARY KEY, help_post_id INTEGER NOT NULL REFERENCES help_posts(id) ON DELETE RESTRICT,
+            requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            helper_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            initiator_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS time_credit_accounts (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            balance INTEGER NOT NULL CHECK (balance >= 0),
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS time_credit_ledger (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            exchange_id INTEGER REFERENCES exchanges(id) ON DELETE RESTRICT,
+            entry_type TEXT NOT NULL,
+            delta_minutes INTEGER NOT NULL CHECK (delta_minutes != 0),
+            UNIQUE(user_id, exchange_id, entry_type)
+        )''')
+        help_post_id = db.execute(
+            '''INSERT INTO help_posts
+               (user_id, request_type, skill_category_id, description, time_estimate, location_mode, urgency)
+               VALUES (?, 'offer', 1, 'Private identifying request text', '45 minutes', 'in_person', 'normal')
+               RETURNING id''',
+            (user_id,),
+        ).fetchone()['id']
+        exchange_id = db.execute(
+            '''INSERT INTO exchanges (help_post_id, requester_id, helper_id, initiator_id)
+               VALUES (?, ?, ?, ?) RETURNING id''',
+            (help_post_id, user_id, peer_id, user_id),
+        ).fetchone()['id']
+        db.execute('INSERT INTO time_credit_accounts (user_id, balance) VALUES (?, ?)', (user_id, 20))
+        db.execute('INSERT INTO time_credit_accounts (user_id, balance) VALUES (?, ?)', (peer_id, 60))
+        db.execute(
+            '''INSERT INTO time_credit_ledger (user_id, exchange_id, entry_type, delta_minutes)
+               VALUES (?, ?, 'earned', 20)''',
+            (peer_id, exchange_id),
+        )
+        db.execute(
+            '''INSERT INTO time_credit_ledger (user_id, exchange_id, entry_type, delta_minutes)
+               VALUES (?, ?, 'exchange_spent', -20)''',
+            (user_id, exchange_id),
+        )
+        db.commit()
+
+    response = client.post('/account/delete', data={'password': 'secure-password-2026'})
+    assert response.status_code == 302
+
+    with app.app_context():
+        db = get_db()
+        anonymized = db.execute(
+            'SELECT * FROM users WHERE id = ?', (user_id,)
+        ).fetchone()
+        assert anonymized is not None
+        assert anonymized['full_name'] == 'Deleted member'
+        assert anonymized['username'] == f'deleted_member_{user_id}'
+        assert anonymized['email'] == f'deleted_member_{user_id}@deleted.invalid'
+        assert anonymized['bio'] == ''
+        assert anonymized['profile_picture'] == ''
+        assert anonymized['is_suspended'] == 1
+        assert anonymized['is_admin'] == 0
+        assert db.execute(
+            'SELECT id FROM exchanges WHERE id = ?', (exchange_id,)
+        ).fetchone() is not None
+        help_post = db.execute(
+            'SELECT description, status FROM help_posts WHERE id = ?', (help_post_id,)
+        ).fetchone()
+        assert help_post['description'] == 'This request is no longer available.'
+        assert help_post['status'] == 'closed'
+        assert db.execute(
+            '''SELECT id FROM time_credit_ledger
+               WHERE user_id = ? AND exchange_id = ? AND entry_type = 'earned' ''',
+            (peer_id, exchange_id),
+        ).fetchone() is not None
+        assert db.execute(
+            '''SELECT delta_minutes FROM time_credit_ledger
+               WHERE user_id = ? AND exchange_id IS NULL AND entry_type = 'account_closure' ''',
+            (user_id,),
+        ).fetchone()['delta_minutes'] == -20
+        assert db.execute(
+            'SELECT balance FROM time_credit_accounts WHERE user_id = ?', (user_id,)
+        ).fetchone()['balance'] == 0
+
+    assert client.get(f'/profile/{user_id}').status_code == 404
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
