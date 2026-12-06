@@ -1986,6 +1986,7 @@ def delete_account():
     db.execute('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', (user_id, user_id))
     db.execute('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', (user_id, user_id))
     db.execute('DELETE FROM mutes WHERE muter_id = ? OR muted_id = ?', (user_id, user_id))
+    db.execute('DELETE FROM hidden_conversations WHERE user_id = ? OR other_user_id = ?', (user_id, user_id))
     db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (user_id, user_id))
     db.execute('DELETE FROM posts WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM users WHERE id = ?', (user_id,))
