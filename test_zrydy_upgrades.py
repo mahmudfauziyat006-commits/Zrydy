@@ -912,8 +912,8 @@ def test_account_deletion_removes_story_poll_relations(client, monkeypatch, tmp_
         db.execute('INSERT INTO reposts (user_id, post_id) VALUES (?, ?)', (peer_id, post_id))
         db.execute('INSERT INTO pinned_posts (user_id, post_id) VALUES (?, ?)', (user_id, post_id))
         story_id = db.execute(
-            '''INSERT INTO stories (user_id, caption, expires_at)
-               VALUES (?, 'Delete account story', ?) RETURNING id''',
+            '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+               VALUES (?, 'Delete account story', 'account-story.jpg', 'image', ?) RETURNING id''',
             (user_id, expires),
         ).fetchone()['id']
         db.execute(
@@ -1027,6 +1027,57 @@ def test_account_deletion_removes_story_poll_relations(client, monkeypatch, tmp_
         assert db.execute('SELECT id FROM story_replies WHERE story_id = ?', (story_id,)).fetchone() is None
         assert db.execute('SELECT id FROM polls WHERE id = ?', (poll_id,)).fetchone() is None
         assert db.execute('SELECT poll_id FROM poll_votes WHERE poll_id = ?', (poll_id,)).fetchone() is None
+
+        assert db.execute('SELECT id FROM posts WHERE id = ?', (post_id,)).fetchone() is None
+        for table in ('likes', 'post_reactions', 'comments', 'saved_posts', 'reposts', 'pinned_posts'):
+            assert db.execute(
+                'SELECT 1 FROM ' + table + ' WHERE post_id = ?', (post_id,)
+            ).fetchone() is None
+
+        surviving_group = db.execute(
+            'SELECT owner_id FROM groups WHERE id = ?', (owned_group_id,)
+        ).fetchone()
+        assert surviving_group and surviving_group['owner_id'] == peer_id
+        assert db.execute('SELECT id FROM groups WHERE id = ?', (empty_group_id,)).fetchone() is None
+        assert db.execute(
+            'SELECT id FROM group_messages WHERE group_id = ? AND sender_id = ?',
+            (owned_group_id, user_id),
+        ).fetchone() is None
+        assert db.execute(
+            'SELECT id FROM group_messages WHERE group_id = ? AND sender_id = ?',
+            (owned_group_id, peer_id),
+        ).fetchone() is not None
+        assert db.execute(
+            'SELECT 1 FROM group_members WHERE group_id = ? AND user_id = ?',
+            (owned_group_id, user_id),
+        ).fetchone() is None
+
+        assert db.execute('SELECT id FROM pulses WHERE id = ?', (owned_pulse_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM pulses WHERE id = ?', (peer_pulse_id,)).fetchone() is not None
+        assert db.execute(
+            'SELECT 1 FROM pulse_members WHERE pulse_id = ? AND user_id = ?',
+            (peer_pulse_id, user_id),
+        ).fetchone() is None
+        assert db.execute(
+            'SELECT id FROM pulse_messages WHERE pulse_id = ? AND user_id = ?',
+            (peer_pulse_id, user_id),
+        ).fetchone() is None
+        assert db.execute(
+            'SELECT id FROM pulse_messages WHERE pulse_id = ? AND user_id = ?',
+            (peer_pulse_id, peer_id),
+        ).fetchone() is not None
+        assert db.execute('SELECT id FROM reports WHERE reporter_id = ?', (user_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM notifications WHERE user_id = ?', (user_id,)).fetchone() is None
+        assert db.execute(
+            'SELECT actor_id FROM notifications WHERE id = ?', (peer_notification_id,)
+        ).fetchone()['actor_id'] is None
+
+    for filename in (
+        'profile-photo.jpg', 'banner-photo.jpg', 'account-post.jpg',
+        'account-track.mp3', 'account-message.jpg', 'account-story.jpg',
+    ):
+        directory = private_dir if filename in {'account-message.jpg', 'account-story.jpg'} else public_dir
+        assert not (directory / filename).exists()
 
 
 def test_profile_pinned_post_can_be_set_replaced_and_removed(client):
