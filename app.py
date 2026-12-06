@@ -892,6 +892,7 @@ def get_feed_posts(query='', feed_mode='for_you'):
         FROM posts p
         JOIN users u ON u.id = p.user_id
         WHERE (? = '' OR p.caption LIKE ? OR u.username LIKE ? OR u.full_name LIKE ?)
+        AND COALESCE(p.draft, 0) = 0
         {following_clause}
         {living_drop_clause}
         {inner_circle_clause}
@@ -1475,6 +1476,173 @@ def report_content():
     return redirect(request.referrer or url_for('dashboard'))
 
 
+
+@app.route('/me')
+@login_required
+def me():
+    db = get_db()
+    user_id = session['user_id']
+    user = dict(get_user_by_id(user_id))
+    section = request.args.get('section', 'posts').strip().lower()
+    if section not in {'posts', 'drafts', 'saved', 'followers', 'following'}:
+        section = 'posts'
+
+    counts = {
+        'posts': fetch_scalar(
+            'SELECT COUNT(*) FROM posts WHERE user_id = ? AND COALESCE(draft, 0) = 0',
+            (user_id,),
+        ) or 0,
+        'drafts': fetch_scalar(
+            'SELECT COUNT(*) FROM posts WHERE user_id = ? AND COALESCE(draft, 0) = 1',
+            (user_id,),
+        ) or 0,
+        'saved': fetch_scalar(
+            'SELECT COUNT(*) FROM saved_posts s JOIN posts p ON p.id = s.post_id WHERE s.user_id = ? AND COALESCE(p.draft, 0) = 0',
+            (user_id,),
+        ) or 0,
+        'followers': fetch_scalar(
+            'SELECT COUNT(*) FROM follows WHERE followed_id = ?',
+            (user_id,),
+        ) or 0,
+        'following': fetch_scalar(
+            'SELECT COUNT(*) FROM follows WHERE follower_id = ?',
+            (user_id,),
+        ) or 0,
+    }
+
+    posts = []
+    people = []
+    if section in {'posts', 'drafts', 'saved'}:
+        if section == 'posts':
+            where_clause = 'p.user_id = ? AND COALESCE(p.draft, 0) = 0'
+            parameters = (user_id,)
+        elif section == 'drafts':
+            where_clause = 'p.user_id = ? AND COALESCE(p.draft, 0) = 1'
+            parameters = (user_id,)
+        else:
+            where_clause = 's.user_id = ? AND COALESCE(p.draft, 0) = 0'
+            parameters = (user_id,)
+        saved_join = 'JOIN saved_posts s ON s.post_id = p.id' if section == 'saved' else ''
+        rows = db.execute(
+            f"""
+            SELECT p.*, u.username, u.full_name, u.profile_picture,
+                   (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
+            FROM posts p
+            JOIN users u ON u.id = p.user_id
+            {saved_join}
+            WHERE {where_clause}
+            ORDER BY p.created_at DESC, p.id DESC
+            """,
+            parameters,
+        ).fetchall()
+        posts = [dict(row) for row in rows]
+        for post in posts:
+            post.setdefault('music_path', '')
+    elif section == 'followers':
+        people = db.execute(
+            """
+            SELECT u.id, u.full_name, u.username, u.profile_picture,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM follows mine
+                       WHERE mine.follower_id = ? AND mine.followed_id = u.id
+                   ) THEN 1 ELSE 0 END AS following
+            FROM follows f
+            JOIN users u ON u.id = f.follower_id
+            WHERE f.followed_id = ? AND COALESCE(u.is_suspended, 0) = 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks b
+                  WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                     OR (b.blocker_id = u.id AND b.blocked_id = ?)
+              )
+            ORDER BY u.username
+            """,
+            (user_id, user_id, user_id, user_id),
+        ).fetchall()
+        people = [dict(person) for person in people]
+    elif section == 'following':
+        people = db.execute(
+            """
+            SELECT u.id, u.full_name, u.username, u.profile_picture,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM follows mine
+                       WHERE mine.follower_id = ? AND mine.followed_id = u.id
+                   ) THEN 1 ELSE 0 END AS following
+            FROM follows f
+            JOIN users u ON u.id = f.followed_id
+            WHERE f.follower_id = ? AND COALESCE(u.is_suspended, 0) = 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks b
+                  WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                     OR (b.blocker_id = u.id AND b.blocked_id = ?)
+              )
+            ORDER BY u.username
+            """,
+            (user_id, user_id, user_id, user_id),
+        ).fetchall()
+        people = [dict(person) for person in people]
+
+    return render_template(
+        'me.html', user=user, section=section, counts=counts,
+        posts=posts, people=people,
+    )
+
+
+@app.route('/draft/<int:post_id>/edit')
+@login_required
+def edit_draft(post_id):
+    draft = get_db().execute(
+        'SELECT * FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1',
+        (post_id, session['user_id']),
+    ).fetchone()
+    if not draft:
+        abort(404)
+    return render_template('create_post.html', draft=draft)
+
+
+@app.route('/draft/<int:post_id>/publish', methods=['POST'])
+@login_required
+def publish_draft(post_id):
+    db = get_db()
+    updated = db.execute(
+        'UPDATE posts SET draft = 0 WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1',
+        (post_id, session['user_id']),
+    )
+    if updated.rowcount != 1:
+        abort(404)
+    db.commit()
+    flash('Your draft is now published.', 'success')
+    return redirect(url_for('me', section='posts'))
+
+
+@app.route('/draft/<int:post_id>/delete', methods=['POST'])
+@login_required
+def delete_draft(post_id):
+    db = get_db()
+    draft = db.execute(
+        'SELECT media_path, music_path FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1',
+        (post_id, session['user_id']),
+    ).fetchone()
+    if not draft:
+        abort(404)
+    db.execute('DELETE FROM saved_posts WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM likes WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM post_reactions WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM comments WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM reposts WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1', (post_id, session['user_id']))
+    db.commit()
+    for filename in (draft['media_path'], draft['music_path']):
+        if filename:
+            try:
+                (UPLOAD_FOLDER / Path(filename).name).unlink(missing_ok=True)
+            except OSError:
+                app.logger.warning('Could not remove deleted draft file: %s', filename)
+    flash('Draft deleted.', 'success')
+    return redirect(url_for('me', section='drafts'))
+
+
 @app.route('/profile/<int:user_id>')
 def view_profile(user_id):
     db = get_db()
@@ -1489,7 +1657,7 @@ def view_profile(user_id):
     user = dict(user)
     user['follower_count'] = fetch_scalar('SELECT COUNT(*) FROM follows WHERE followed_id = ?', (user_id,)) or 0
     user['following_count'] = fetch_scalar('SELECT COUNT(*) FROM follows WHERE follower_id = ?', (user_id,)) or 0
-    user['post_count'] = fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ?', (user_id,)) or 0
+    user['post_count'] = fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ? AND COALESCE(draft, 0) = 0', (user_id,)) or 0
     user['like_count'] = fetch_scalar(
         'SELECT COUNT(*) FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)',
         (user_id,),
@@ -1501,7 +1669,7 @@ def view_profile(user_id):
         '''SELECT p.*, (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
-           FROM posts p WHERE p.user_id = ? ORDER BY p.created_at DESC''',
+           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0 ORDER BY p.created_at DESC''',
         (user_id,),
     ).fetchall()
     reposts = db.execute(
@@ -2088,9 +2256,32 @@ def toggle_repost(post_id):
 @login_required
 def create_post():
     if request.method == 'GET':
-        return render_template('create_post.html')
+        draft_id = request.args.get('draft', '').strip()
+        draft = None
+        if draft_id:
+            if not draft_id.isdigit():
+                abort(404)
+            draft = get_db().execute(
+                'SELECT * FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1',
+                (int(draft_id), session['user_id']),
+            ).fetchone()
+            if not draft:
+                abort(404)
+        return render_template('create_post.html', draft=draft)
 
     db = get_db()
+    draft_id = request.form.get('draft_id', '').strip()
+    existing_draft = None
+    if draft_id:
+        if not draft_id.isdigit():
+            abort(400)
+        existing_draft = db.execute(
+            'SELECT * FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 1',
+            (int(draft_id), session['user_id']),
+        ).fetchone()
+        if not existing_draft:
+            abort(404)
+    post_action = 'draft' if request.form.get('post_action') == 'draft' else 'publish'
     media = request.files.get('media') or request.files.get('camera_media')
     soundtrack = request.files.get('soundtrack')
     caption = request.form.get('caption', '').strip()[:5000]
@@ -2099,13 +2290,15 @@ def create_post():
         privacy = 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
-    if not caption and not (media and media.filename):
-        flash('Please add a caption or photo/video before publishing.', 'error')
+    existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
+    existing_music_path = (existing_draft['music_path'] or '') if existing_draft and 'music_path' in existing_draft.keys() else ''
+    if not caption and not (media and media.filename) and not existing_media_path:
+        flash('Add a caption or photo/video before saving or publishing.', 'error')
         return redirect(url_for('create_post'))
 
-    media_path = ''
-    media_type = 'text'
-    music_path = ''
+    media_path = existing_media_path
+    media_type = (existing_draft['media_type'] or 'text') if existing_draft else 'text'
+    music_path = existing_music_path
     saved_paths = []
 
     try:
@@ -2144,18 +2337,39 @@ def create_post():
             columns = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
             has_music_column = 'music_path' in columns
 
+        draft_flag = 1 if post_action == 'draft' else 0
         if has_music_column:
-            db.execute(
-                'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy, music_path) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, music_path),
-            )
+            if existing_draft:
+                db.execute(
+                    '''UPDATE posts SET caption = ?, media_path = ?, media_type = ?, is_living_drop = ?,
+                       privacy = ?, music_path = ?, draft = ? WHERE id = ? AND user_id = ?''',
+                    (caption, media_path, media_type, is_living_drop, privacy, music_path,
+                     draft_flag, existing_draft['id'], session['user_id']),
+                )
+            else:
+                db.execute(
+                    '''INSERT INTO posts
+                       (user_id, caption, media_path, media_type, is_living_drop, privacy, music_path, draft)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+                    (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, music_path, draft_flag),
+                )
         else:
             if music_path:
                 raise RuntimeError('The soundtrack database field is not ready yet. Please try again after the app finishes updating.')
-            db.execute(
-                'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy) VALUES (?, ?, ?, ?, ?, ?)',
-                (session['user_id'], caption, media_path, media_type, is_living_drop, privacy),
-            )
+            if existing_draft:
+                db.execute(
+                    '''UPDATE posts SET caption = ?, media_path = ?, media_type = ?, is_living_drop = ?,
+                       privacy = ?, draft = ? WHERE id = ? AND user_id = ?''',
+                    (caption, media_path, media_type, is_living_drop, privacy,
+                     draft_flag, existing_draft['id'], session['user_id']),
+                )
+            else:
+                db.execute(
+                    '''INSERT INTO posts
+                       (user_id, caption, media_path, media_type, is_living_drop, privacy, draft)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                    (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, draft_flag),
+                )
         db.commit()
     except ValueError as error:
         if hasattr(db, 'rollback'):
@@ -2179,6 +2393,9 @@ def create_post():
         flash('Zrydy could not publish that post. Your draft was not published; please try again or choose a smaller media file.', 'error')
         return redirect(url_for('create_post'))
 
+    if post_action == 'draft':
+        flash('Draft saved privately.', 'success')
+        return redirect(url_for('me', section='drafts'))
     flash('Post published successfully.', 'success')
     return redirect(url_for('dashboard'))
 
