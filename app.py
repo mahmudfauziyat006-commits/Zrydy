@@ -1445,7 +1445,7 @@ def report_content():
     target_type = request.form.get('target_type', '').strip().lower()
     target_id = request.form.get('target_id', '').strip()
     reason = request.form.get('reason', '').strip()[:500]
-    if target_type not in {'post', 'comment', 'message', 'user', 'chat'} or not target_id.isdigit() or not reason:
+    if target_type not in {'post', 'comment', 'message', 'user', 'chat', 'problem'} or not target_id.isdigit() or not reason:
         flash('Choose a valid report type and reason.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
     db = get_db()
@@ -2155,8 +2155,8 @@ def admin():
     ).fetchall()
     reports = db.execute(
         '''SELECT r.*, reporter.username AS reporter_username,
-                  CASE WHEN r.target_type = 'post' THEN p.caption ELSE NULL END AS post_caption,
-                  target_user.username AS target_username
+                  CASE WHEN r.target_type = 'post' THEN p.caption WHEN r.target_type = 'message' THEN msg.body ELSE NULL END AS post_caption,
+                  CASE WHEN r.target_type = 'message' THEN message_sender.username ELSE target_user.username END AS target_username
            FROM reports r
            LEFT JOIN users reporter ON reporter.id = r.reporter_id
            LEFT JOIN posts p ON r.target_type = 'post' AND p.id = r.target_id
@@ -2284,6 +2284,9 @@ def admin_action():
         db.execute('DELETE FROM groups WHERE owner_id = ?', (target_id,))
         db.execute('DELETE FROM users WHERE id = ?', (target_id,))
         flash('Account and associated content deleted.', 'success')
+    elif action == 'delete_message':
+        db.execute("UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?", (target_id,))
+        flash('Reported message removed.', 'success')
     elif action == 'delete_post':
         db.execute('DELETE FROM likes WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM post_reactions WHERE post_id = ?', (target_id,))
