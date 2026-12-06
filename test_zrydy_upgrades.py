@@ -1648,3 +1648,37 @@ def test_group_chat_hides_blocked_members_and_skips_their_notifications(client):
                  AND body LIKE 'New group message in Block-aware group.%' ''',
             (active_id,),
         ).fetchone() is not None
+
+
+def test_admin_hard_delete_is_disabled(client):
+    login(client, 'siteadmin')
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        admin_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('siteadmin',)
+        ).fetchone()['id']
+        db.execute('UPDATE users SET is_admin = 1 WHERE id = ?', (admin_id,))
+        target_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Admin Delete Target', 'admin_delete_target', 'admin-delete-target@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        db.commit()
+
+    response = client.post('/admin/action', data={
+        'action': 'delete_user',
+        'target_id': str(target_id),
+    }, follow_redirects=True)
+    assert response.status_code == 200
+    assert b'Admin hard deletion is disabled' in response.data
+
+    with app.app_context():
+        from app import get_db
+        target = get_db().execute(
+            'SELECT id, is_suspended FROM users WHERE id = ?', (target_id,)
+        ).fetchone()
+        assert target is not None
+        assert target['is_suspended'] == 0
+
+
