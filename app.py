@@ -4075,6 +4075,33 @@ def admin():
            ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.created_at DESC
            LIMIT 100'''
     ).fetchall()
+    safety_queue = db.execute(
+        '''SELECT q.*,
+                  CASE
+                      WHEN q.source_type = 'post' THEN p.caption
+                      WHEN q.source_type = 'comment' THEN c.body
+                      WHEN q.source_type = 'message' THEN m.body
+                      ELSE NULL
+                  END AS content_preview,
+                  CASE
+                      WHEN q.source_type = 'user' THEN direct_target.username
+                      WHEN q.source_type = 'post' THEN post_author.username
+                      WHEN q.source_type = 'comment' THEN comment_author.username
+                      WHEN q.source_type = 'message' THEN message_sender.username
+                      ELSE NULL
+                  END AS target_username
+           FROM moderation_queue q
+           LEFT JOIN posts p ON q.source_type = 'post' AND p.id = q.source_id
+           LEFT JOIN users post_author ON post_author.id = p.user_id
+           LEFT JOIN comments c ON q.source_type = 'comment' AND c.id = q.source_id
+           LEFT JOIN users comment_author ON comment_author.id = c.user_id
+           LEFT JOIN messages m ON q.source_type = 'message' AND m.id = q.source_id
+           LEFT JOIN users message_sender ON message_sender.id = m.sender_id
+           LEFT JOIN users direct_target ON q.source_type = 'user' AND direct_target.id = q.source_id
+           ORDER BY CASE WHEN q.status = 'open' THEN 0 ELSE 1 END,
+                    q.created_at DESC, q.id DESC
+           LIMIT 100'''
+    ).fetchall()
     audit_logs = db.execute(
         '''SELECT a.*, admin_user.username AS admin_username, target_user.username AS target_username
            FROM admin_audit_logs a
@@ -4082,8 +4109,15 @@ def admin():
            LEFT JOIN users target_user ON target_user.id = a.target_user_id
            ORDER BY a.created_at DESC, a.id DESC LIMIT 50'''
     ).fetchall()
-    return render_template('admin.html', users=users, reports=reports, metrics=metrics,
-                           safety_queue=[], audit_logs=audit_logs)
+    moderation_logs = db.execute(
+        '''SELECT * FROM moderation_audit_log
+           ORDER BY created_at DESC, id DESC LIMIT 50'''
+    ).fetchall()
+    return render_template(
+        'admin.html', users=users, reports=reports, metrics=metrics,
+        safety_queue=safety_queue, audit_logs=audit_logs,
+        moderation_logs=moderation_logs,
+    )
 
 
 @app.route('/admin/impersonate/<int:target_user_id>', methods=['POST'])
