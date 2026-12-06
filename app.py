@@ -95,6 +95,8 @@ def inspect_message_media(upload):
         '.m4a': ('audio', len(header) >= 12 and header[4:8] == b'ftyp'),
     }
     detected = signatures.get(extension)
+    if extension == '.webm' and (upload.mimetype or '').startswith('audio/'):
+        detected = ('audio', header.startswith(b'\\x1aE\\xdf\\xa3'))
     if not filename or detected is None or not detected[1]:
         raise ValueError('That file type is not supported or does not match its contents.')
     return detected[0], f'{secrets.token_hex(16)}{extension}'
