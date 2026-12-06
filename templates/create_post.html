@@ -74,7 +74,7 @@
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
 <script>
 (function(){
- const form=document.querySelector('form[action*="create_post"]'), main=document.getElementById('media'), camera=document.getElementById('camera-media');
+ const form=document.querySelector('.create-post-card form'), main=document.getElementById('media'), camera=document.getElementById('camera-media');
  const panel=document.getElementById('creator-preview'), img=document.getElementById('creator-image-preview'), video=document.getElementById('creator-video-preview'), filter=document.getElementById('creator-filter');
  const sound=document.getElementById('soundtrack'), soundPreview=document.getElementById('soundtrack-preview'); let objectUrl='';
  const chosen=()=>main.files[0]||camera.files[0]||null;
