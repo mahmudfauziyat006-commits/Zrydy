@@ -2038,7 +2038,7 @@ def delete_draft(post_id):
         if filename:
             try:
                 scope = 'private' if is_storage_key(filename, 'private') or (PRIVATE_UPLOAD_FOLDER / Path(filename).name).is_file() else 'public'
-        delete_stored_media(scope, filename, UPLOAD_FOLDER)
+                delete_stored_media(scope, filename, UPLOAD_FOLDER)
             except (OSError, MediaStorageError):
                 app.logger.warning('Could not remove deleted draft media: %s', filename)
     flash('Draft deleted.', 'success')
@@ -2611,6 +2611,7 @@ def react_to_post(post_id):
     post = get_viewable_post(post_id)
     if post is None:
         return jsonify({'error': 'Post not found.'}), 404
+    db = get_db()
     existing = db.execute(
         'SELECT reaction FROM post_reactions WHERE user_id = ? AND post_id = ?',
         (session['user_id'], post_id),
