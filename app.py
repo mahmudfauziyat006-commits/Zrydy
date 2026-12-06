@@ -1742,6 +1742,21 @@ def conversation(user_id):
                            safety_banner=False, other_user_online=other_user_online)
 
 
+@app.route('/presence/status/<int:user_id>')
+@login_required
+def presence_status(user_id):
+    row = get_db().execute('SELECT online, last_seen FROM users WHERE id = ?', (user_id,)).fetchone()
+    if not row:
+        return jsonify({'online': False}), 404
+    last_seen = row['last_seen']
+    try:
+        last_seen_value = last_seen if isinstance(last_seen, datetime) else datetime.fromisoformat(str(last_seen)) if last_seen else None
+    except ValueError:
+        last_seen_value = None
+    online = bool(row['online']) and bool(last_seen_value and datetime.utcnow() - last_seen_value < timedelta(minutes=2))
+    return jsonify({'online': online})
+
+
 @app.route('/presence/ping', methods=['POST'])
 @login_required
 def presence_ping():
