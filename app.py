@@ -412,6 +412,11 @@ def init_postgres_db():
             user_id INTEGER NOT NULL REFERENCES users(id), post_id INTEGER NOT NULL REFERENCES posts(id),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id, post_id)
         )''',
+        '''CREATE TABLE IF NOT EXISTS pinned_posts (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            post_id INTEGER NOT NULL UNIQUE REFERENCES posts(id) ON DELETE CASCADE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''',
         '''CREATE TABLE IF NOT EXISTS reposts (
             user_id INTEGER NOT NULL REFERENCES users(id), post_id INTEGER NOT NULL REFERENCES posts(id),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id, post_id)
@@ -699,6 +704,12 @@ def init_db():
             PRIMARY KEY(user_id, post_id),
             FOREIGN KEY(user_id) REFERENCES users(id),
             FOREIGN KEY(post_id) REFERENCES posts(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS pinned_posts (
+            user_id INTEGER PRIMARY KEY, post_id INTEGER NOT NULL UNIQUE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(post_id) REFERENCES posts(id) ON DELETE CASCADE
         )''')
         db.execute('''CREATE TABLE IF NOT EXISTS reposts (
             user_id INTEGER NOT NULL, post_id INTEGER NOT NULL,
@@ -2211,8 +2222,12 @@ def me():
             parameters,
         ).fetchall()
         posts = [dict(row) for row in rows]
+        pinned_post_id = fetch_scalar('SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,))
         for post in posts:
+            post['is_pinned'] = post['id'] == pinned_post_id
             post.setdefault('music_path', '')
+        if section == 'posts':
+            posts.sort(key=lambda post: not post['is_pinned'])
     elif section == 'followers':
         people = db.execute(
             """
@@ -2353,6 +2368,11 @@ def view_profile(user_id):
            ORDER BY p.created_at DESC''',
         (user_id, viewer_id, viewer_id),
     ).fetchall()
+    pinned_post_id = fetch_scalar('SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,))
+    posts = [dict(row) for row in posts]
+    for post in posts:
+        post['is_pinned'] = post['id'] == pinned_post_id
+    posts.sort(key=lambda post: not post['is_pinned'])
     reposts = db.execute(
         '''SELECT p.*, u.username, u.full_name, u.profile_picture,
                   (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
@@ -2998,6 +3018,7 @@ def delete_account():
     db.execute('DELETE FROM comments WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM saved_posts WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM reposts WHERE user_id = ?', (user_id,))
+    db.execute('DELETE FROM pinned_posts WHERE user_id = ? OR post_id IN (SELECT id FROM posts WHERE user_id = ?)', (user_id, user_id))
     db.execute('DELETE FROM follows WHERE follower_id = ? OR followed_id = ?', (user_id, user_id))
     db.execute('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', (user_id, user_id))
     db.execute('DELETE FROM mutes WHERE muter_id = ? OR muted_id = ?', (user_id, user_id))
@@ -3049,6 +3070,46 @@ def delete_account():
     session.clear()
     flash('Your Zrydy account and associated data were deleted.', 'success')
     return redirect(url_for('index'))
+
+
+@app.route('/post/<int:post_id>/pin', methods=['POST'])
+@login_required
+def toggle_pin_post(post_id):
+    db = get_db()
+    post = db.execute(
+        'SELECT id, user_id, privacy, draft FROM posts WHERE id = ?',
+        (post_id,),
+    ).fetchone()
+    if post is None or post['user_id'] != session['user_id'] or post['draft']:
+        abort(404)
+    if (post['privacy'] or 'public') != 'public':
+        message = 'Only public posts can be pinned to your profile.'
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return jsonify({'error': message}), 400
+        flash(message, 'error')
+        return redirect(request.referrer or url_for('me'))
+
+    existing = db.execute(
+        'SELECT post_id FROM pinned_posts WHERE user_id = ?',
+        (session['user_id'],),
+    ).fetchone()
+    if existing and existing['post_id'] == post_id:
+        db.execute('DELETE FROM pinned_posts WHERE user_id = ?', (session['user_id'],))
+        pinned = False
+    else:
+        db.execute(
+            '''INSERT INTO pinned_posts (user_id, post_id)
+               VALUES (?, ?)
+               ON CONFLICT (user_id) DO UPDATE
+               SET post_id = excluded.post_id, created_at = CURRENT_TIMESTAMP''',
+            (session['user_id'], post_id),
+        )
+        pinned = True
+    db.commit()
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return jsonify({'pinned': pinned, 'post_id': post_id})
+    flash('Post pinned to your profile.' if pinned else 'Post unpinned.', 'success')
+    return redirect(request.referrer or url_for('me'))
 
 
 @app.route('/post/<int:post_id>/save', methods=['POST'])
