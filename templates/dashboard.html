@@ -74,7 +74,7 @@
             <section class="zrydy-quick-composer" aria-label="Create a post">
                 <div class="quick-composer-top">
                     <a href="{{ url_for('me') }}" aria-label="Your profile">
-                        {% if user.get('profile_picture') %}<img class="quick-composer-avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="Your profile">{% else %}<span class="quick-composer-avatar">{{ user['full_name'][:1] }}</span>{% endif %}
+                        {% if user['profile_picture'] %}<img class="quick-composer-avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="Your profile">{% else %}<span class="quick-composer-avatar">{{ user['full_name'][:1] }}</span>{% endif %}
                     </a>
                     <a class="quick-composer-prompt" href="{{ url_for('create_post') }}">What's on your mind?</a>
                 </div>
