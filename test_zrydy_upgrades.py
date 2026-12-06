@@ -914,3 +914,76 @@ def test_account_deletion_removes_story_poll_relations(client):
         assert db.execute('SELECT id FROM story_replies WHERE story_id = ?', (story_id,)).fetchone() is None
         assert db.execute('SELECT id FROM polls WHERE id = ?', (poll_id,)).fetchone() is None
         assert db.execute('SELECT poll_id FROM poll_votes WHERE poll_id = ?', (poll_id,)).fetchone() is None
+
+
+def test_profile_pinned_post_can_be_set_replaced_and_removed(client):
+    login(client)
+    from app import get_db
+
+    with app.app_context():
+        db = get_db()
+        user_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        first_post_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy, created_at)
+               VALUES (?, 'Pinned first post', 'public', '2026-01-01 09:00:00')
+               RETURNING id''',
+            (user_id,),
+        ).fetchone()['id']
+        second_post_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy, created_at)
+               VALUES (?, 'Regular newer post', 'public', '2026-01-02 09:00:00')
+               RETURNING id''',
+            (user_id,),
+        ).fetchone()['id']
+        private_post_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy, created_at)
+               VALUES (?, 'Private post cannot be pinned', 'private', '2026-01-03 09:00:00')
+               RETURNING id''',
+            (user_id,),
+        ).fetchone()['id']
+        db.commit()
+
+    pin_first = client.post(f'/post/{first_post_id}/pin')
+    assert pin_first.status_code == 302
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,)
+        ).fetchone()['post_id'] == first_post_id
+
+    profile = client.get(f'/profile/{user_id}')
+    assert profile.status_code == 200
+    page = profile.get_data(as_text=True)
+    assert 'PINNED POST' in page
+    assert page.index('Pinned first post') < page.index('Regular newer post')
+
+    me_page = client.get('/me')
+    assert me_page.status_code == 200
+    assert b'Unpin from profile' in me_page.data
+    assert b'PINNED' in me_page.data
+
+    replace_pin = client.post(f'/post/{second_post_id}/pin')
+    assert replace_pin.status_code == 302
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,)
+        ).fetchone()['post_id'] == second_post_id
+
+    reject_private = client.post(f'/post/{private_post_id}/pin')
+    assert reject_private.status_code == 302
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,)
+        ).fetchone()['post_id'] == second_post_id
+
+    unpin = client.post(f'/post/{second_post_id}/pin')
+    assert unpin.status_code == 302
+    with app.app_context():
+        from app import get_db
+        assert get_db().execute(
+            'SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,)
+        ).fetchone() is None
