@@ -31,7 +31,7 @@
                 <p>Meet in a public place, tell a trusted contact, arrange your own transport, and keep personal details private.</p>
             </aside>
             {% endif %}
-            <div class="message-list" data-updates-url="{{ url_for('conversation_updates', user_id=other_user['id']) }}">
+            <div class="message-list" data-updates-url="{{ url_for('conversation_updates', user_id=other_user['id']) }}" data-report-url="{{ url_for('report_content') }}">
                 {% for message in messages %}
                     <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}" data-message-id="{{ message['id'] }}">
                         {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
@@ -175,6 +175,83 @@
             if (message.edited_at) time.textContent += ' · edited';
             if (message.is_mine && message.is_read) time.textContent += ' · Seen';
             bubble.appendChild(time);
+
+            // Preserve the moderation and owner controls on messages added by live polling.
+            const tools = document.createElement('details');
+            tools.className = 'message-tools chat-message-actions';
+            const summary = document.createElement('summary');
+            summary.textContent = '•••';
+            summary.setAttribute('aria-label', 'Message actions');
+            summary.title = 'Message actions';
+            tools.appendChild(summary);
+            const actionPanel = document.createElement('div');
+            actionPanel.className = 'chat-message-action-panel';
+
+            function addHiddenField(form, name, value) {
+                const field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = name;
+                field.value = String(value);
+                form.appendChild(field);
+            }
+
+            if (message.is_mine) {
+                if (message.body) {
+                    const editForm = document.createElement('form');
+                    editForm.method = 'POST';
+                    editForm.action = '/message/' + message.id + '/edit';
+                    addHiddenField(editForm, 'csrf_token', chatCsrf);
+                    const editLabel = document.createElement('label');
+                    editLabel.htmlFor = 'edit-live-message-' + message.id;
+                    editLabel.textContent = 'Edit message';
+                    const editInput = document.createElement('input');
+                    editInput.id = editLabel.htmlFor;
+                    editInput.name = 'body';
+                    editInput.value = message.body;
+                    editInput.maxLength = 5000;
+                    editInput.required = true;
+                    const editButton = document.createElement('button');
+                    editButton.type = 'submit';
+                    editButton.textContent = 'Save edit';
+                    editForm.append(editLabel, editInput, editButton);
+                    actionPanel.appendChild(editForm);
+                }
+                const deleteForm = document.createElement('form');
+                deleteForm.method = 'POST';
+                deleteForm.action = '/message/' + message.id + '/delete';
+                deleteForm.dataset.confirm = 'Delete this message for everyone?';
+                addHiddenField(deleteForm, 'csrf_token', chatCsrf);
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'submit';
+                deleteButton.className = 'message-danger-action';
+                deleteButton.textContent = 'Delete message';
+                deleteForm.appendChild(deleteButton);
+                actionPanel.appendChild(deleteForm);
+            } else {
+                const reportForm = document.createElement('form');
+                reportForm.method = 'POST';
+                reportForm.action = liveMessageList.dataset.reportUrl || '';
+                addHiddenField(reportForm, 'csrf_token', chatCsrf);
+                addHiddenField(reportForm, 'target_type', 'message');
+                addHiddenField(reportForm, 'target_id', message.id);
+                const reportLabel = document.createElement('label');
+                reportLabel.htmlFor = 'report-live-message-' + message.id;
+                reportLabel.textContent = 'Report message';
+                const reasonInput = document.createElement('input');
+                reasonInput.id = reportLabel.htmlFor;
+                reasonInput.name = 'reason';
+                reasonInput.maxLength = 500;
+                reasonInput.placeholder = 'Why are you reporting this?';
+                reasonInput.required = true;
+                const reportButton = document.createElement('button');
+                reportButton.type = 'submit';
+                reportButton.textContent = 'Submit report';
+                reportForm.append(reportLabel, reasonInput, reportButton);
+                actionPanel.appendChild(reportForm);
+            }
+            tools.appendChild(actionPanel);
+            bubble.appendChild(tools);
+
             liveMessageList.appendChild(bubble);
             lastLiveMessageId = Math.max(lastLiveMessageId, Number(message.id) || 0);
 
