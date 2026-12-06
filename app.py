@@ -2738,15 +2738,35 @@ def messages():
 @app.route('/groups/create', methods=['POST'])
 @login_required
 def create_group():
-    name = request.form.get('name', '').strip()
-    member_ids = {session['user_id']}
-    for value in request.form.getlist('member_ids'):
-        if value.isdigit():
-            member_ids.add(int(value))
+    name = request.form.get('name', '').strip()[:80]
+    requested_ids = {
+        int(value) for value in request.form.getlist('member_ids')
+        if value.isdigit() and int(value) != session['user_id']
+    }
     if not name:
         flash('Enter a group name.', 'error')
         return redirect(url_for('messages'))
+    if len(requested_ids) > 50:
+        flash('A group can have up to 50 invited members.', 'error')
+        return redirect(url_for('messages'))
+
     db = get_db()
+    member_ids = {session['user_id']}
+    if requested_ids:
+        placeholders = ','.join('?' for _ in requested_ids)
+        eligible_rows = db.execute(
+            f'''SELECT u.id FROM users u
+                WHERE u.id IN ({placeholders})
+                  AND COALESCE(u.is_suspended, 0) = 0
+                  AND NOT EXISTS (
+                      SELECT 1 FROM blocks b
+                      WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                         OR (b.blocker_id = u.id AND b.blocked_id = ?)
+                  )''',
+            (*requested_ids, session['user_id'], session['user_id']),
+        ).fetchall()
+        member_ids.update(row['id'] for row in eligible_rows)
+
     group = db.execute(
         'INSERT INTO groups (name, owner_id) VALUES (?, ?) RETURNING id',
         (name, session['user_id']),
@@ -2756,6 +2776,9 @@ def create_group():
         [(group['id'], user_id) for user_id in member_ids],
     )
     db.commit()
+    omitted = len(requested_ids) - (len(member_ids) - 1)
+    if omitted:
+        flash('Some selected accounts were not added because they are unavailable or blocked.', 'info')
     flash('Group created.', 'success')
     return redirect(url_for('group_conversation', group_id=group['id']))
 
@@ -2791,7 +2814,8 @@ def group_conversation(group_id):
         '''
         SELECT gm.*, u.username, u.full_name
         FROM group_messages gm JOIN users u ON u.id = gm.sender_id
-        WHERE gm.group_id = ? ORDER BY gm.created_at ASC, gm.id ASC
+        WHERE gm.group_id = ? AND COALESCE(u.is_suspended, 0) = 0
+        ORDER BY gm.created_at ASC, gm.id ASC
         ''',
         (group_id,),
     ).fetchall()
@@ -2799,7 +2823,8 @@ def group_conversation(group_id):
         '''
         SELECT u.id, u.full_name, u.username
         FROM users u JOIN group_members gm ON gm.user_id = u.id
-        WHERE gm.group_id = ? ORDER BY u.username
+        WHERE gm.group_id = ? AND COALESCE(u.is_suspended, 0) = 0
+        ORDER BY u.username
         ''',
         (group_id,),
     ).fetchall()
