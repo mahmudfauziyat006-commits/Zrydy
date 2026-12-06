@@ -87,6 +87,47 @@
             </div>
         </section>
 
+        <section class="admin-section" aria-labelledby="moderation-title">
+            <div class="admin-section-heading">
+                <div><p class="eyebrow">POLICY ENFORCEMENT</p><h2 id="moderation-title">Moderation queue</h2></div>
+                <span>{{ safety_queue|selectattr('status', 'equalto', 'open')|list|length }} open flags · {{ safety_queue|length }} recent items</span>
+            </div>
+            <div class="admin-report-list" id="admin-moderation-queue">
+                {% for item in safety_queue %}
+                    <article class="admin-report-row" data-status="{{ item['status'] }}">
+                        <div class="admin-report-info">
+                            <span class="admin-status {{ item['status'] }}">{{ item['status'] }}</span>
+                            <strong>{{ item['source_type']|title }} #{{ item['source_id'] }} · {{ item['reason']|replace('_', ' ')|title }}</strong>
+                            <small>Flag #{{ item['id'] }}{% if item['target_username'] %} · @{{ item['target_username'] }}{% endif %} · {{ item['created_at'] }}</small>
+                            {% if item['details'] %}<p>{{ item['details'] }}</p>{% endif %}
+                            {% if item['content_preview'] %}<blockquote>{{ item['content_preview'] }}</blockquote>{% endif %}
+                        </div>
+                        {% if item['status'] == 'open' %}
+                            <form class="admin-queue-action-form" method="POST" action="{{ url_for('admin_action') }}" data-confirm="Apply this moderation decision to the selected item? The decision will be permanently audited.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="target_id" value="{{ item['id'] }}">
+                                <label class="sr-only" for="moderation-action-{{ item['id'] }}">Moderation action</label>
+                                <select id="moderation-action-{{ item['id'] }}" name="action" required>
+                                    <option value="dismiss_flag">Dismiss flag</option>
+                                    <option value="warn_user">Warn member</option>
+                                    <option value="suspend_flagged_user">Suspend member</option>
+                                    <option value="ban_user">Ban member</option>
+                                    {% if item['source_type'] in ['post', 'comment', 'message', 'user'] %}
+                                        <option value="remove_content">Remove content / restrict account</option>
+                                    {% endif %}
+                                </select>
+                                <label class="sr-only" for="moderation-reason-{{ item['id'] }}">Decision reason</label>
+                                <input id="moderation-reason-{{ item['id'] }}" type="text" name="reason" maxlength="1000" placeholder="Decision reason (optional)">
+                                <button type="submit">Apply decision</button>
+                            </form>
+                        {% endif %}
+                    </article>
+                {% else %}
+                    <p class="admin-empty">No moderation flags have been raised.</p>
+                {% endfor %}
+            </div>
+        </section>
+
         <section class="admin-section" aria-labelledby="accounts-title">
             <div class="admin-section-heading">
                 <div><p class="eyebrow">COMMUNITY DIRECTORY</p><h2 id="accounts-title">Member accounts</h2></div>
@@ -139,6 +180,25 @@
                         </div>
                     </article>
                 {% else %}<p class="admin-empty">No administrator actions recorded yet.</p>{% endfor %}
+            </div>
+        </section>
+        <section class="admin-section" aria-labelledby="moderation-audit-title">
+            <div class="admin-section-heading">
+                <div><p class="eyebrow">IMMUTABLE SAFETY HISTORY</p><h2 id="moderation-audit-title">Moderation decisions</h2></div>
+                <span>Latest 50 decisions</span>
+            </div>
+            <div class="admin-audit-list">
+                {% for entry in moderation_logs %}
+                    <article class="admin-report-row">
+                        <div class="admin-report-info">
+                            <strong>{{ entry['action']|replace('_', ' ')|title }} · {{ entry['target_type']|title }} #{{ entry['target_id'] }}</strong>
+                            <small>By @{{ entry['moderator_username'] }} · {{ entry['created_at'] }}</small>
+                            {% if entry['reason'] %}<p>{{ entry['reason'] }}</p>{% endif %}
+                        </div>
+                    </article>
+                {% else %}
+                    <p class="admin-empty">No moderation decisions recorded yet.</p>
+                {% endfor %}
             </div>
         </section>
         <a class="admin-back-link" href="{{ url_for('dashboard') }}">← Return to Zrydy</a>
