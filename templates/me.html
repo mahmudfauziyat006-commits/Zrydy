@@ -91,7 +91,7 @@
                     {% for post in posts %}
                         <article class="me-post-card">
                             <div class="me-post-topline">
-                                {% if section == 'drafts' %}<span class="me-draft-label">PRIVATE DRAFT</span>{% elif section == 'saved' %}<span class="me-saved-label">SAVED POST</span>{% else %}<span class="me-post-label">YOUR POST</span>{% endif %}
+                                {% if section == 'drafts' %}<span class="me-draft-label">PRIVATE DRAFT</span>{% elif section == 'saved' %}<span class="me-saved-label">SAVED POST</span>{% else %}<span class="me-post-label">YOUR POST</span>{% if post['is_pinned'] %}<span class="profile-pinned-label">PINNED</span>{% endif %}{% endif %}
                                 <time>{{ post['created_at'] }}</time>
                             </div>
                             {% if post['caption'] %}<p class="me-post-caption">{{ post['caption'] }}</p>{% endif %}
