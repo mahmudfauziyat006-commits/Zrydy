@@ -209,14 +209,14 @@
                             </details>
                         {% endif %}
                         {% if post['media_path'] and post['media_type'] == 'image' %}
-                            <img class="post-media post-filter-{{ post['filter_name'] or 'none' }}" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
+                            <img class="post-media post-filter-{{ post['filter_name'] or 'none' }}" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Post image">
                         {% elif post['media_path'] and post['media_type'] == 'video' %}
-                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline><source src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline><source src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
                         {% endif %}
                         {% if post['hashtags'] %}<p class="post-hashtags">{{ post['hashtags'] }}</p>{% endif %}
                         {% if post['external_link'] %}<a class="post-external-link" href="{{ post['external_link'] }}" target="_blank" rel="noopener noreferrer">Open shared link ↗</a>{% endif %}
                         {% if post['source_citation'] %}<p class="post-source"><strong>Source:</strong> {{ post['source_citation'] }}</p>{% endif %}
-                        {% if post['music_path'] %}<audio class="post-audio" controls preload="none" src="{{ url_for('uploaded_file', filename=post['music_path']) }}"></audio>{% elif post['music_url'] %}<a class="post-music-link" href="{{ post['music_url'] }}" target="_blank" rel="noopener noreferrer">♫ Open soundtrack</a>{% endif %}
+                        {% if post['music_path'] %}<audio class="post-audio" controls preload="none" src="{{ url_for('post_asset', post_id=post['id'], asset_name='music') }}"></audio>{% elif post['music_url'] %}<a class="post-music-link" href="{{ post['music_url'] }}" target="_blank" rel="noopener noreferrer">♫ Open soundtrack</a>{% endif %}
                         <div class="reaction-summary" data-reaction-summary>
                             {% for emoji, total in post['reaction_counts'].items() %}<span data-reaction-count="{{ emoji }}">{{ emoji }} {{ total }}</span>{% endfor %}
                         </div>
