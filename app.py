@@ -1992,7 +1992,7 @@ def edit_message(message_id):
     return redirect(url_for('conversation', user_id=message['recipient_id'] if message['sender_id'] == session['user_id'] else message['sender_id']))
 
 
-@app.route('/messages/<int:message_id>/delete', methods=['POST'])
+@app.route('/message/<int:message_id>/delete', methods=['POST'])
 @login_required
 def delete_message(message_id):
     db = get_db()
