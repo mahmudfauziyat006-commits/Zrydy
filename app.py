@@ -2198,7 +2198,15 @@ def admin():
            ORDER BY CASE WHEN r.status = 'open' THEN 0 ELSE 1 END, r.created_at DESC
            LIMIT 100'''
     ).fetchall()
-    return render_template('admin.html', users=users, reports=reports, metrics=metrics, safety_queue=[])
+    audit_logs = db.execute(
+        '''SELECT a.*, admin_user.username AS admin_username, target_user.username AS target_username
+           FROM admin_audit_logs a
+           LEFT JOIN users admin_user ON admin_user.id = a.admin_id
+           LEFT JOIN users target_user ON target_user.id = a.target_user_id
+           ORDER BY a.created_at DESC, a.id DESC LIMIT 50'''
+    ).fetchall()
+    return render_template('admin.html', users=users, reports=reports, metrics=metrics,
+                           safety_queue=[], audit_logs=audit_logs)
 
 
 @app.route('/admin/impersonate/<int:target_user_id>', methods=['POST'])
