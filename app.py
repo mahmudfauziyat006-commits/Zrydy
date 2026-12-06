@@ -866,8 +866,16 @@ def get_user_by_id(user_id):
 def get_all_users():
     db = get_db()
     return db.execute(
-        'SELECT id, full_name, username, profile_picture FROM users WHERE id != ? AND is_suspended = 0 ORDER BY username',
-        (session['user_id'],),
+        '''SELECT id, full_name, username, profile_picture
+           FROM users
+           WHERE id != ? AND COALESCE(is_suspended, 0) = 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+                    OR (b.blocker_id = users.id AND b.blocked_id = ?)
+             )
+           ORDER BY username''',
+        (session['user_id'], session['user_id'], session['user_id']),
     ).fetchall()
 
 
@@ -875,8 +883,16 @@ def get_unread_message_count():
     if 'user_id' not in session:
         return 0
     return fetch_scalar(
-        'SELECT COUNT(*) AS total FROM messages WHERE recipient_id = ? AND is_read = 0',
-        (session['user_id'],),
+        '''SELECT COUNT(*) AS total
+           FROM messages m
+           WHERE m.recipient_id = ? AND m.is_read = 0 AND m.is_deleted = 0
+             AND (m.expires_at IS NULL OR m.expires_at > ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = m.sender_id AND b.blocked_id = m.recipient_id)
+                    OR (b.blocker_id = m.recipient_id AND b.blocked_id = m.sender_id)
+             )''',
+        (session['user_id'], datetime.utcnow().isoformat(timespec='seconds')),
     ) or 0
 
 
@@ -1382,11 +1398,21 @@ def uploaded_message_file(filename):
         if not safe_filename or safe_filename != filename or '/' in filename:
             abort(404)
     db = get_db()
+    now = datetime.utcnow().isoformat(timespec='seconds')
     message = db.execute(
-        '''SELECT media_type FROM messages
-           WHERE media_path = ? AND (sender_id = ? OR recipient_id = ?)
-           LIMIT 1''',
-        (filename, session['user_id'], session['user_id']),
+        '''SELECT m.media_type
+           FROM messages m
+           WHERE m.media_path = ?
+             AND (m.sender_id = ? OR m.recipient_id = ?)
+             AND m.is_deleted = 0
+             AND (m.expires_at IS NULL OR m.expires_at > ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = m.sender_id AND b.blocked_id = m.recipient_id)
+                    OR (b.blocker_id = m.recipient_id AND b.blocked_id = m.sender_id)
+             )
+           ORDER BY m.id DESC LIMIT 1''',
+        (filename, session['user_id'], session['user_id'], now),
     ).fetchone()
     if message is None:
         abort(404)
@@ -2586,11 +2612,23 @@ def view_profile(user_id):
 @app.route('/user/<int:user_id>/follow', methods=['POST'])
 @login_required
 def toggle_follow(user_id):
-    if user_id == session['user_id'] or get_user_by_id(user_id) is None:
+    target = get_user_by_id(user_id)
+    if user_id == session['user_id'] or target is None or target['is_suspended']:
         if request.headers.get('X-Requested-With') == 'fetch':
             return jsonify({'error': 'You cannot follow this account.'}), 400
         return redirect(request.referrer or url_for('dashboard'))
     db = get_db()
+    if db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], user_id, user_id, session['user_id']),
+    ).fetchone():
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return jsonify({'error': 'You cannot follow this account.'}), 404
+        flash('You cannot follow this account.', 'error')
+        return redirect(request.referrer or url_for('dashboard'))
     existing = db.execute('SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], user_id)).fetchone()
     if existing:
         db.execute('DELETE FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], user_id))
@@ -2661,13 +2699,20 @@ def messages():
                OR (m2.sender_id = u.id AND m2.recipient_id = ?)) AND m2.is_deleted = 0
             ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1
         )
-        WHERE u.id != ? AND NOT EXISTS (
-            SELECT 1 FROM hidden_conversations hc
-            WHERE hc.user_id = ? AND hc.other_user_id = u.id
-        )
+        WHERE u.id != ?
+          AND COALESCE(u.is_suspended, 0) = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM hidden_conversations hc
+              WHERE hc.user_id = ? AND hc.other_user_id = u.id
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = ?)
+          )
         ORDER BY m.created_at DESC
         ''',
-        (session['user_id'], session['user_id'], session['user_id'], session['user_id']),
+        (session['user_id'], session['user_id'], session['user_id'], session['user_id'], session['user_id'], session['user_id']),
     ).fetchall()
     groups = db.execute(
         '''
@@ -2765,11 +2810,18 @@ def group_conversation(group_id):
 @login_required
 def conversation(user_id):
     other_user = get_user_by_id(user_id)
-    if other_user is None or other_user['id'] == session['user_id']:
-        flash('That user could not be found.', 'error')
-        return redirect(url_for('messages'))
+    if other_user is None or other_user['id'] == session['user_id'] or other_user['is_suspended']:
+        abort(404)
 
     db = get_db()
+    if db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], user_id, user_id, session['user_id']),
+    ).fetchone():
+        abort(404)
     now_presence = datetime.utcnow().isoformat(timespec='seconds')
     db.execute('DELETE FROM hidden_conversations WHERE user_id = ? AND other_user_id = ?', (session['user_id'], user_id))
     db.execute('UPDATE users SET online = 1, last_seen = ? WHERE id = ?', (now_presence, session['user_id']))
@@ -3018,13 +3070,30 @@ def forward_message(message_id):
     ).fetchone()
     if not message:
         abort(404)
+    source_peer_id = message['recipient_id'] if message['sender_id'] == session['user_id'] else message['sender_id']
+    source_blocked = db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], source_peer_id, source_peer_id, session['user_id']),
+    ).fetchone()
+    if source_blocked:
+        abort(404)
     try:
         recipient_id = int(request.form.get('recipient_id', '0'))
     except (TypeError, ValueError):
         recipient_id = 0
     recipient = get_user_by_id(recipient_id)
-    if not recipient or recipient_id == session['user_id'] or recipient['is_suspended']:
-        flash('Choose an active member to forward this message to.', 'error')
+    recipient_blocked = db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], recipient_id, recipient_id, session['user_id']),
+    ).fetchone() if recipient else None
+    if not recipient or recipient_id == session['user_id'] or recipient['is_suspended'] or recipient_blocked:
+        flash('Choose an active member you can message.', 'error')
         return redirect(request.referrer or url_for('messages'))
     forwarded_body = 'Forwarded: ' + ((message['body'] or 'Attachment')[:4900])
     db.execute(
