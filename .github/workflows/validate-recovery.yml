@@ -69,6 +69,11 @@ jobs:
           with app.app.app_context():
               db = app.get_db()
               assert app.fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ?', (user_id,)) == 1
+              first_post_id = app.fetch_scalar('SELECT id FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1', (user_id,))
+              db.execute('INSERT INTO saved_posts (user_id, post_id) VALUES (?, ?)', (user_id, first_post_id))
+              db.commit()
+          assert client.get('/me').status_code == 200
+          assert client.get('/me?section=saved').status_code == 200
           draft_response = client.post('/create-post', data={
               'csrf_token': 'ci-only-csrf-token',
               'caption': 'Private draft test',
@@ -83,6 +88,9 @@ jobs:
               )
               assert draft_id
           assert client.get('/me?section=drafts').status_code == 200
+          public_profile_response = client.get('/profile/{}'.format(user_id))
+          assert public_profile_response.status_code == 200
+          assert b'Private draft test' not in public_profile_response.data
           with app.app.app_context():
               db = app.get_db()
               db.execute(
