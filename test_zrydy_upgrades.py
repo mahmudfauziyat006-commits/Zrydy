@@ -615,3 +615,90 @@ def test_admin_moderation_queue_actions_are_audited(client):
             ).fetchall()
         }
         assert {'dismiss', 'warn', 'suspend', 'ban', 'remove_content'} <= audited_actions
+
+
+def test_post_privacy_is_enforced_in_feed_profiles_actions_and_media(client, monkeypatch, tmp_path):
+    login(client)
+    from app import get_db
+
+    with app.app_context():
+        db = get_db()
+        viewer_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        author_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Privacy Author', 'privacy_author', 'privacy-author@example.com', 'unused')'''
+        ).lastrowid
+
+        public_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy)
+               VALUES (?, 'Public privacy test post', 'public')''',
+            (author_id,),
+        ).lastrowid
+        circle_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy)
+               VALUES (?, 'Circle privacy test post', 'circle')''',
+            (author_id,),
+        ).lastrowid
+        private_id = db.execute(
+            '''INSERT INTO posts (user_id, caption, privacy)
+               VALUES (?, 'Private privacy test post', 'private')''',
+            (author_id,),
+        ).lastrowid
+        db.commit()
+
+    feed = client.get('/dashboard')
+    assert feed.status_code == 200
+    visible_before_follow = rendered_post_ids(feed)
+    assert public_id in visible_before_follow
+    assert circle_id not in visible_before_follow
+    assert private_id not in visible_before_follow
+
+    profile = client.get(f'/profile/{author_id}')
+    assert profile.status_code == 200
+    assert b'Public privacy test post' in profile.data
+    assert b'Circle privacy test post' not in profile.data
+    assert b'Private privacy test post' not in profile.data
+
+    assert client.post(f'/post/{private_id}/like').status_code == 404
+    assert client.post(f'/post/{private_id}/react', json={'reaction': '❤️'}).status_code == 404
+    assert client.post(f'/post/{private_id}/comment', data={'comment': 'Should not be accepted'}).status_code == 404
+    assert client.post(f'/post/{private_id}/save').status_code == 404
+    assert client.post(f'/post/{private_id}/repost').status_code == 404
+    assert client.get(f'/post-asset/{private_id}/media').status_code == 404
+
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            'INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)',
+            (viewer_id, author_id),
+        )
+        db.commit()
+
+    feed_after_follow = client.get('/dashboard')
+    visible_after_follow = rendered_post_ids(feed_after_follow)
+    assert circle_id in visible_after_follow
+    assert private_id not in visible_after_follow
+
+    profile_after_follow = client.get(f'/profile/{author_id}')
+    assert b'Circle privacy test post' in profile_after_follow.data
+    assert b'Private privacy test post' not in profile_after_follow.data
+
+    upload_dir = tmp_path / 'uploads'
+    upload_dir.mkdir()
+    (upload_dir / 'legacy-private-test.jpg').write_bytes(b'private-media-test')
+    monkeypatch.setitem(app.config, 'UPLOAD_FOLDER', str(upload_dir))
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            '''UPDATE posts SET media_path = 'legacy-private-test.jpg'
+               WHERE id = ?''',
+            (private_id,),
+        )
+        db.commit()
+
+    # Even an old local upload is not available through the public uploads route.
+    assert client.get('/uploads/legacy-private-test.jpg').status_code == 404
+    # Following someone does not grant access to posts marked Only me.
+    assert client.get(f'/post-asset/{private_id}/media').status_code == 404
