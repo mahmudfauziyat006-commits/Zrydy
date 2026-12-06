@@ -2058,7 +2058,25 @@ def view_story_highlight(highlight_id):
     return render_template(
         'story_highlight.html', highlight=dict(highlight),
         stories=[dict(story) for story in stories],
+        is_owner=viewer_id == highlight['user_id'],
     )
+
+
+@app.route('/highlights/<int:highlight_id>/delete', methods=['POST'])
+@login_required
+def delete_story_highlight(highlight_id):
+    db = get_db()
+    highlight = db.execute(
+        'SELECT id FROM story_highlights WHERE id = ? AND user_id = ?',
+        (highlight_id, session['user_id']),
+    ).fetchone()
+    if highlight is None:
+        abort(404)
+    db.execute('DELETE FROM story_highlight_items WHERE highlight_id = ?', (highlight_id,))
+    db.execute('DELETE FROM story_highlights WHERE id = ?', (highlight_id,))
+    db.commit()
+    flash('Story highlight deleted.', 'success')
+    return redirect(url_for('view_profile', user_id=session['user_id']))
 
 
 @app.route('/stories/<int:story_id>/poll', methods=['GET', 'POST'])
