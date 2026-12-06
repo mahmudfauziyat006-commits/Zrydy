@@ -1752,6 +1752,16 @@ def conversation(user_id):
                            safety_banner=False, other_user_online=other_user_online)
 
 
+@app.route('/messages/<int:user_id>/receipts')
+@login_required
+def message_receipts(user_id):
+    rows = get_db().execute(
+        'SELECT id FROM messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 1 AND is_deleted = 0',
+        (session['user_id'], user_id),
+    ).fetchall()
+    return jsonify({'seen': [row['id'] for row in rows]})
+
+
 @app.route('/presence/status/<int:user_id>')
 @login_required
 def presence_status(user_id):
