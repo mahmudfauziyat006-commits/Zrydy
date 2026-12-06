@@ -74,9 +74,9 @@
                 <article class="public-post-row">
                     <p>{{ post['caption'] or '' }}</p>
                     {% if post['media_path'] and post['media_type'] == 'image' %}
-                        <img class="public-post-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
+                        <img class="public-post-media" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Post image">
                     {% elif post['media_path'] and post['media_type'] == 'video' %}
-                        <video class="public-post-media" controls src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                        <video class="public-post-media" controls src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
                     {% endif %}
                     <div class="profile-post-stats"><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
                 </article>
@@ -89,9 +89,9 @@
                     <p class="repost-byline">Reposted by @{{ user['username'] }} · Original post by <a href="{{ url_for('view_profile', user_id=post['user_id']) }}">@{{ post['username'] }}</a></p>
                     <p>{{ post['caption'] or '' }}</p>
                     {% if post['media_path'] and post['media_type'] == 'image' %}
-                        <img class="public-post-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Reposted image">
+                        <img class="public-post-media" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Reposted image">
                     {% elif post['media_path'] and post['media_type'] == 'video' %}
-                        <video class="public-post-media" controls src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                        <video class="public-post-media" controls src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
                     {% endif %}
                     <div class="profile-post-stats"><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
                 </article>
