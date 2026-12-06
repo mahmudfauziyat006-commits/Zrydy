@@ -1218,3 +1218,75 @@ def test_blocked_users_cannot_open_send_forward_or_fetch_direct_messages(client,
             'SELECT COUNT(*) FROM messages WHERE sender_id = ? AND recipient_id = ? AND body = ?',
             (viewer_id, peer_id, 'This must not be delivered'),
         ).fetchone()[0] == 0
+
+
+def test_group_creation_rejects_blocked_and_suspended_invitees(client):
+    login(client)
+    from app import get_db
+
+    with app.app_context():
+        db = get_db()
+        owner_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        blocked_by_owner = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Blocked by owner', 'group_blocked_by_owner', 'group-blocked-owner@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        blocked_owner = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Blocked owner', 'group_blocked_owner', 'group-blocked-viewer@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        suspended = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Suspended', 'group_suspended', 'group-suspended@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        active = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Active invite', 'group_active', 'group-active@example.com', 'unused')
+               RETURNING id'''
+        ).fetchone()['id']
+        db.execute('UPDATE users SET is_suspended = 1 WHERE id = ?', (suspended,))
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (owner_id, blocked_by_owner),
+        )
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (blocked_owner, owner_id),
+        )
+        db.commit()
+
+    response = client.post('/groups/create', data={
+        'name': 'Safe group',
+        'member_ids': [
+            str(blocked_by_owner),
+            str(blocked_owner),
+            str(suspended),
+            str(active),
+            '99999999',
+        ],
+    })
+    assert response.status_code == 302
+    assert '/groups/' in response.headers['Location']
+    group_id = int(response.headers['Location'].rstrip('/').split('/')[-1])
+
+    with app.app_context():
+        db = get_db()
+        members = {
+            row['user_id'] for row in db.execute(
+                'SELECT user_id FROM group_members WHERE group_id = ?',
+                (group_id,),
+            ).fetchall()
+        }
+        assert members == {owner_id, active}
+
+    group_page = client.get(f'/groups/{group_id}')
+    assert group_page.status_code == 200
+    assert b'group_active' in group_page.data
+    assert b'group_suspended' not in group_page.data
+    assert b'group_blocked_by_owner' not in group_page.data
+    assert b'group_blocked_owner' not in group_page.data
