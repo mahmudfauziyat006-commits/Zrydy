@@ -3332,7 +3332,83 @@ def delete_account():
     db.execute('DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?', (user_id, user_id))
     db.execute('DELETE FROM mutes WHERE muter_id = ? OR muted_id = ?', (user_id, user_id))
     db.execute('DELETE FROM hidden_conversations WHERE user_id = ? OR other_user_id = ?', (user_id, user_id))
+
+    # Capture all account-owned assets before their database references are removed.
+    media_to_delete = set()
+    account_media = db.execute(
+        'SELECT profile_picture, banner_picture FROM users WHERE id = ?', (user_id,)
+    ).fetchone()
+    if account_media:
+        media_to_delete.update(
+            value for value in (account_media['profile_picture'], account_media['banner_picture']) if value
+        )
+    for row in db.execute(
+        'SELECT media_path, music_path FROM posts WHERE user_id = ?', (user_id,)
+    ).fetchall():
+        media_to_delete.update(value for value in (row['media_path'], row['music_path']) if value)
+    for row in db.execute(
+        'SELECT media_path FROM messages WHERE sender_id = ? OR recipient_id = ?',
+        (user_id, user_id),
+    ).fetchall():
+        if row['media_path']:
+            media_to_delete.add(row['media_path'])
+
     db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (user_id, user_id))
+
+    # Preserve groups that still have active members by transferring ownership.
+    owned_groups = db.execute(
+        'SELECT id FROM groups WHERE owner_id = ?', (user_id,)
+    ).fetchall()
+    empty_group_ids = []
+    for group_row in owned_groups:
+        successor = db.execute(
+            '''SELECT gm.user_id
+               FROM group_members gm JOIN users u ON u.id = gm.user_id
+               WHERE gm.group_id = ? AND gm.user_id != ?
+                 AND COALESCE(u.is_suspended, 0) = 0
+               ORDER BY gm.joined_at ASC, gm.user_id ASC
+               LIMIT 1''',
+            (group_row['id'], user_id),
+        ).fetchone()
+        if successor:
+            db.execute(
+                'UPDATE groups SET owner_id = ? WHERE id = ?',
+                (successor['user_id'], group_row['id']),
+            )
+        else:
+            empty_group_ids.append(group_row['id'])
+    if empty_group_ids:
+        placeholders = ','.join('?' for _ in empty_group_ids)
+        db.execute(f'DELETE FROM group_messages WHERE group_id IN ({placeholders})', empty_group_ids)
+        db.execute(f'DELETE FROM group_members WHERE group_id IN ({placeholders})', empty_group_ids)
+        db.execute(f'DELETE FROM groups WHERE id IN ({placeholders})', empty_group_ids)
+    db.execute('DELETE FROM group_messages WHERE sender_id = ?', (user_id,))
+    db.execute('DELETE FROM group_members WHERE user_id = ?', (user_id,))
+
+    # Remove the account's pulse participation and authored pulse content.
+    owned_pulses = db.execute(
+        'SELECT id FROM pulses WHERE user_id = ?', (user_id,)
+    ).fetchall()
+    owned_pulse_ids = [row['id'] for row in owned_pulses]
+    if owned_pulse_ids:
+        placeholders = ','.join('?' for _ in owned_pulse_ids)
+        db.execute(
+            f'DELETE FROM pulse_messages WHERE pulse_id IN ({placeholders})',
+            owned_pulse_ids,
+        )
+        db.execute(
+            f'DELETE FROM pulse_members WHERE pulse_id IN ({placeholders})',
+            owned_pulse_ids,
+        )
+        db.execute(f'DELETE FROM pulses WHERE id IN ({placeholders})', owned_pulse_ids)
+    db.execute('DELETE FROM pulse_messages WHERE user_id = ?', (user_id,))
+    db.execute('DELETE FROM pulse_members WHERE user_id = ?', (user_id,))
+
+    # Remove notifications addressed to this account; retain other users' audit trail
+    # while detaching this account as the actor.
+    db.execute('DELETE FROM notifications WHERE user_id = ?', (user_id,))
+    db.execute('UPDATE notifications SET actor_id = NULL WHERE actor_id = ?', (user_id,))
+    db.execute('DELETE FROM reports WHERE reporter_id = ?', (user_id,))
 
     # Remove story and poll references before deleting the member account.
     owned_stories = db.execute(
@@ -3375,6 +3451,20 @@ def delete_account():
     db.execute('DELETE FROM posts WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM users WHERE id = ?', (user_id,))
     db.commit()
+
+    # Delete uploaded objects only after the database transaction succeeds.
+    for media_key in media_to_delete:
+        scope = (
+            'private'
+            if is_storage_key(media_key, 'private')
+            or (PRIVATE_UPLOAD_FOLDER / Path(media_key).name).is_file()
+            else 'public'
+        )
+        try:
+            delete_stored_media(scope, media_key, UPLOAD_FOLDER)
+        except (OSError, MediaStorageError):
+            app.logger.warning('Could not remove deleted account media: %s', media_key)
+
     for story in owned_stories:
         media_key = story['media_path'] or ''
         if media_key:
