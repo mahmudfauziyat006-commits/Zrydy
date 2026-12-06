@@ -1194,6 +1194,9 @@ def test_blocked_users_cannot_open_send_forward_or_fetch_direct_messages(client,
         f'/messages/{peer_id}',
         data={'body': 'This must not be delivered'},
     ).status_code == 404
+    assert client.get(f'/messages/{peer_id}/updates').status_code == 404
+    assert client.get(f'/messages/{peer_id}/receipts').status_code == 404
+    assert client.get(f'/presence/status/{peer_id}').status_code == 404
     assert client.get('/message-uploads/blocked-chat.jpg').status_code == 404
 
     inbox = client.get('/messages')
