@@ -4452,7 +4452,8 @@ body.zrydy-shell-page {
 .zrydy-shell-rail .zrydy-rail-brand strong { letter-spacing: .12em; }
 .zrydy-shell-rail .zrydy-rail-nav { display: grid; gap: 7px; }
 
-.zrydy-shell-rail .zrydy-rail-nav a {
+.zrydy-shell-rail .zrydy-rail-nav a,
+.zrydy-shell-rail .zrydy-rail-nav button {
     display: flex;
     width: 100%;
     min-height: 48px;
@@ -4463,14 +4464,22 @@ body.zrydy-shell-page {
     padding: 8px 12px;
     border: 1px solid transparent;
     border-radius: 12px;
+    background: transparent;
     color: var(--zrydy-muted);
+    font: inherit;
+    text-align: left;
     text-decoration: none;
+    cursor: pointer;
 }
 
-.zrydy-shell-rail .zrydy-rail-nav a span { width: 24px; text-align: center; font-size: 1.15rem; }
-.zrydy-shell-rail .zrydy-rail-nav a small { font-size: .94rem; font-weight: 650; }
+.zrydy-shell-rail .zrydy-rail-nav a span,
+.zrydy-shell-rail .zrydy-rail-nav button span { width: 24px; text-align: center; font-size: 1.15rem; }
+.zrydy-shell-rail .zrydy-rail-nav a small,
+.zrydy-shell-rail .zrydy-rail-nav button small { font-size: .94rem; font-weight: 650; }
 .zrydy-shell-rail .zrydy-rail-nav a:hover,
-.zrydy-shell-rail .zrydy-rail-nav a.active {
+.zrydy-shell-rail .zrydy-rail-nav a.active,
+.zrydy-shell-rail .zrydy-rail-nav button:hover,
+.zrydy-shell-rail .zrydy-rail-nav button[aria-current="page"] {
     border-color: var(--zrydy-line);
     background: var(--zrydy-surface-raised);
     color: var(--zrydy-text);
