@@ -1263,6 +1263,9 @@ def uploaded_file(filename):
     db = get_db()
     if db.execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
+    # Story media is only served through the expiry- and block-checked story route.
+    if db.execute('SELECT 1 FROM stories WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
+        abort(404)
     if db.execute(
         '''SELECT 1 FROM posts
            WHERE (media_path = ? OR music_path = ?)
@@ -3000,9 +3003,49 @@ def delete_account():
     db.execute('DELETE FROM mutes WHERE muter_id = ? OR muted_id = ?', (user_id, user_id))
     db.execute('DELETE FROM hidden_conversations WHERE user_id = ? OR other_user_id = ?', (user_id, user_id))
     db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (user_id, user_id))
+
+    # Remove story and poll references before deleting the member account.
+    owned_stories = db.execute(
+        'SELECT id, media_path FROM stories WHERE user_id = ?', (user_id,)
+    ).fetchall()
+    db.execute(
+        'DELETE FROM story_views WHERE user_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM story_reactions WHERE user_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM story_replies WHERE user_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute(
+        '''DELETE FROM poll_votes
+           WHERE user_id = ?
+              OR poll_id IN (
+                  SELECT id FROM polls WHERE user_id = ?
+                     OR story_id IN (SELECT id FROM stories WHERE user_id = ?)
+              )''',
+        (user_id, user_id, user_id),
+    )
+    db.execute(
+        'DELETE FROM polls WHERE user_id = ? OR story_id IN (SELECT id FROM stories WHERE user_id = ?)',
+        (user_id, user_id),
+    )
+    db.execute('DELETE FROM stories WHERE user_id = ?', (user_id,))
+
     db.execute('DELETE FROM posts WHERE user_id = ?', (user_id,))
     db.execute('DELETE FROM users WHERE id = ?', (user_id,))
     db.commit()
+    for story in owned_stories:
+        media_key = story['media_path'] or ''
+        if media_key:
+            scope = 'private' if is_storage_key(media_key, 'private') or (PRIVATE_UPLOAD_FOLDER / Path(media_key).name).is_file() else 'public'
+            try:
+                delete_stored_media(scope, media_key, UPLOAD_FOLDER)
+            except (OSError, MediaStorageError):
+                app.logger.warning('Could not remove deleted story media: %s', media_key)
     session.clear()
     flash('Your Zrydy account and associated data were deleted.', 'success')
     return redirect(url_for('index'))
