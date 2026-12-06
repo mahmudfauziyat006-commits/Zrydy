@@ -707,6 +707,18 @@ def inject_message_notifications():
     }
 
 
+def login_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if 'user_id' not in session or get_user_by_id(session['user_id']) is None:
+            session.clear()
+            flash('Your session expired. Please log in again.', 'error')
+            return redirect(url_for('login'))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
 @app.route('/settings', methods=['GET', 'POST'])
 @login_required
 def settings_page():
@@ -908,18 +920,6 @@ def build_signature_feature(user, people, query):
         'tags': tag_pool[:2] + [focus],
         'matches': people_matches,
     }
-
-
-def login_required(view):
-    @wraps(view)
-    def wrapped_view(*args, **kwargs):
-        if 'user_id' not in session or get_user_by_id(session['user_id']) is None:
-            session.clear()
-            flash('Your session expired. Please log in again.', 'error')
-            return redirect(url_for('login'))
-        return view(*args, **kwargs)
-
-    return wrapped_view
 
 
 @app.route('/notifications')
