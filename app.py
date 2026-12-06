@@ -768,7 +768,20 @@ def settings_page():
         flash('Settings saved.', 'success')
         return redirect(url_for('settings_page', section=section))
 
-    return render_template('settings.html', settings=settings, section=section, active_sessions=[])
+    blocked_users = get_db().execute(
+        '''SELECT u.id, u.username, u.full_name
+           FROM blocks b JOIN users u ON u.id = b.blocked_id
+           WHERE b.blocker_id = ? ORDER BY u.username''',
+        (session['user_id'],),
+    ).fetchall()
+    return render_template(
+        'settings.html',
+        settings=settings,
+        section=section,
+        active_sessions=[],
+        user=user,
+        blocked_users=blocked_users,
+    )
 
 
 @app.route('/settings/theme', methods=['POST'])
