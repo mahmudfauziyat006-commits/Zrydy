@@ -1093,3 +1093,10 @@ body.zrydy-shell-page.light-mode .story-highlight-caption {color:#282440}
   body.zrydy-shell-page .story-highlight-form {flex-direction:column}
   body.zrydy-shell-page .story-highlight-page-heading {padding:18px}
 }
+
+
+/* Preserve native hidden state when story widgets use custom display layouts. */
+body.zrydy-shell-page .story-highlight-form[hidden],
+body.zrydy-shell-page .story-poll-card[hidden] {
+  display:none !important;
+}
