@@ -307,7 +307,12 @@ def fetch_scalar(query, params=()):
 def close_db(_exception):
     db = getattr(g, '_database', None)
     if db is not None:
-        db.close()
+        try:
+            db.close()
+        finally:
+            # Test clients can preserve an app context between requests. Do not
+            # leave a closed connection cached on Flask's g object.
+            g._database = None
 
 
 def harden_legacy_admin(db):
