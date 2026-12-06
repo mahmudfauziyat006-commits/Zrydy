@@ -116,7 +116,7 @@
                     const file = new File([new Blob(chunks, {type: 'audio/webm'})], 'voice-note.webm', {type: 'audio/webm'});
                     const input = document.querySelector('input[name="media"]');
                     const transfer = new DataTransfer(); transfer.items.add(file); input.files = transfer.files;
-                    chunks = []; recordButton.textContent = '🎙'; recordButton.setAttribute('aria-label', 'Voice note ready');
+                    chunks = []; stream.getTracks().forEach(track => track.stop()); previewChatFile(file); recordButton.textContent = '🎙'; recordButton.setAttribute('aria-label', 'Voice note ready');
                 };
                 recorder.start(); recordButton.textContent = '■'; recordButton.setAttribute('aria-label', 'Stop voice note recording');
             } else { recorder.stop(); recorder = null; }
