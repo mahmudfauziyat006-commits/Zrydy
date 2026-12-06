@@ -23,7 +23,7 @@
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
             <a href="{{ url_for('messages') }}#notifications" id="notification-link"><span aria-hidden="true">◉</span><b>{% if unread_notification_count %}{{ unread_notification_count }}{% endif %}</b><small>Alerts</small></a>
-            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('me') }}">Me</a>
             <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
             <form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form>
