@@ -144,7 +144,7 @@ jobs:
               'csrf_token': 'ci-only-csrf-token', 'recipient_id': recipient_id
           })
           assert forward_response.status_code == 302
-          delete_response = client.post('/messages/{}/delete'.format(message_id), data={
+          delete_response = client.post('/message/{}/delete'.format(message_id), data={
               'csrf_token': 'ci-only-csrf-token'
           })
           assert delete_response.status_code == 302
