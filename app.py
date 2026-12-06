@@ -2610,12 +2610,16 @@ def profile():
                 return render_template('profile.html', user=user, posts=[])
 
         profile_image = user['profile_picture']
-        if profile_picture and profile_picture.filename:
-            profile_image = save_media_upload(profile_picture, 'public', UPLOAD_FOLDER)
-
         banner_image = user['banner_picture']
-        if banner_picture and banner_picture.filename:
-            banner_image = save_media_upload(banner_picture, 'public', UPLOAD_FOLDER)
+        try:
+            if profile_picture and profile_picture.filename:
+                profile_image = save_media_upload(profile_picture, 'public', UPLOAD_FOLDER)
+            if banner_picture and banner_picture.filename:
+                banner_image = save_media_upload(banner_picture, 'public', UPLOAD_FOLDER)
+        except (MediaStorageError, OSError, ValueError):
+            app.logger.exception('Profile media upload failed')
+            flash('Zrydy could not save your profile images. Please try again.', 'error')
+            return render_template('profile.html', user=user, posts=[])
 
         allowed_presence = {'Sparked', 'In the Zone', 'Open to Link', 'Quiet / Recharging'}
         if presence_state not in allowed_presence:
