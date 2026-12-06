@@ -703,7 +703,7 @@ def get_user_by_id(user_id):
 def get_all_users():
     db = get_db()
     return db.execute(
-        'SELECT id, full_name, username, profile_picture FROM users WHERE id != ? ORDER BY username',
+        'SELECT id, full_name, username, profile_picture FROM users WHERE id != ? AND is_suspended = 0 ORDER BY username',
         (session['user_id'],),
     ).fetchall()
 
@@ -1235,7 +1235,7 @@ def dashboard():
         }
     query = request.args.get('q', '').strip()
     feed_mode = request.args.get('feed', 'for_you')
-    if feed_mode not in {'for_you', 'following', 'saved', 'live_radar', 'inner_circle', 'living_drops', 'chronos', 'trending'}:
+    if feed_mode not in {'for_you', 'following', 'saved', 'live_radar', 'inner_circle', 'living_drops', 'chronos', 'latest', 'trending'}:
         feed_mode = 'for_you'
     posts = get_feed_posts(query, feed_mode)
     for post in posts:
@@ -1770,7 +1770,8 @@ def conversation(user_id):
         (session['user_id'], user_id, user_id, session['user_id']),
     ).fetchall()
     return render_template('conversation.html', other_user=other_user, messages=messages_between_users,
-                           safety_banner=False, other_user_online=other_user_online)
+                           safety_banner=False, other_user_online=other_user_online,
+                           forward_users=get_all_users())
 
 
 @app.route('/messages/<int:user_id>/receipts')
@@ -1830,7 +1831,7 @@ def delete_message(message_id):
     message = db.execute('SELECT * FROM messages WHERE id = ? AND sender_id = ?', (message_id, session['user_id'])).fetchone()
     if not message:
         abort(404)
-    db.execute('UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?', (message_id,))
+    db.execute("UPDATE messages SET is_deleted = 1, body = '', media_path = '' WHERE id = ?", (message_id,))
     db.commit()
     return redirect(url_for('conversation', user_id=message['recipient_id']))
 
