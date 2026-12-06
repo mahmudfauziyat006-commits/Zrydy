@@ -106,6 +106,49 @@
 
     if (!body.classList.contains('social-body')) return;
 
+    // Keep online presence and unread badges fresh without reloading the page.
+    if (preferences && preferences.dataset.presenceUrl) {
+        const presenceUrl = preferences.dataset.presenceUrl;
+        const csrfInput = preferences.querySelector('input[name="csrf_token"]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+        const sendPresence = function () {
+            if (document.visibilityState === 'hidden') return;
+            fetch(presenceUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'fetch'}
+            }).catch(function () {});
+        };
+        sendPresence();
+        window.setInterval(sendPresence, 45000);
+        document.addEventListener('visibilitychange', sendPresence);
+    }
+
+    if (preferences && preferences.dataset.notificationsUrl) {
+        const notificationsUrl = preferences.dataset.notificationsUrl;
+        const updateUnreadBadges = function () {
+            fetch(notificationsUrl, {credentials: 'same-origin', headers: {'X-Requested-With': 'fetch'}})
+                .then(function (response) { if (!response.ok) throw new Error('Unread counts unavailable'); return response.json(); })
+                .then(function (data) {
+                    const updates = [
+                        ['messages', Number(data.message_count || 0)],
+                        ['notifications', Number(data.notification_count || 0)]
+                    ];
+                    updates.forEach(function (entry) {
+                        const type = entry[0], count = entry[1];
+                        document.querySelectorAll('[data-unread-type="' + type + '"]').forEach(function (badge) {
+                            badge.textContent = count > 99 ? '99+' : (count ? String(count) : '');
+                            badge.hidden = count < 1;
+                        });
+                        const legacy = document.querySelector(type === 'messages' ? '#messages-link b' : '#notification-link b');
+                        if (legacy) legacy.textContent = count > 99 ? '99+' : (count ? String(count) : '');
+                    });
+                }).catch(function () {});
+        };
+        updateUnreadBadges();
+        window.setInterval(updateUnreadBadges, 30000);
+    }
+
     if (preferences && preferences.dataset.lowData === 'true') {
         document.querySelectorAll('img').forEach(function (image) {
             if (!image.hasAttribute('loading')) image.loading = 'lazy';
