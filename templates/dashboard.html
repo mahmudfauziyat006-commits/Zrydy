@@ -114,6 +114,7 @@
                                 data-story-reply-url="{{ url_for('reply_to_story', story_id=story['id']) if session.get('user_id') else '' }}"
                                 data-story-poll-url="{{ url_for('story_poll', story_id=story['id']) if story['poll_id'] else '' }}"
                                 data-story-poll-can-vote="{{ 'true' if session.get('user_id') else 'false' }}"
+                                data-story-highlight-url="{{ url_for('add_story_to_highlight', story_id=story['id']) if session.get('user_id') == story['user_id'] else '' }}"
                                 data-story-view-url="{{ url_for('view_story', story_id=story['id']) if session.get('user_id') else '' }}">
                             {% if story['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=story['profile_picture']) }}" alt="">{% else %}<span class="story-avatar-fallback">{{ story['full_name'][:1] }}</span>{% endif %}
                             <span class="story-name">{{ story['username'] }}</span>
@@ -359,6 +360,11 @@
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="text" name="body" maxlength="500" placeholder="Reply to this story..." autocomplete="off" required>
                         <button type="submit">Send</button>
+                    </form>
+                    <form class="story-highlight-form" data-story-highlight-form hidden>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="title" maxlength="32" placeholder="Highlight name (e.g. Travel)" required>
+                        <button type="submit">Save to Highlights</button>
                     </form>
                 {% else %}
                     <a class="story-login-link" href="{{ url_for('login') }}">Log in to react or reply</a>
@@ -618,6 +624,7 @@
 
         const storyViewer = document.getElementById('story-viewer');
         const storyReplyForm = storyViewer.querySelector('[data-story-reply-form]');
+        const storyHighlightForm = storyViewer.querySelector('[data-story-highlight-form]');
         const storyFeedback = storyViewer.querySelector('[data-story-feedback]');
         const storyPollBox = storyViewer.querySelector('[data-story-poll]');
         const storyPollQuestion = storyViewer.querySelector('[data-story-poll-question]');
@@ -627,6 +634,7 @@
         let activeStoryReplyUrl = '';
         let activeStoryPollUrl = '';
         let activeStoryPollCanVote = false;
+        let activeStoryHighlightUrl = '';
         let storyTimer;
         function resetStoryTimer(delay = 15000) {
             clearTimeout(storyTimer);
@@ -656,6 +664,32 @@
                 button.disabled = false;
             }
         }));
+        storyHighlightForm?.addEventListener('focusin', () => clearTimeout(storyTimer));
+        storyHighlightForm?.addEventListener('focusout', () => resetStoryTimer(15000));
+        storyHighlightForm?.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (!activeStoryHighlightUrl) return;
+            const submitButton = storyHighlightForm.querySelector('button[type="submit"]');
+            submitButton.disabled = true;
+            try {
+                const response = await fetch(activeStoryHighlightUrl, {
+                    method: 'POST',
+                    body: new FormData(storyHighlightForm),
+                    headers: {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content}
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'This story could not be saved to Highlights.');
+                storyFeedback.textContent = result.already_saved
+                    ? 'This story is already in that highlight.'
+                    : 'Story saved to ' + result.title + '.';
+                storyHighlightForm.querySelector('[name="title"]').value = '';
+                resetStoryTimer();
+            } catch (error) {
+                storyFeedback.textContent = error.message || 'This story could not be saved to Highlights.';
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
         storyReplyForm?.addEventListener('focusin', () => clearTimeout(storyTimer));
         storyReplyForm?.addEventListener('focusout', () => resetStoryTimer(15000));
         storyReplyForm?.addEventListener('submit', async event => {
@@ -693,6 +727,10 @@
             video.hidden = true;
             storyViewer.querySelector('.story-viewer-image').hidden = true;
             if (storyReplyForm) storyReplyForm.reset();
+            if (storyHighlightForm) {
+                storyHighlightForm.reset();
+                storyHighlightForm.hidden = true;
+            }
             if (storyFeedback) storyFeedback.textContent = '';
             if (storyPollBox) storyPollBox.hidden = true;
             if (storyPollOptions) storyPollOptions.replaceChildren();
@@ -701,6 +739,7 @@
             activeStoryReplyUrl = '';
             activeStoryPollUrl = '';
             activeStoryPollCanVote = false;
+            activeStoryHighlightUrl = '';
         }
         async function loadStoryPoll() {
             if (!activeStoryPollUrl || !storyPollBox) return;
@@ -768,6 +807,8 @@
             activeStoryReplyUrl = story.dataset.storyReplyUrl || '';
             activeStoryPollUrl = story.dataset.storyPollUrl || '';
             activeStoryPollCanVote = story.dataset.storyPollCanVote === 'true';
+            activeStoryHighlightUrl = story.dataset.storyHighlightUrl || '';
+            if (storyHighlightForm) storyHighlightForm.hidden = !activeStoryHighlightUrl;
             storyViewer.querySelectorAll('[data-story-reaction]').forEach(item => item.classList.remove('selected'));
             if (storyFeedback) storyFeedback.textContent = '';
             if (storyPollBox) storyPollBox.hidden = !activeStoryPollUrl;
