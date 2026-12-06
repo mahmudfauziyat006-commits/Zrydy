@@ -1705,18 +1705,14 @@ def create_story():
     media_path = ''
     media_type = 'text'
     if media and media.filename:
-        safe_name = secure_filename(media.filename)
-        suffix = Path(safe_name).suffix.lower()
-        media_type = 'image' if suffix in {'.png', '.jpg', '.jpeg', '.gif', '.webp'} else 'video' if suffix in {'.mp4', '.mov', '.webm'} else ''
-        if not media_type:
-            flash('Stories support images and videos only.', 'error')
-            return redirect(url_for('dashboard'))
-        media_path = f"{secrets.token_hex(8)}_{safe_name}"
         try:
+            media_type, _safe_filename = inspect_message_media(media)
+            if media_type not in {'image', 'video'}:
+                raise ValueError('Stories support photos and videos only.')
             media_path = save_media_upload(media, 'private', UPLOAD_FOLDER)
-        except (MediaStorageError, OSError, ValueError):
-            app.logger.exception('Story media upload failed')
-            flash('Zrydy could not store that story. Please try again.', 'error')
+        except (MediaStorageError, OSError, ValueError) as error:
+            app.logger.info('Story upload rejected: %s', error)
+            flash(str(error) if isinstance(error, ValueError) else 'Zrydy could not store that story. Please try again.', 'error')
             return redirect(url_for('dashboard'))
     if not caption and not media_path:
         flash('Add a photo, video, or short note to your story.', 'error')
