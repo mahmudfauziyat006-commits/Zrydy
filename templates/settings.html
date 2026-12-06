@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Settings | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feature-pack-4') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-password-toggle') }}">
 </head>
 <body class="zrydy-unified social-body zrydy-shell-page {{ 'light-mode' if settings.appearance.theme == 'light' else 'dark-mode' }}{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
     {% include "_zrydy_shell.html" %}
@@ -106,7 +106,7 @@
                     <h3>Blocked people</h3>{% for person in blocked_users %}<p>@{{ person['username'] }} · {{ person['full_name'] }}</p>{% else %}<p class="muted">You have not blocked anyone.</p>{% endfor %}
                 {% elif section == 'security' %}
                     <h2 id="settings-heading">Security</h2>
-                    <h3>Password</h3><form method="post" action="{{ url_for('change_password') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="current_password">Current password</label><input id="current_password" name="current_password" type="password" required autocomplete="current-password"><label for="new_password">New password</label><input id="new_password" name="new_password" type="password" minlength="12" required autocomplete="new-password"><label for="confirm_password">Confirm new password</label><input id="confirm_password" name="confirm_password" type="password" minlength="12" required autocomplete="new-password"><button type="submit">Update password</button></form>
+                    <h3>Password</h3><form method="post" action="{{ url_for('change_password') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="current_password">Current password</label><div class="zrydy-password-field"><input id="current_password" name="current_password" type="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off"><button type="button" class="zrydy-password-toggle" data-password-toggle="current_password" aria-label="Show current password" aria-pressed="false">Show</button></div><label for="new_password">New password</label><div class="zrydy-password-field"><input id="new_password" name="new_password" type="password" minlength="12" required autocomplete="new-password" spellcheck="false" autocapitalize="off"><button type="button" class="zrydy-password-toggle" data-password-toggle="new_password" aria-label="Show new password" aria-pressed="false">Show</button></div><label for="confirm_password">Confirm new password</label><div class="zrydy-password-field"><input id="confirm_password" name="confirm_password" type="password" minlength="12" required autocomplete="new-password" spellcheck="false" autocapitalize="off"><button type="button" class="zrydy-password-toggle" data-password-toggle="confirm_password" aria-label="Show confirmation password" aria-pressed="false">Show</button></div><button type="submit">Update password</button></form>
                     <h3>Active sessions</h3>{% for active in active_sessions %}<div class="session-row"><span>{{ active['device_label'] }} · last active {{ active['last_seen_at'] }}</span>{% if active['session_id'] != session.get('_session_id') %}<form method="post" action="{{ url_for('settings_page', section='security') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="session_id" value="{{ active['session_id'] }}"><button type="submit">Sign out</button></form>{% else %}<span class="chip">This device</span>{% endif %}</div>{% else %}<p class="muted">No active sessions found.</p>{% endfor %}
                 {% elif section == 'accessibility' %}
                     <h2 id="settings-heading">Accessibility</h2>
@@ -131,6 +131,6 @@
             </section>
         </div>
     </main>
-    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='theme.js', v='20261206-password-toggle') }}"></script>
 </body>
 </html>
