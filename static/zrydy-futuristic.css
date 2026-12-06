@@ -453,16 +453,16 @@ body.zrydy-unified.auth-page.light-mode .auth-container p {color:#55506f}
 }
 
 
-/* One-post-at-a-time feed scrolling */
+/* Feed scrolling: natural wheel/touch movement, with keyboard post navigation. */
 html.zrydy-post-scroll {
-  scroll-snap-type:y mandatory;
+  scroll-snap-type:none;
   scroll-padding-top:84px;
 }
 body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
-  scroll-snap-align:start;
-  scroll-snap-stop:always;
+  scroll-snap-align:none;
+  scroll-snap-stop:normal;
   scroll-margin-top:84px;
-  min-height:min(72vh,760px);
+  min-height:0;
 }
 body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
   max-height:min(62vh,620px);
@@ -471,9 +471,9 @@ body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
 }
 body.zrydy-shell-page .zrydy-feed-layout .digest-pagination,
 body.zrydy-shell-page .zrydy-feed-layout .caught-up {
-  scroll-snap-align:start;
-  scroll-margin-top:84px;
-  min-height:28vh;
+  scroll-snap-align:none;
+  scroll-margin-top:24px;
+  min-height:0;
 }
 @media (prefers-reduced-motion:reduce) {
   html.zrydy-post-scroll {scroll-behavior:auto}
@@ -672,3 +672,17 @@ body.zrydy-unified.auth-page.light-mode .auth-container :is(h1,h2,h3,label,stron
 body.zrydy-unified.auth-page.light-mode .auth-container :is(p,small) {color:#514d68 !important}
 body.zrydy-unified.auth-page.light-mode .auth-container :is(input,select,textarea) {background:#fff !important;color:#211d3b !important;border-color:#c9c4df !important}
 body.zrydy-unified.auth-page.light-mode .auth-container input::placeholder {color:#77728e !important}
+
+
+/* Final override: the feed must never trap or forcibly snap natural scrolling. */
+html.zrydy-post-scroll {scroll-snap-type:none !important}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  scroll-snap-align:none !important;
+  scroll-snap-stop:normal !important;
+  min-height:0 !important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .digest-pagination,
+body.zrydy-shell-page .zrydy-feed-layout .caught-up {
+  scroll-snap-align:none !important;
+  min-height:0 !important;
+}
