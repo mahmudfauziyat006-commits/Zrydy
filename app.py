@@ -1742,6 +1742,15 @@ def conversation(user_id):
                            safety_banner=False, other_user_online=other_user_online)
 
 
+@app.route('/presence/ping', methods=['POST'])
+@login_required
+def presence_ping():
+    now = datetime.utcnow().isoformat(timespec='seconds')
+    get_db().execute('UPDATE users SET online = 1, last_seen = ? WHERE id = ?', (now, session['user_id']))
+    get_db().commit()
+    return jsonify({'online': True})
+
+
 @app.route('/messages/<int:message_id>/edit', methods=['POST'])
 @login_required
 def edit_message(message_id):
