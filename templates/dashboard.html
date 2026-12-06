@@ -96,6 +96,8 @@
                             <label class="story-add-avatar" for="story-media" aria-label="Add a story">+</label>
                             <input id="story-media" class="hidden-input" type="file" name="media" accept="image/*,video/mp4,video/webm,video/quicktime">
                             <input class="story-caption-input" type="text" name="caption" maxlength="500" placeholder="A quick story...">
+                            <input class="story-poll-question-input" type="text" name="poll_question" maxlength="160" placeholder="Poll question (optional)">
+                            <input class="story-poll-options-input" type="text" name="poll_options" maxlength="260" placeholder="Options: Yes | No">
                             <button type="submit">Share</button>
                         </form>
                     {% else %}
@@ -110,6 +112,8 @@
                                 data-story-src="{{ url_for('story_asset', story_id=story['id']) if story['media_path'] else '' }}"
                                 data-story-react-url="{{ url_for('react_to_story', story_id=story['id']) if session.get('user_id') else '' }}"
                                 data-story-reply-url="{{ url_for('reply_to_story', story_id=story['id']) if session.get('user_id') else '' }}"
+                                data-story-poll-url="{{ url_for('story_poll', story_id=story['id']) if story['poll_id'] else '' }}"
+                                data-story-poll-can-vote="{{ 'true' if session.get('user_id') else 'false' }}"
                                 data-story-view-url="{{ url_for('view_story', story_id=story['id']) if session.get('user_id') else '' }}">
                             {% if story['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=story['profile_picture']) }}" alt="">{% else %}<span class="story-avatar-fallback">{{ story['full_name'][:1] }}</span>{% endif %}
                             <span class="story-name">{{ story['username'] }}</span>
@@ -338,6 +342,11 @@
             <img class="story-viewer-image" alt="Story" hidden>
             <video class="story-viewer-video" playsinline controls hidden></video>
             <p class="story-viewer-caption"></p>
+            <section class="story-poll-card" data-story-poll hidden>
+                <h3 data-story-poll-question></h3>
+                <div class="story-poll-options" data-story-poll-options></div>
+                <p class="story-poll-total" data-story-poll-total aria-live="polite"></p>
+            </section>
             <span class="story-view-count"></span>
             <div class="story-interaction-bar">
                 {% if session.get('user_id') %}
@@ -610,8 +619,14 @@
         const storyViewer = document.getElementById('story-viewer');
         const storyReplyForm = storyViewer.querySelector('[data-story-reply-form]');
         const storyFeedback = storyViewer.querySelector('[data-story-feedback]');
+        const storyPollBox = storyViewer.querySelector('[data-story-poll]');
+        const storyPollQuestion = storyViewer.querySelector('[data-story-poll-question]');
+        const storyPollOptions = storyViewer.querySelector('[data-story-poll-options]');
+        const storyPollTotal = storyViewer.querySelector('[data-story-poll-total]');
         let activeStoryReactUrl = '';
         let activeStoryReplyUrl = '';
+        let activeStoryPollUrl = '';
+        let activeStoryPollCanVote = false;
         let storyTimer;
         function resetStoryTimer(delay = 15000) {
             clearTimeout(storyTimer);
@@ -679,15 +694,127 @@
             storyViewer.querySelector('.story-viewer-image').hidden = true;
             if (storyReplyForm) storyReplyForm.reset();
             if (storyFeedback) storyFeedback.textContent = '';
+            if (storyPollBox) storyPollBox.hidden = true;
+            if (storyPollOptions) storyPollOptions.replaceChildren();
+            if (storyPollTotal) storyPollTotal.textContent = '';
             activeStoryReactUrl = '';
             activeStoryReplyUrl = '';
+            activeStoryPollUrl = '';
+            activeStoryPollCanVote = false;
+        }
+        async function loadStoryPoll() {
+            if (!activeStoryPollUrl || !storyPollBox) return;
+            storyPollBox.hidden = false;
+            try {
+                const response = await fetch(activeStoryPollUrl, {credentials: 'same-origin'});
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Poll could not be loaded.');
+                storyPollQuestion.textContent = result.question;
+                storyPollOptions.replaceChildren();
+                result.options.forEach((option, index) => {
+                    const choice = document.createElement('button');
+                    choice.type = 'button';
+                    choice.className = 'story-poll-option';
+                    choice.disabled = !activeStoryPollCanVote;
+                    choice.setAttribute('aria-pressed', String(result.my_vote === index));
+                    const label = document.createElement('span');
+                    label.className = 'story-poll-option-label';
+                    label.textContent = option;
+                    const votes = document.createElement('span');
+                    votes.className = 'story-poll-option-votes';
+                    votes.textContent = String(result.totals[index] || 0);
+                    const meter = document.createElement('span');
+                    meter.className = 'story-poll-option-meter';
+                    const fill = document.createElement('span');
+                    fill.className = 'story-poll-option-fill';
+                    fill.style.width = result.total_votes ? String((result.totals[index] / result.total_votes) * 100) + '%' : '0%';
+                    meter.appendChild(fill);
+                    choice.append(label, votes, meter);
+                    choice.addEventListener('click', async () => {
+                        if (!activeStoryPollCanVote || !activeStoryPollUrl) return;
+                        choice.disabled = true;
+                        try {
+                            const voteResponse = await fetch(activeStoryPollUrl, {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
+                                body: JSON.stringify({option_index: index})
+                            });
+                            const voteResult = await voteResponse.json();
+                            if (!voteResponse.ok) throw new Error(voteResult.error || 'Your vote could not be saved.');
+                            renderStoryPoll(voteResult);
+                            storyFeedback.textContent = 'Your vote has been saved.';
+                            resetStoryTimer();
+                        } catch (error) {
+                            storyFeedback.textContent = error.message || 'Your vote could not be saved.';
+                        } finally {
+                            choice.disabled = false;
+                        }
+                    });
+                    storyPollOptions.appendChild(choice);
+                });
+                storyPollTotal.textContent = result.total_votes + (result.total_votes === 1 ? ' vote' : ' votes');
+            } catch (error) {
+                storyPollQuestion.textContent = 'Poll unavailable';
+                storyPollTotal.textContent = error.message || 'Poll could not be loaded.';
+            }
+        }
+        function renderStoryPoll(result) {
+            if (!storyPollOptions) return;
+            storyPollQuestion.textContent = result.question;
+            storyPollOptions.replaceChildren();
+            result.options.forEach((option, index) => {
+                const choice = document.createElement('button');
+                choice.type = 'button';
+                choice.className = 'story-poll-option';
+                choice.disabled = !activeStoryPollCanVote;
+                choice.setAttribute('aria-pressed', String(result.my_vote === index));
+                const label = document.createElement('span');
+                label.className = 'story-poll-option-label';
+                label.textContent = option;
+                const votes = document.createElement('span');
+                votes.className = 'story-poll-option-votes';
+                votes.textContent = String(result.totals[index] || 0);
+                const meter = document.createElement('span');
+                meter.className = 'story-poll-option-meter';
+                const fill = document.createElement('span');
+                fill.className = 'story-poll-option-fill';
+                fill.style.width = result.total_votes ? String((result.totals[index] / result.total_votes) * 100) + '%' : '0%';
+                meter.appendChild(fill);
+                choice.append(label, votes, meter);
+                choice.addEventListener('click', async () => {
+                    if (!activeStoryPollCanVote || !activeStoryPollUrl) return;
+                    choice.disabled = true;
+                    try {
+                        const voteResponse = await fetch(activeStoryPollUrl, {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content},
+                            body: JSON.stringify({option_index: index})
+                        });
+                        const voteResult = await voteResponse.json();
+                        if (!voteResponse.ok) throw new Error(voteResult.error || 'Your vote could not be saved.');
+                        renderStoryPoll(voteResult);
+                        storyFeedback.textContent = 'Your vote has been saved.';
+                        resetStoryTimer();
+                    } catch (error) {
+                        storyFeedback.textContent = error.message || 'Your vote could not be saved.';
+                    } finally {
+                        choice.disabled = false;
+                    }
+                });
+                storyPollOptions.appendChild(choice);
+            });
+            storyPollTotal.textContent = result.total_votes + (result.total_votes === 1 ? ' vote' : ' votes');
         }
         document.querySelectorAll('[data-story-id]').forEach(story => story.addEventListener('click', async () => {
             storyViewer.hidden = false;
             activeStoryReactUrl = story.dataset.storyReactUrl || '';
             activeStoryReplyUrl = story.dataset.storyReplyUrl || '';
+            activeStoryPollUrl = story.dataset.storyPollUrl || '';
+            activeStoryPollCanVote = story.dataset.storyPollCanVote === 'true';
             storyViewer.querySelectorAll('[data-story-reaction]').forEach(item => item.classList.remove('selected'));
             if (storyFeedback) storyFeedback.textContent = '';
+            if (storyPollBox) storyPollBox.hidden = !activeStoryPollUrl;
+            if (activeStoryPollUrl) loadStoryPoll();
             storyViewer.setAttribute('aria-hidden', 'false');
             document.body.classList.add('story-open');
             storyViewer.querySelector('[data-viewer-name]').textContent = story.dataset.storyName;
