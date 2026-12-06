@@ -1,4 +1,8 @@
 <a class="zrydy-skip-link" href="#main-content">Skip to content</a>
+{% if session.get('admin_impersonator_id') %}
+<div class="admin-impersonation-banner"><strong>Administrator previewing a member account</strong>
+<form method="POST" action="{{ url_for('admin_stop_impersonating') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Return to admin</button></form></div>
+{% endif %}
 {% include "_zrydy_preferences.html" %}
 <aside class="zrydy-shell-rail" aria-label="Zrydy navigation">
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>ZRYDY</strong></a>
