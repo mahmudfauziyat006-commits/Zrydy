@@ -1578,8 +1578,8 @@ def messages():
         FROM users u
         JOIN messages m ON m.id = (
             SELECT m2.id FROM messages m2
-            WHERE (m2.sender_id = ? AND m2.recipient_id = u.id)
-               OR (m2.sender_id = u.id AND m2.recipient_id = ?)
+            WHERE ((m2.sender_id = ? AND m2.recipient_id = u.id)
+               OR (m2.sender_id = u.id AND m2.recipient_id = ?)) AND m2.is_deleted = 0
             ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1
         )
         WHERE u.id != ?
