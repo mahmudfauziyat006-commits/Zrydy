@@ -50,8 +50,21 @@ def save_media_upload(upload, scope, local_directory):
         media_storage.upload(scope, key, upload.stream, upload.mimetype or 'application/octet-stream')
         return key
     local_directory.mkdir(parents=True, exist_ok=True)
-    upload.save(local_directory / safe_name)
-    return safe_name
+    local_name = f"{secrets.token_hex(12)}{Path(safe_name).suffix.lower()}"
+    upload.save(local_directory / local_name)
+    return local_name
+
+
+def delete_stored_media(scope, key, local_directory):
+    if not key:
+        return
+    if media_storage.enabled and is_storage_key(key, scope):
+        media_storage.delete(scope, key)
+        return
+    try:
+        (local_directory / Path(key).name).unlink(missing_ok=True)
+    except OSError:
+        app.logger.warning('Could not remove legacy media file: %s', key)
 
 
 def is_storage_key(value, scope):
@@ -1786,9 +1799,9 @@ def delete_draft(post_id):
     for filename in (draft['media_path'], draft['music_path']):
         if filename:
             try:
-                (UPLOAD_FOLDER / Path(filename).name).unlink(missing_ok=True)
-            except OSError:
-                app.logger.warning('Could not remove deleted draft file: %s', filename)
+                delete_stored_media('public', filename, UPLOAD_FOLDER)
+            except (OSError, MediaStorageError):
+                app.logger.warning('Could not remove deleted draft media: %s', filename)
     flash('Draft deleted.', 'success')
     return redirect(url_for('me', section='drafts'))
 
@@ -2459,6 +2472,7 @@ def create_post():
     media_type = (existing_draft['media_type'] or 'text') if existing_draft else 'text'
     music_path = existing_music_path
     saved_paths = []
+    saved_remote_keys = []
 
     try:
         if media and media.filename:
@@ -2478,7 +2492,9 @@ def create_post():
                 raise ValueError('Posts can contain media up to 200 MB.')
             media_path = f"{secrets.token_hex(12)}_{safe_name}"
             media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
-            if not media_storage.enabled:
+            if media_storage.enabled:
+                saved_remote_keys.append(('public', media_path))
+            else:
                 saved_paths.append(UPLOAD_FOLDER / media_path)
 
         if soundtrack and soundtrack.filename:
@@ -2487,7 +2503,9 @@ def create_post():
                 raise ValueError('Choose an audio file for the soundtrack.')
             music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
             music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
-            if not media_storage.enabled:
+            if media_storage.enabled:
+                saved_remote_keys.append(('public', music_path))
+            else:
                 saved_paths.append(UPLOAD_FOLDER / music_path)
 
         if app.config['DATABASE_URL']:
@@ -2540,6 +2558,11 @@ def create_post():
                 saved_path.unlink(missing_ok=True)
             except OSError:
                 app.logger.warning('Could not remove failed post upload: %s', saved_path)
+        for scope, key in saved_remote_keys:
+            try:
+                delete_stored_media(scope, key, UPLOAD_FOLDER)
+            except MediaStorageError:
+                app.logger.warning('Could not remove failed remote post upload: %s', key)
         flash(str(error), 'error')
         return redirect(url_for('create_post'))
     except Exception:
