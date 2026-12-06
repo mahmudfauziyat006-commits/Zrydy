@@ -2237,6 +2237,99 @@ def conversation(user_id):
                            forward_users=get_all_users())
 
 
+@app.route('/messages/<int:user_id>/updates')
+@login_required
+def conversation_updates(user_id):
+    current_user_id = session['user_id']
+    if user_id == current_user_id:
+        abort(404)
+
+    db = get_db()
+    peer = db.execute(
+        '''
+        SELECT u.id
+        FROM users u
+        WHERE u.id = ? AND COALESCE(u.is_suspended, 0) = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = ?)
+          )
+        ''',
+        (user_id, current_user_id, current_user_id),
+    ).fetchone()
+    if peer is None:
+        abort(404)
+
+    try:
+        after_id = int(request.args.get('after', '0'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'The message cursor must be a valid number.'}), 400
+    if after_id < 0:
+        after_id = 0
+
+    now = datetime.utcnow().isoformat(timespec='seconds')
+    db.execute(
+        'UPDATE users SET online = 1, last_seen = ? WHERE id = ?',
+        (now, current_user_id),
+    )
+    db.execute(
+        '''
+        UPDATE messages
+        SET is_read = 1, read_at = ?
+        WHERE sender_id = ? AND recipient_id = ? AND is_read = 0
+          AND is_deleted = 0
+        ''',
+        (now, user_id, current_user_id),
+    )
+
+    rows = db.execute(
+        '''
+        SELECT m.id, m.sender_id, m.recipient_id, m.body, m.media_path,
+               m.media_type, m.created_at, m.edited_at, m.is_read, m.read_at,
+               u.full_name AS sender_name, u.username AS sender_username
+        FROM messages m
+        JOIN users u ON u.id = m.sender_id
+        WHERE ((m.sender_id = ? AND m.recipient_id = ?)
+            OR (m.sender_id = ? AND m.recipient_id = ?))
+          AND m.id > ? AND m.is_deleted = 0
+          AND (m.expires_at IS NULL OR m.expires_at > ?)
+        ORDER BY m.id ASC
+        LIMIT 40
+        ''',
+        (current_user_id, user_id, user_id, current_user_id, after_id, now),
+    ).fetchall()
+    db.commit()
+
+    new_messages = []
+    last_id = after_id
+    for row in rows:
+        message_id = int(row['id'])
+        last_id = max(last_id, message_id)
+        media_path = row['media_path'] or ''
+        new_messages.append({
+            'id': message_id,
+            'sender_id': row['sender_id'],
+            'sender_name': row['sender_name'],
+            'sender_username': row['sender_username'],
+            'is_mine': row['sender_id'] == current_user_id,
+            'body': row['body'] or '',
+            'media_type': row['media_type'] or 'text',
+            'media_url': url_for('uploaded_message_file', filename=media_path) if media_path else '',
+            'created_at': str(row['created_at']),
+            'edited_at': str(row['edited_at']) if row['edited_at'] else '',
+            'is_read': bool(row['is_read']),
+            'read_at': str(row['read_at']) if row['read_at'] else '',
+        })
+
+    return jsonify({
+        'messages': new_messages,
+        'after': last_id,
+        'has_more': len(rows) == 40,
+        'server_time': now,
+    })
+
+
 @app.route('/messages/<int:user_id>/receipts')
 @login_required
 def message_receipts(user_id):
