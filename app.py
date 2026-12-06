@@ -365,7 +365,7 @@ def init_postgres_db():
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS is_deleted INTEGER NOT NULL DEFAULT 0")
-    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP")
+    db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS expires_at TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS admin_audit_logs (
         id SERIAL PRIMARY KEY, admin_id INTEGER NOT NULL, target_user_id INTEGER,
         action TEXT NOT NULL, details TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -528,7 +528,7 @@ def init_db():
         if 'is_deleted' not in message_columns:
             db.execute('ALTER TABLE messages ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0')
         if 'expires_at' not in message_columns:
-            db.execute('ALTER TABLE messages ADD COLUMN expires_at TIMESTAMP')
+            db.execute('ALTER TABLE messages ADD COLUMN expires_at TEXT')
         db.execute(
             '''
             CREATE TABLE IF NOT EXISTS groups (
