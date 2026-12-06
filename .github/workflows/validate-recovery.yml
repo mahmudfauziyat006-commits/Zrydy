@@ -45,5 +45,38 @@ jobs:
               assert {'edited_at', 'read_at', 'is_deleted', 'expires_at'} <= messages
               assert {'music_path'} <= posts
               assert {'hidden_conversations', 'admin_audit_logs'} <= tables
-          print('Zrydy startup and SQLite migrations passed.')
+              db.execute(
+                  'INSERT INTO users (full_name, username, email, password_hash, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?)',
+                  ('CI Member', 'ci_member', 'ci-member@example.test', 'not-a-real-login-hash', '', '')
+              )
+              db.commit()
+              user_id = app.fetch_scalar('SELECT id FROM users WHERE username = ?', ('ci_member',))
+          with client.session_transaction() as session:
+              session['user_id'] = user_id
+              session['username'] = 'ci_member'
+              session['_csrf_token'] = 'ci-only-csrf-token'
+          response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Caption-only post test'
+          })
+          assert response.status_code == 302, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              assert app.fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ?', (user_id,)) == 1
+          from io import BytesIO
+          response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Photo post test',
+              'media': (BytesIO(b'\\xff\\xd8\\xfftest-image'), 'ci-photo.jpg'),
+              'soundtrack': (BytesIO(b'ID3test-audio'), 'ci-soundtrack.mp3')
+          }, content_type='multipart/form-data')
+          assert response.status_code == 302, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              saved = db.execute(
+                  'SELECT media_path, music_path FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+                  (user_id,)
+              ).fetchone()
+              assert saved and saved['media_path'] and saved['music_path']
+          print('Zrydy startup, migrations, and caption/photo/sound post publishing passed.')
           PY
