@@ -478,3 +478,80 @@ body.zrydy-shell-page .zrydy-feed-layout .caught-up {
 @media (prefers-reduced-motion:reduce) {
   html.zrydy-post-scroll {scroll-behavior:auto}
 }
+
+
+/* Live conversation polish */
+body.zrydy-shell-page .conversation-panel {
+  overflow:hidden;
+  border:1px solid rgba(112,91,255,.34);
+  border-radius:22px;
+  background:linear-gradient(145deg,rgba(17,20,51,.98),rgba(8,12,33,.98));
+  box-shadow:0 14px 40px rgba(0,0,0,.22),0 0 22px rgba(78,40,226,.08);
+}
+body.zrydy-shell-page .conversation-header {
+  padding:16px 18px;
+  border-bottom:1px solid rgba(119,106,255,.2);
+  background:rgba(15,17,47,.92);
+}
+body.zrydy-shell-page .message-list {
+  min-height:360px;
+  padding:20px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(90,62,213,.08),transparent 55%),#080b22;
+}
+body.zrydy-shell-page .message-bubble {
+  max-width:min(78%,620px);
+  padding:11px 14px;
+  border:1px solid rgba(123,111,255,.18);
+  border-radius:17px;
+  background:#151938;
+  color:#f4f2ff;
+  box-shadow:0 8px 20px rgba(0,0,0,.14);
+}
+body.zrydy-shell-page .message-bubble.sent {
+  border-color:rgba(156,112,255,.35);
+  background:linear-gradient(135deg,#5531ae,#342078);
+  color:#fff;
+}
+body.zrydy-shell-page .message-bubble.received {
+  border-color:rgba(116,128,211,.25);
+  background:linear-gradient(135deg,#171b3d,#10152f);
+  color:#f2f1ff;
+}
+body.zrydy-shell-page .message-bubble time {color:#aaa7d6}
+body.zrydy-shell-page .message-bubble.sent time {color:#ddd2ff}
+body.zrydy-shell-page .message-bubble .message-media {
+  display:block;
+  max-width:min(100%,420px);
+  max-height:360px;
+  margin:0 0 8px;
+  border-radius:12px;
+  object-fit:contain;
+  background:#070a20;
+}
+body.zrydy-shell-page .message-bubble a {color:#c8b7ff}
+body.zrydy-shell-page .reply-form {
+  padding:14px;
+  border-top:1px solid rgba(119,106,255,.2);
+  background:#0c102b;
+}
+body.zrydy-shell-page .reply-form input[name="body"] {
+  min-height:48px;
+  border:1px solid rgba(117,104,255,.33);
+  border-radius:15px;
+  background:#111633;
+  color:#fff;
+}
+body.zrydy-shell-page .reply-form button[type="submit"] {
+  border:0;
+  border-radius:14px;
+  background:linear-gradient(110deg,#963eff,#4b22ed);
+  color:#fff;
+  box-shadow:0 7px 20px rgba(92,44,232,.28);
+}
+@media (prefers-reduced-motion:no-preference) {
+  body.zrydy-shell-page .message-bubble {animation:zrydy-message-in 180ms ease-out both}
+  @keyframes zrydy-message-in {
+    from {opacity:0;transform:translateY(7px) scale(.99)}
+    to {opacity:1;transform:translateY(0) scale(1)}
+  }
+}
