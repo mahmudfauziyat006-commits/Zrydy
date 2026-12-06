@@ -16,12 +16,13 @@
         <section class="conversation-panel">
             <header class="conversation-header">
                 {% if other_user['profile_picture'] %}<img class="avatar-image large-avatar" src="{{ url_for('uploaded_file', filename=other_user['profile_picture']) }}" alt="Profile picture">{% else %}<span class="large-avatar">{{ other_user['full_name'][:1] }}</span>{% endif %}
-                <div><h1>{{ other_user['full_name'] }}</h1><p>@{{ other_user['username'] }} · {% if other_user_online %}Online{% else %}Offline{% endif %}</p></div>
+                <div><h1>{{ other_user['full_name'] }}</h1><p id="chat-presence" data-user-id="{{ other_user['id'] }}">@{{ other_user['username'] }} · {% if other_user_online %}Online{% else %}Offline{% endif %}</p></div>
                 <div class="call-actions">
                     {% if other_user['phone'] %}<a class="call-link" href="tel:{{ other_user['phone'] }}">Call</a>{% endif %}
                     <a class="call-link" target="_blank" rel="noopener" href="https://meet.jit.si/zrydy-{{ session['user_id'] }}-{{ other_user['id'] }}">Video call</a>
                     <form method="POST" action="{{ url_for('toggle_block', user_id=other_user['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="call-link" type="submit">Block</button></form>
                 </div>
+                <form method="POST" action="{{ url_for('report_content') }}" class="chat-report-link"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="target_type" value="chat"><input type="hidden" name="target_id" value="{{ other_user['id'] }}"><input type="hidden" name="reason" value="Reported conversation"><button type="submit">Report chat</button></form>
             </header>
             {% if safety_banner %}
             <aside class="safety-banner" role="note">
@@ -60,6 +61,14 @@
         </section>
     </main>
     <script>
+        const chatCsrf = document.querySelector('.reply-form input[name="csrf_token"]').value;
+        const presence = document.getElementById('chat-presence');
+        async function refreshPresence() {
+            fetch('/presence/ping', {method:'POST', headers:{'X-CSRFToken':chatCsrf,'X-Requested-With':'fetch'}});
+            const response = await fetch('/presence/status/' + presence.dataset.userId);
+            if (response.ok) { const status = await response.json(); presence.textContent = presence.textContent.split(' · ')[0] + ' · ' + (status.online ? 'Online' : 'Offline'); }
+        }
+        refreshPresence(); setInterval(refreshPresence, 30000);
         document.getElementById('chat-media').addEventListener('change', function () { document.getElementById('chat-media-preview').textContent = this.files[0] ? 'Preview: ' + this.files[0].name : ''; });
         document.getElementById('chat-camera').addEventListener('change', function () { document.getElementById('chat-media-preview').textContent = this.files[0] ? 'Camera photo: ' + this.files[0].name : ''; });
         document.getElementById('chat-emoji').onclick = function () { document.getElementById('chat-body').value += ' 😊 ❤️ 😂 🔥'; };
