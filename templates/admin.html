@@ -118,12 +118,7 @@
                                     {% if account['is_suspended'] %}<input type="hidden" name="action" value="restore_user"><button type="submit">Reactivate</button>
                                     {% else %}<input type="hidden" name="action" value="suspend_user"><input type="hidden" name="reason" value="Suspended by administrator"><button class="danger-action" type="submit">Suspend</button>{% endif %}
                                 </form>
-                                <form method="POST" action="{{ url_for('admin_action') }}" data-confirm="Permanently delete this account and its content? This cannot be undone.">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <input type="hidden" name="action" value="delete_user">
-                                    <input type="hidden" name="target_id" value="{{ account['id'] }}">
-                                    <button class="danger-action" type="submit">Delete account</button>
-                                </form>
+                                <small class="admin-delete-note">For account closure, the owner must use Account Settings so exchange history can be preserved safely.</small>
                             </div>
                         {% endif %}
                         <a class="admin-view-link" href="{{ url_for('view_profile', user_id=account['id']) }}">View profile ↗</a>
