@@ -42,12 +42,6 @@
         <article class="threaded-comment" id="comment-{{ comment['id'] }}">
             <p><strong>{{ comment['full_name'] }}</strong>: {{ comment['body'] }}</p>
             <div class="comment-helpful-row">
-                <form action="{{ url_for('toggle_comment_helpful', comment_id=comment['id']) }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" aria-pressed="{{ 'true' if comment['marked_helpful'] else 'false' }}">
-                        {{ 'Marked helpful' if comment['marked_helpful'] else 'Mark helpful' }} · {{ comment['helpful_count'] }}
-                    </button>
-                </form>
                 <details>
                     <summary>Reply</summary>
                     <form action="{{ url_for('add_comment', post_id=post_id) }}" method="POST">
@@ -112,43 +106,14 @@
                 <span>{{ post_count }} posts · page {{ page }} of {{ page_count }}</span>
             </div>
             {% if session.get('user_id') %}
-                <form class="digest-mode-form" method="POST" action="{{ url_for('set_feed_mode') }}" aria-label="Daily Digest mode">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <form class="digest-mode-form" method="GET" action="{{ url_for('dashboard') }}" aria-label="Choose your feed">
                     <div class="seg" role="group" aria-label="Choose feed mode">
-                        {% for value, label in [('chronological', 'Chronological'), ('recommended', 'Recommended'), ('my_categories', 'My categories')] %}
-                            <button type="submit" name="feed_mode" value="{{ value }}" class="{% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
+                        {% for value, label in [('for_you', 'For you'), ('following', 'Following'), ('saved', 'Saved')] %}
+                            <button type="submit" name="feed" value="{{ value }}" class="{% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
                         {% endfor %}
                     </div>
-                    <p class="muted" aria-live="polite">
-                        {% if feed_mode == 'chronological' %}Newest first from people and categories you follow.
-                        {% elif feed_mode == 'my_categories' %}Only posts in categories you follow.
-                        {% else %}Ranked by category and profile matches, plus posts marked helpful. Likes and replies do not affect ranking.{% endif %}
-                    </p>
+                    <p class="muted" aria-live="polite">Choose recommendations, posts from people you follow, or posts you saved.</p>
                 </form>
-            {% endif %}
-            {% if session.get('user_id') %}
-                <section class="category-panel card" aria-labelledby="categories-heading">
-                    <div><h2 id="categories-heading">Your categories</h2><p class="muted">Follow topics to shape your Daily Digest.</p></div>
-                    <form class="category-search" method="GET" action="{{ url_for('dashboard') }}">
-                        <input type="hidden" name="feed" value="digest">
-                        <input type="search" name="category_q" value="{{ category_query }}" placeholder="Search categories" aria-label="Search categories">
-                        <button type="submit">Search</button>
-                    </form>
-                    <div class="category-chips">
-                        {% for category in categories %}
-                            <form method="POST" action="{{ url_for('toggle_category_follow', category_id=category['id']) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <input type="hidden" name="category_q" value="{{ category_query }}">
-                                <input type="hidden" name="page" value="{{ page }}">
-                                <button class="chip {% if category['followed'] %}selected{% endif %}" type="submit" aria-pressed="{{ 'true' if category['followed'] else 'false' }}">
-                                    {{ 'Following' if category['followed'] else 'Follow' }} · {{ category['name'] }}
-                                </button>
-                            </form>
-                        {% else %}
-                            <p class="muted">No categories match that search.</p>
-                        {% endfor %}
-                    </div>
-                </section>
             {% endif %}
             {% if query %}
                 <p class="digest-search-note">Showing digest matches for “{{ query }}”. <a href="{{ url_for('dashboard', feed='digest') }}">Clear search</a></p>
@@ -230,7 +195,6 @@
                         </details>
                     </div>
                     <aside class="post-actions" aria-label="Post actions">
-                        <form action="{{ url_for('toggle_post_helpful', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-pressed="{{ 'true' if post['marked_helpful'] else 'false' }}"><span>✓</span><small>{{ 'Helpful · ' ~ post['trusted_helpful_count'] if post['marked_helpful'] else 'Mark helpful' }}</small></button></form>
                         <div class="reaction-control">
                             <button class="reaction-toggle {% if post['my_reaction'] %}selected{% endif %}" type="button" aria-expanded="false" aria-label="Choose reaction" data-reaction-toggle>
                                 <span data-current-reaction>{{ post['my_reaction'] or '＋' }}</span><small data-reaction-total>{{ post['reaction_total'] }} react{% if post['reaction_total'] != 1 %}ions{% else %}ion{% endif %}</small>
