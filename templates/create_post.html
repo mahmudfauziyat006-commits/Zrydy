@@ -62,7 +62,7 @@
 
                 <label class="toggle-row">
                     <span><strong>Publish as a Living Drop</strong><small>Mark this post as a Living Drop.</small></span>
-                    <input type="checkbox" name="living_drop">
+                    <input type="checkbox" name="living_drop" {% if draft and draft['is_living_drop'] %}checked{% endif %}>
                 </label>
 
                 <label class="field-label" for="privacy">Who can see this post?</label>
