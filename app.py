@@ -1335,6 +1335,11 @@ def change_password():
     return redirect(url_for('profile'))
 
 
+@app.route('/premium')
+def premium():
+    return render_template('premium.html')
+
+
 @app.route('/friends')
 @login_required
 def friends():
