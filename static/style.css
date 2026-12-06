@@ -5575,3 +5575,22 @@ body.social-body .settings-content .zrydy-password-field .zrydy-password-toggle 
         font-size: 12px;
     }
 }
+
+
+/* Main feed: display one full-width post per row on desktop and mobile */
+body.zrydy-unified .zrydy-feed-layout .post-grid,
+body.zrydy-unified .feed-column .post-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 720px;
+    justify-content: stretch;
+    align-items: start;
+    gap: 18px;
+}
+body.zrydy-unified .zrydy-feed-layout .post-grid > *,
+body.zrydy-unified .feed-column .post-grid > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
