@@ -382,3 +382,99 @@ body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {max-height:min(
   body.zrydy-shell-page .premium-benefits {grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce) {html {scroll-behavior:auto} }
+
+/* Authentication screens share the same Zrydy neon identity */
+body.zrydy-unified.auth-page {
+  min-height:100vh;display:grid;place-items:center;padding:28px 14px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(104,57,255,.24),transparent 48%),#050716;
+  color:#f4f3ff;
+}
+body.zrydy-unified.auth-page .auth-container {
+  position:relative;width:min(480px,100%);margin:0 auto;padding:clamp(24px,5vw,42px);
+  border:1px solid rgba(120,96,255,.42);border-radius:25px;
+  background:linear-gradient(145deg,rgba(18,21,56,.98),rgba(8,12,34,.99));
+  box-shadow:0 25px 80px rgba(0,0,0,.48),0 0 35px rgba(92,51,243,.16);
+  color:#f4f3ff;text-align:left;
+}
+body.zrydy-unified.auth-page .auth-container>img {
+  display:block;margin:0 auto 18px;filter:drop-shadow(0 0 18px rgba(121,67,255,.5))
+}
+body.zrydy-unified.auth-page .auth-container h1 {color:#fff;text-align:center;font-size:2rem;letter-spacing:-.04em}
+body.zrydy-unified.auth-page .auth-container label {display:block;margin:14px 0 7px;color:#dfdcff;font-weight:700}
+body.zrydy-unified.auth-page .auth-container input:not([type=hidden]),
+body.zrydy-unified.auth-page .auth-container textarea,
+body.zrydy-unified.auth-page .auth-container select {
+  width:100%;min-height:52px;padding:12px 14px;border:1px solid rgba(122,104,255,.3);
+  border-radius:12px;background:#0c1030;color:#fff;
+}
+body.zrydy-unified.auth-page .auth-container .zrydy-password-field {width:100%}
+body.zrydy-unified.auth-page .auth-container form>button[type=submit] {
+  width:100%;min-height:50px;margin-top:18px;border:0;border-radius:13px;
+  background:linear-gradient(105deg,#963eff,#4e20ed);color:#fff;font-weight:850;
+  box-shadow:0 8px 24px rgba(95,48,234,.28);
+}
+body.zrydy-unified.auth-page .auth-container p {color:#c2bee9;text-align:center}
+body.zrydy-unified.auth-page .auth-container a {color:#b9a7ff}
+body.zrydy-unified.auth-page .auth-container footer {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+body.zrydy-unified.auth-page .auth-theme-toggle {
+  display:block;margin:0 0 16px auto;padding:8px 12px;border:1px solid rgba(121,103,255,.32);
+  border-radius:999px;background:#121638;color:#e8e4ff;
+}
+body.zrydy-unified.auth-page .auth-container .flash {margin:12px 0}
+body.zrydy-unified.auth-page.light-mode {background:#f0edff;color:#171331}
+body.zrydy-unified.auth-page.light-mode .auth-container {background:#fff;color:#171331;border-color:rgba(79,51,170,.22)}
+body.zrydy-unified.auth-page.light-mode .auth-container h1,
+body.zrydy-unified.auth-page.light-mode .auth-container label {color:#171331}
+body.zrydy-unified.auth-page.light-mode .auth-container p {color:#55506f}
+@media (max-width:480px) {
+  body.zrydy-unified.auth-page {padding:12px}
+  body.zrydy-unified.auth-page .auth-container {padding:22px 17px;border-radius:19px}
+}
+
+
+/* Respect the shell's existing left-rail gutter; do not offset the header twice. */
+@media (min-width:901px) {
+  body.zrydy-shell-page > .topbar {margin:0;width:100%;max-width:none}
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:100%;max-width:1120px;margin:22px auto 60px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:min(1120px,100%);margin:14px auto 50px;
+  }
+}
+@media (min-width:601px) and (max-width:900px) {
+  body.zrydy-shell-page > .topbar {margin:0;width:100%;max-width:none}
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:100%;max-width:900px;margin:20px auto 50px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:100%;margin:14px auto 40px;
+  }
+}
+
+
+/* One-post-at-a-time feed scrolling */
+html.zrydy-post-scroll {
+  scroll-snap-type:y mandatory;
+  scroll-padding-top:84px;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  scroll-margin-top:84px;
+  min-height:min(72vh,760px);
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
+  max-height:min(62vh,620px);
+  object-fit:contain;
+  background:#06091b;
+}
+body.zrydy-shell-page .zrydy-feed-layout .digest-pagination,
+body.zrydy-shell-page .zrydy-feed-layout .caught-up {
+  scroll-snap-align:start;
+  scroll-margin-top:84px;
+  min-height:28vh;
+}
+@media (prefers-reduced-motion:reduce) {
+  html.zrydy-post-scroll {scroll-behavior:auto}
+}

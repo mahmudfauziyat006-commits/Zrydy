@@ -5,22 +5,35 @@
 {% endif %}
 {% include "_zrydy_preferences.html" %}
 <aside class="zrydy-shell-rail" aria-label="Zrydy navigation">
-    <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>ZRYDY</strong></a>
+    <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
     <nav class="zrydy-rail-nav" aria-label="Primary navigation">
-        <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('explore') != '1' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#8962;</span><small>Home</small></a>
-        <a href="{{ url_for('dashboard', explore='1') }}" aria-label="Explore"{% if request.endpoint == 'dashboard' and request.args.get('explore') == '1' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9906;</span><small>Explore</small></a>
-        <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">+</span><small>Create</small></button>
-        <a href="{{ url_for('messages') }}" aria-label="Inbox"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9993;</span><small>Inbox</small></a>
-        <a href="{{ url_for('me') }}" aria-label="Me"{% if request.endpoint == 'me' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9679;</span><small>Me</small></a>
-        <a href="{{ url_for('settings_page') }}" aria-label="Settings"{% if request.endpoint == 'settings_page' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9881;</span><small>Settings</small></a>
-        {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}" aria-label="Admin"{% if request.endpoint == 'admin' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9670;</span><small>Admin</small></a>{% endif %}
+        <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌂</span><small>Home</small></a>
+        <a href="{{ url_for('dashboard', feed='trending') }}" aria-label="Explore"{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
+        <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></button>
+        <a href="{{ url_for('dashboard') }}#stories" aria-label="Stories"><span aria-hidden="true">◉</span><small>Stories</small></a>
+        <a href="{{ url_for('messages') }}" aria-label="Messages"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">▤</span><small>Messages</small><b class="zrydy-rail-count" data-unread-type="messages" {% if not unread_message_count %}hidden{% endif %}>{{ unread_message_count or '' }}</b></a>
+        <a href="{{ url_for('messages') }}#notifications" aria-label="Notifications"><span aria-hidden="true">♧</span><small>Notifications</small><b class="zrydy-rail-count" data-unread-type="notifications" {% if not unread_notification_count %}hidden{% endif %}>{{ unread_notification_count or '' }}</b></a>
+        <a href="{{ url_for('friends') }}" aria-label="Friends"{% if request.endpoint == 'friends' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">♧</span><small>Friends</small></a>
+        <a href="{{ url_for('me') }}" aria-label="Profile"{% if request.endpoint == 'me' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">◯</span><small>Profile</small></a>
+        <a href="{{ url_for('settings_page') }}" aria-label="Settings"{% if request.endpoint == 'settings_page' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⚙</span><small>Settings</small></a>
     </nav>
+    <a class="zrydy-premium-card" href="{{ url_for('premium') }}"><span>♛</span><strong>Go Premium</strong><small>Explore upcoming creator perks</small><em>Preview</em></a>
+    <details class="zrydy-rail-more">
+        <summary><span aria-hidden="true">•••</span><small>More</small></summary>
+        <div class="zrydy-more-menu">
+            <a href="{{ url_for('live') }}">Go Live</a>
+            <a href="{{ url_for('help_page') }}">Help Centre</a>
+            <a href="{{ url_for('about') }}">About Zrydy</a>
+            {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
+        </div>
+    </details>
     <button class="zrydy-shell-theme" type="button" data-theme-toggle aria-label="Change color theme">Light mode</button>
+    <small class="zrydy-rail-version">Zrydy · Build a better connected world</small>
 </aside>
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
-    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('explore') != '1' %} active{% endif %}" href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' and request.args.get('explore') != '1' %} aria-current="page"{% endif %}><span aria-hidden="true">&#8962;</span><small>Home</small></a>
-    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('explore') == '1' %} active{% endif %}" href="{{ url_for('dashboard', explore='1') }}"{% if request.endpoint == 'dashboard' and request.args.get('explore') == '1' %} aria-current="page"{% endif %}><span aria-hidden="true">&#9906;</span><small>Explore</small></a>
-    <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}>+</button>
-    <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page"{% endif %}><span aria-hidden="true">&#9993;</span><small>Inbox</small></a>
-    <a class="dock-item{% if request.endpoint == 'me' %} active{% endif %}" href="{{ url_for('me') }}"{% if request.endpoint == 'me' %} aria-current="page"{% endif %}><span aria-hidden="true">&#9679;</span><small>Me</small></a>
+    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
+    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('dashboard', feed='trending') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
+    <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create">＋</button>
+    <a class="dock-item{% if request.endpoint == 'messages' %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
+    <a class="dock-item{% if request.endpoint == 'friends' %} active{% endif %}" href="{{ url_for('friends') }}"><span aria-hidden="true">♧</span><small>Friends</small></a>
 </nav>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Help matches | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Help matches | Zrydy</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
+</head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
     <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('help_board') }}">Help board</a><a href="{{ url_for('exchanges') }}">Exchanges</a></div></nav>

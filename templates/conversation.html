@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat with {{ other_user['full_name'] }} | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feed-chat-actions') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -111,6 +112,63 @@
             }
         }
         refreshPresence(); refreshReceipts(); setInterval(refreshPresence, 30000); setInterval(refreshReceipts, 10000);
+
+        // Send, edit and delete messages in the background. Update the conversation in place.
+        document.addEventListener('submit', async function(event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            const isReply = form.matches('.reply-form');
+            const isMessageEditOrDelete = form.matches('.chat-message-actions form') &&
+                (form.action.endsWith('/edit') || form.action.endsWith('/delete'));
+            if (!isReply && !isMessageEditOrDelete) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
+
+            const submitButton = form.querySelector('button[type="submit"],button:not([type])');
+            const oldLabel = submitButton ? submitButton.textContent : '';
+            if (submitButton) { submitButton.disabled = true; submitButton.textContent = isReply ? 'Sending…' : 'Saving…'; }
+            form.setAttribute('aria-busy', 'true');
+            try {
+                const csrf = form.querySelector('input[name="csrf_token"]')?.value || chatCsrf;
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: {'X-Requested-With': 'fetch', 'X-CSRFToken': csrf}
+                });
+                const html = await response.text();
+                const page = new DOMParser().parseFromString(html, 'text/html');
+                const freshPanel = page.querySelector('.conversation-panel');
+                const freshList = freshPanel && freshPanel.querySelector('.message-list');
+                if (!response.ok || !freshList) {
+                    const error = page.querySelector('.flash.error,.flash.danger');
+                    throw new Error(error ? error.textContent.trim() : 'That message action could not be completed.');
+                }
+                const currentList = document.querySelector('.message-list');
+                if (currentList) currentList.replaceWith(freshList);
+                if (isReply) {
+                    const bodyInput = form.querySelector('[name="body"]');
+                    const mediaInput = form.querySelector('[name="media"]');
+                    const cameraInput = form.querySelector('[name="camera_media"]');
+                    if (bodyInput) bodyInput.value = '';
+                    if (mediaInput) mediaInput.value = '';
+                    if (cameraInput) cameraInput.value = '';
+                    if (typeof previewChatFile === 'function') previewChatFile(null);
+                    document.querySelector('.message-list .message-bubble:last-child')?.scrollIntoView({behavior:'smooth',block:'end'});
+                    refreshReceipts();
+                    if (window.zrydyToast) window.zrydyToast('Message sent.');
+                } else if (window.zrydyToast) {
+                    window.zrydyToast(/delete$/.test(new URL(form.action,location.href).pathname) ? 'Message deleted.' : 'Message updated.');
+                }
+            } catch (error) {
+                if (window.zrydyToast) window.zrydyToast(error.message || 'Please try again.');
+                else alert(error.message || 'Please try again.');
+            } finally {
+                if (submitButton) { submitButton.disabled = false; submitButton.textContent = oldLabel; }
+                form.removeAttribute('aria-busy');
+            }
+        });
         let chatPreviewUrl = '';
         function previewChatFile(file) {
             const box=document.getElementById('chat-media-preview');

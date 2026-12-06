@@ -16,6 +16,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from zrydy.services.settings import DEFAULT_SETTINGS, dump_user_settings, load_user_settings
+from zrydy_storage import MediaStorageError, media_storage
 
 try:
     import psycopg
@@ -35,7 +36,49 @@ APP_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = Path(os.environ.get('UPLOAD_PATH', str(APP_DIR / 'uploads')))
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 PRIVATE_UPLOAD_FOLDER = Path(os.environ.get('PRIVATE_UPLOAD_PATH', str(APP_DIR / 'private_uploads')))
+
 PRIVATE_UPLOAD_FOLDER.mkdir(exist_ok=True)
+
+
+def save_media_upload(upload, scope, local_directory):
+    """Store uploads remotely when configured, otherwise use legacy local storage."""
+    safe_name = secure_filename(upload.filename or 'upload')
+    if not safe_name:
+        raise ValueError('Choose a valid file name.')
+    if media_storage.enabled:
+        stream = upload.stream
+        position = stream.tell()
+        stream.seek(0, os.SEEK_END)
+        size = stream.tell()
+        stream.seek(position)
+        if size > 50 * 1024 * 1024:
+            raise ValueError('This free Supabase bucket currently accepts files up to 50 MB. Choose a smaller file.')
+        key = media_storage.make_key(scope, safe_name)
+        media_storage.upload(scope, key, stream, upload.mimetype or 'application/octet-stream')
+        return key
+    local_directory.mkdir(parents=True, exist_ok=True)
+    local_name = f"{secrets.token_hex(12)}{Path(safe_name).suffix.lower()}"
+    upload.save(local_directory / local_name)
+    return local_name
+
+
+def delete_stored_media(scope, key, local_directory):
+    if not key:
+        return
+    if media_storage.enabled and is_storage_key(key, scope):
+        media_storage.delete(scope, key)
+        return
+    try:
+        (local_directory / Path(key).name).unlink(missing_ok=True)
+    except OSError:
+        app.logger.warning('Could not remove legacy media file: %s', key)
+
+
+def is_storage_key(value, scope):
+    parts = Path(value).parts
+    return len(parts) == 2 and parts[0] == scope and parts[1] not in {'', '.', '..'}
+
+
 
 app.config['DATABASE'] = os.environ.get('DATABASE_PATH', str(APP_DIR / 'social_media.db'))
 app.config['DATABASE_URL'] = os.environ.get('DATABASE_URL', '').strip()
@@ -1094,8 +1137,18 @@ def notifications():
            ORDER BY n.created_at DESC LIMIT 20''',
         (session['user_id'],),
     ).fetchall()
+    message_count = fetch_scalar(
+        'SELECT COUNT(*) AS total FROM messages WHERE recipient_id = ? AND is_read = 0',
+        (session['user_id'],),
+    ) or 0
+    notification_count = fetch_scalar(
+        'SELECT COUNT(*) AS total FROM notifications WHERE user_id = ? AND is_read = 0',
+        (session['user_id'],),
+    ) or 0
     return jsonify({
-        'count': len(rows) + len(alerts),
+        'count': message_count + notification_count,
+        'message_count': message_count,
+        'notification_count': notification_count,
         'messages': [dict(row) for row in rows],
         'notifications': [dict(row) for row in alerts],
     })
@@ -1103,6 +1156,12 @@ def notifications():
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
+    if is_storage_key(filename, 'public'):
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.public_url(filename), code=302)
+    if '/' in filename:
+        abort(404)
     if get_db().execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
@@ -1111,9 +1170,11 @@ def uploaded_file(filename):
 @app.route('/message-uploads/<path:filename>')
 @login_required
 def uploaded_message_file(filename):
-    safe_filename = secure_filename(filename)
-    if not safe_filename or safe_filename != filename:
-        abort(404)
+    is_remote_private = is_storage_key(filename, 'private')
+    if not is_remote_private:
+        safe_filename = secure_filename(filename)
+        if not safe_filename or safe_filename != filename or '/' in filename:
+            abort(404)
     db = get_db()
     message = db.execute(
         '''SELECT media_type FROM messages
@@ -1123,6 +1184,10 @@ def uploaded_message_file(filename):
     ).fetchone()
     if message is None:
         abort(404)
+    if is_remote_private:
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.signed_private_url(filename), code=302)
     directory = PRIVATE_UPLOAD_FOLDER if (PRIVATE_UPLOAD_FOLDER / filename).is_file() else Path(app.config['UPLOAD_FOLDER'])
     response = send_from_directory(
         directory,
@@ -1280,6 +1345,65 @@ def change_password():
     return redirect(url_for('profile'))
 
 
+@app.route('/premium')
+def premium():
+    return render_template('premium.html')
+
+
+def presence_is_recent(value):
+    if not value:
+        return False
+    try:
+        seen = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        now = datetime.now(seen.tzinfo) if seen.tzinfo else datetime.utcnow()
+        age = now - seen
+        return timedelta(seconds=-30) <= age <= timedelta(minutes=2)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+@app.route('/friends')
+@login_required
+def friends():
+    db = get_db()
+    user_id = session['user_id']
+    query = request.args.get('q', '').strip()[:80]
+    pattern = '%' + query.casefold() + '%'
+    rows = db.execute(
+        '''
+        SELECT u.id, u.full_name, u.username, u.profile_picture, u.online, u.last_seen,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = u.id
+               ) THEN 1 ELSE 0 END AS following,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM follows f WHERE f.follower_id = u.id AND f.followed_id = ?
+               ) THEN 1 ELSE 0 END AS follows_you
+        FROM users u
+        WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+          AND (? = '' OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = ?)
+          )
+        ORDER BY following DESC, follows_you DESC, COALESCE(u.online, 0) DESC, u.username ASC
+        LIMIT 150
+        ''',
+        (user_id, user_id, user_id, query, pattern, pattern, user_id, user_id),
+    ).fetchall()
+    people = [dict(row) for row in rows]
+    for person in people:
+        person['is_online'] = bool(person.get('online')) and presence_is_recent(person.get('last_seen'))
+    friends_list = [person for person in people if person['following'] and person['follows_you']]
+    following_list = [person for person in people if person['following'] and not person['follows_you']]
+    followers_list = [person for person in people if person['follows_you'] and not person['following']]
+    suggested_list = [person for person in people if not person['following'] and not person['follows_you']]
+    return render_template(
+        'friends.html', friends=friends_list, following=following_list,
+        followers=followers_list, suggestions=suggested_list, query=query,
+    )
+
+
 @app.route('/dashboard')
 def dashboard():
     if 'user_id' in session:
@@ -1377,11 +1501,58 @@ def dashboard():
         for person in people:
             person['following'] = bool(db.execute('SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], person['id'])).fetchone())
             person['blocked'] = bool(db.execute('SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?', (session['user_id'], person['id'])).fetchone())
+    friends_online = []
+    trending_tags = []
+    if 'user_id' in session:
+        db = get_db()
+        online_rows = db.execute(
+            '''
+            SELECT u.id, u.full_name, u.username, u.profile_picture, u.last_seen
+            FROM users u
+            WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+              AND COALESCE(u.online, 0) = 1
+              AND (
+                  EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = u.id)
+                  OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = u.id AND f.followed_id = ?)
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks b
+                  WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                     OR (b.blocker_id = u.id AND b.blocked_id = ?)
+              )
+            ORDER BY u.last_seen DESC LIMIT 8
+            ''',
+            (session['user_id'], session['user_id'], session['user_id'], session['user_id'], session['user_id']),
+        ).fetchall()
+        friends_online = [
+            dict(row) for row in online_rows if presence_is_recent(row['last_seen'])
+        ]
+
+    trend_rows = get_db().execute(
+        '''SELECT caption FROM posts
+           WHERE COALESCE(draft, 0) = 0 AND COALESCE(privacy, 'public') = 'public'
+           ORDER BY created_at DESC, id DESC LIMIT 300'''
+    ).fetchall()
+    trend_counts = {}
+    for trend_row in trend_rows:
+        post_tags = set()
+        for token in str(trend_row['caption'] or '').split():
+            tag = token.strip(".,!?;:()[]{}<>\\\"'").lower()
+            if tag.startswith('#') and 2 <= len(tag) <= 36:
+                post_tags.add(tag[1:])
+        for tag in post_tags:
+            trend_counts[tag] = trend_counts.get(tag, 0) + 1
+    trending_tags = [
+        {'name': name, 'count': count}
+        for name, count in sorted(trend_counts.items(), key=lambda item: (-item[1], item[0]))[:5]
+    ]
+
     signature_feature = build_signature_feature(user, people, query)
     return render_template(
         'dashboard.html', user=user, posts=posts, people=people, query=query,
         feed_mode=feed_mode, stories=get_active_stories(), pulses=get_active_pulses(), signature_feature=signature_feature,
         post_count=total_posts, page=page, page_count=page_count, category_query='', feed_error=False,
+        friends_online=friends_online, trending_tags=trending_tags,
     )
 
 
@@ -1400,7 +1571,12 @@ def create_story():
             flash('Stories support images and videos only.', 'error')
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
-        media.save(UPLOAD_FOLDER / media_path)
+        try:
+            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+        except (MediaStorageError, OSError, ValueError):
+            app.logger.exception('Story media upload failed')
+            flash('Zrydy could not store that story. Please try again.', 'error')
+            return redirect(url_for('dashboard'))
     if not caption and not media_path:
         flash('Add a photo, video, or short note to your story.', 'error')
         return redirect(url_for('dashboard'))
@@ -1746,9 +1922,9 @@ def delete_draft(post_id):
     for filename in (draft['media_path'], draft['music_path']):
         if filename:
             try:
-                (UPLOAD_FOLDER / Path(filename).name).unlink(missing_ok=True)
-            except OSError:
-                app.logger.warning('Could not remove deleted draft file: %s', filename)
+                delete_stored_media('public', filename, UPLOAD_FOLDER)
+            except (OSError, MediaStorageError):
+                app.logger.warning('Could not remove deleted draft media: %s', filename)
     flash('Draft deleted.', 'success')
     return redirect(url_for('me', section='drafts'))
 
@@ -2010,7 +2186,16 @@ def conversation(user_id):
             except ValueError as error:
                 flash(str(error), 'error')
                 return redirect(url_for('conversation', user_id=user_id))
-            media.save(PRIVATE_UPLOAD_FOLDER / media_path)
+            try:
+                if media_storage.enabled:
+                    media_path = media_storage.make_key('private', media_path)
+                    media_storage.upload('private', media_path, media.stream, media.mimetype or 'application/octet-stream')
+                else:
+                    media.save(PRIVATE_UPLOAD_FOLDER / media_path)
+            except MediaStorageError:
+                app.logger.exception('Private message media upload failed')
+                flash('Zrydy could not upload that attachment. Please try again.', 'error')
+                return redirect(url_for('conversation', user_id=user_id))
         if body or media_path:
             db.execute('DELETE FROM hidden_conversations WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)',
                        (session['user_id'], user_id, user_id, session['user_id']))
@@ -2410,6 +2595,7 @@ def create_post():
     media_type = (existing_draft['media_type'] or 'text') if existing_draft else 'text'
     music_path = existing_music_path
     saved_paths = []
+    saved_remote_keys = []
 
     try:
         if media and media.filename:
@@ -2428,16 +2614,22 @@ def create_post():
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
             media_path = f"{secrets.token_hex(12)}_{safe_name}"
-            media.save(UPLOAD_FOLDER / media_path)
-            saved_paths.append(UPLOAD_FOLDER / media_path)
+            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            if media_storage.enabled:
+                saved_remote_keys.append(('public', media_path))
+            else:
+                saved_paths.append(UPLOAD_FOLDER / media_path)
 
         if soundtrack and soundtrack.filename:
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
             music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
-            soundtrack.save(UPLOAD_FOLDER / music_path)
-            saved_paths.append(UPLOAD_FOLDER / music_path)
+            music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
+            if media_storage.enabled:
+                saved_remote_keys.append(('public', music_path))
+            else:
+                saved_paths.append(UPLOAD_FOLDER / music_path)
 
         if app.config['DATABASE_URL']:
             has_music_column = bool(fetch_scalar(
@@ -2489,6 +2681,11 @@ def create_post():
                 saved_path.unlink(missing_ok=True)
             except OSError:
                 app.logger.warning('Could not remove failed post upload: %s', saved_path)
+        for scope, key in saved_remote_keys:
+            try:
+                delete_stored_media(scope, key, UPLOAD_FOLDER)
+            except MediaStorageError:
+                app.logger.warning('Could not remove failed remote post upload: %s', key)
         flash(str(error), 'error')
         return redirect(url_for('create_post'))
     except Exception:
@@ -2559,16 +2756,16 @@ def profile():
                 return render_template('profile.html', user=user, posts=[])
 
         profile_image = user['profile_picture']
-        if profile_picture and profile_picture.filename:
-            filename = secure_filename(profile_picture.filename)
-            profile_image = filename
-            profile_picture.save(UPLOAD_FOLDER / filename)
-
         banner_image = user['banner_picture']
-        if banner_picture and banner_picture.filename:
-            filename = secure_filename(banner_picture.filename)
-            banner_image = filename
-            banner_picture.save(UPLOAD_FOLDER / filename)
+        try:
+            if profile_picture and profile_picture.filename:
+                profile_image = save_media_upload(profile_picture, 'public', UPLOAD_FOLDER)
+            if banner_picture and banner_picture.filename:
+                banner_image = save_media_upload(banner_picture, 'public', UPLOAD_FOLDER)
+        except (MediaStorageError, OSError, ValueError):
+            app.logger.exception('Profile media upload failed')
+            flash('Zrydy could not save your profile images. Please try again.', 'error')
+            return render_template('profile.html', user=user, posts=[])
 
         allowed_presence = {'Sparked', 'In the Zone', 'Open to Link', 'Quiet / Recharging'}
         if presence_state not in allowed_presence:
@@ -2787,8 +2984,9 @@ def info_page(title, heading, content):
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{{ title }}</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+        <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
     </head>
-    <body class="info-page">
+    <body class="zrydy-unified auth-page dark-mode">
         <div class="auth-container">
             <h1>{{ heading }}</h1>
             <p>{{ content|safe }}</p>

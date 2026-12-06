@@ -106,6 +106,49 @@
 
     if (!body.classList.contains('social-body')) return;
 
+    // Keep online presence and unread badges fresh without reloading the page.
+    if (preferences && preferences.dataset.presenceUrl) {
+        const presenceUrl = preferences.dataset.presenceUrl;
+        const csrfInput = preferences.querySelector('input[name="csrf_token"]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+        const sendPresence = function () {
+            if (document.visibilityState === 'hidden') return;
+            fetch(presenceUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'fetch'}
+            }).catch(function () {});
+        };
+        sendPresence();
+        window.setInterval(sendPresence, 45000);
+        document.addEventListener('visibilitychange', sendPresence);
+    }
+
+    if (preferences && preferences.dataset.notificationsUrl) {
+        const notificationsUrl = preferences.dataset.notificationsUrl;
+        const updateUnreadBadges = function () {
+            fetch(notificationsUrl, {credentials: 'same-origin', headers: {'X-Requested-With': 'fetch'}})
+                .then(function (response) { if (!response.ok) throw new Error('Unread counts unavailable'); return response.json(); })
+                .then(function (data) {
+                    const updates = [
+                        ['messages', Number(data.message_count || 0)],
+                        ['notifications', Number(data.notification_count || 0)]
+                    ];
+                    updates.forEach(function (entry) {
+                        const type = entry[0], count = entry[1];
+                        document.querySelectorAll('[data-unread-type="' + type + '"]').forEach(function (badge) {
+                            badge.textContent = count > 99 ? '99+' : (count ? String(count) : '');
+                            badge.hidden = count < 1;
+                        });
+                        const legacy = document.querySelector(type === 'messages' ? '#messages-link b' : '#notification-link b');
+                        if (legacy) legacy.textContent = count > 99 ? '99+' : (count ? String(count) : '');
+                    });
+                }).catch(function () {});
+        };
+        updateUnreadBadges();
+        window.setInterval(updateUnreadBadges, 30000);
+    }
+
     if (preferences && preferences.dataset.lowData === 'true') {
         document.querySelectorAll('img').forEach(function (image) {
             if (!image.hasAttribute('loading')) image.loading = 'lazy';
@@ -309,4 +352,35 @@
             openPalette();
         }
     });
+    // The feed advances cleanly one post at a time with scrolling or arrow keys.
+    const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
+    if (feedCards.length) {
+        document.documentElement.classList.add('zrydy-post-scroll');
+        document.addEventListener('keydown', function (event) {
+            if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const active = event.target;
+            if (active && active.closest && active.closest('input, textarea, select, button, a, summary, [contenteditable="true"], [role="textbox"]')) return;
+            const centre = window.innerHeight * 0.45;
+            let currentIndex = 0;
+            let nearestDistance = Infinity;
+            feedCards.forEach(function (card, index) {
+                const rect = card.getBoundingClientRect();
+                const distance = Math.abs((rect.top + Math.min(rect.height, window.innerHeight) * 0.35) - centre);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    currentIndex = index;
+                }
+            });
+            const forward = event.key === 'ArrowDown' || event.key === 'PageDown';
+            const nextIndex = Math.max(0, Math.min(feedCards.length - 1, currentIndex + (forward ? 1 : -1)));
+            if (nextIndex === currentIndex) return;
+            event.preventDefault();
+            feedCards[nextIndex].scrollIntoView({
+                behavior: body.classList.contains('zrydy-reduced-motion') ? 'auto' : 'smooth',
+                block: 'start'
+            });
+        });
+    }
+
 })();

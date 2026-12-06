@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#07091b">
+    <title>Friends | Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-futuristic-stories') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-neon-dashboard-v1') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "base.html" %}
+    <nav class="topbar zrydy-topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">Zrydy</a>
+        <form class="search-form" action="{{ url_for('friends') }}" method="GET">
+            <input type="search" name="q" value="{{ query }}" placeholder="Find people on Zrydy" aria-label="Find people">
+        </form>
+        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('messages') }}">Messages</a><button type="button" data-theme-toggle>Light mode</button></div>
+    </nav>
+    <main id="main-content" class="friends-page">
+        <header class="friends-heading">
+            <p class="eyebrow">YOUR COMMUNITY</p>
+            <h1>Friends and connections</h1>
+            <p>Find people, reconnect, and grow your circle.</p>
+            <form class="friends-search" method="GET" action="{{ url_for('friends') }}">
+                <input type="search" name="q" value="{{ query }}" placeholder="Search names or usernames">
+                <button type="submit">Search</button>
+                {% if query %}<a href="{{ url_for('friends') }}">Clear</a>{% endif %}
+            </form>
+        </header>
+
+        <section class="friends-section">
+            <div class="friends-section-title"><h2>Friends</h2><span>{{ friends|length }} mutual connections</span></div>
+            <div class="friends-grid">
+                {% for person in friends %}
+                    <article class="friend-card">
+                        <a class="friend-avatar-link" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                            {% if person['profile_picture'] %}<img class="friend-avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="friend-avatar friend-avatar-fallback">{{ person['full_name'][:1] }}</span>{% endif %}
+                            {% if person['is_online'] %}<i class="friend-online-dot" aria-label="Online"></i>{% endif %}
+                        </a>
+                        <div class="friend-identity"><a href="{{ url_for('view_profile', user_id=person['id']) }}"><strong>{{ person['full_name'] }}</strong></a><small>@{{ person['username'] }} · {% if person['is_online'] %}Online{% else %}Mutual friend{% endif %}</small></div>
+                        <div class="friend-actions">
+                            <a href="{{ url_for('conversation', user_id=person['id']) }}">Message</a>
+                            <form method="POST" action="{{ url_for('toggle_follow', user_id=person['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Following</button></form>
+                        </div>
+                    </article>
+                {% else %}
+                    <p class="friends-empty">Your mutual connections will appear here when you and another person follow each other.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="friends-section">
+            <div class="friends-section-title"><h2>People who follow you</h2><span>{{ followers|length }}</span></div>
+            <div class="friends-grid">
+                {% for person in followers %}
+                    <article class="friend-card">
+                        <a class="friend-avatar-link" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                            {% if person['profile_picture'] %}<img class="friend-avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="friend-avatar friend-avatar-fallback">{{ person['full_name'][:1] }}</span>{% endif %}
+                        </a>
+                        <div class="friend-identity"><a href="{{ url_for('view_profile', user_id=person['id']) }}"><strong>{{ person['full_name'] }}</strong></a><small>@{{ person['username'] }} · Follows you</small></div>
+                        <div class="friend-actions"><a href="{{ url_for('conversation', user_id=person['id']) }}">Message</a><form method="POST" action="{{ url_for('toggle_follow', user_id=person['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Follow back</button></form></div>
+                    </article>
+                {% else %}<p class="friends-empty">New followers will appear here.</p>{% endfor %}
+            </div>
+        </section>
+
+        <section class="friends-section">
+            <div class="friends-section-title"><h2>People you follow</h2><span>{{ following|length }}</span></div>
+            <div class="friends-grid">
+                {% for person in following %}
+                    <article class="friend-card">
+                        <a class="friend-avatar-link" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                            {% if person['profile_picture'] %}<img class="friend-avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="friend-avatar friend-avatar-fallback">{{ person['full_name'][:1] }}</span>{% endif %}
+                        </a>
+                        <div class="friend-identity"><a href="{{ url_for('view_profile', user_id=person['id']) }}"><strong>{{ person['full_name'] }}</strong></a><small>@{{ person['username'] }}</small></div>
+                        <div class="friend-actions"><a href="{{ url_for('conversation', user_id=person['id']) }}">Message</a><form method="POST" action="{{ url_for('toggle_follow', user_id=person['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Following</button></form></div>
+                    </article>
+                {% else %}<p class="friends-empty">Accounts you follow will appear here.</p>{% endfor %}
+            </div>
+        </section>
+
+        <section class="friends-section">
+            <div class="friends-section-title"><h2>Discover people</h2><span>{{ suggestions|length }} suggestions</span></div>
+            <div class="friends-grid">
+                {% for person in suggestions %}
+                    <article class="friend-card">
+                        <a class="friend-avatar-link" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                            {% if person['profile_picture'] %}<img class="friend-avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="friend-avatar friend-avatar-fallback">{{ person['full_name'][:1] }}</span>{% endif %}
+                        </a>
+                        <div class="friend-identity"><a href="{{ url_for('view_profile', user_id=person['id']) }}"><strong>{{ person['full_name'] }}</strong></a><small>@{{ person['username'] }}</small></div>
+                        <div class="friend-actions"><a href="{{ url_for('view_profile', user_id=person['id']) }}">View</a><form method="POST" action="{{ url_for('toggle_follow', user_id=person['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">＋ Follow</button></form></div>
+                    </article>
+                {% else %}<p class="friends-empty">No new people to suggest right now.</p>{% endfor %}
+            </div>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

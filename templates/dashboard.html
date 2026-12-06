@@ -12,6 +12,7 @@
     <title>Zrydy Feed</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-futuristic-stories') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-neon-dashboard-v1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -70,7 +71,23 @@
                 {% endwith %}
             </div>
 
-            <section class="stories-section" aria-label="Stories">
+            <section class="zrydy-quick-composer" aria-label="Create a post">
+                <div class="quick-composer-top">
+                    <a href="{{ url_for('me') }}" aria-label="Your profile">
+                        {% if user['profile_picture'] %}<img class="quick-composer-avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="Your profile">{% else %}<span class="quick-composer-avatar">{{ user['full_name'][:1] }}</span>{% endif %}
+                    </a>
+                    <a class="quick-composer-prompt" href="{{ url_for('create_post') }}">What's on your mind?</a>
+                </div>
+                <div class="quick-composer-actions">
+                    <a href="{{ url_for('create_post', flow='post') }}">▧ Photo</a>
+                    <a href="{{ url_for('create_post', flow='post') }}">▶ Video</a>
+                    <a href="{{ url_for('live') }}">● Live</a>
+                    <a href="{{ url_for('create_post', flow='post') }}">☺ Feeling</a>
+                    <a href="{{ url_for('create_post') }}">➤ Create post</a>
+                </div>
+            </section>
+
+            <section class="stories-section" id="stories" aria-label="Stories">
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
                 <div class="stories-rail">
                     {% if session.get('user_id') %}
@@ -244,20 +261,22 @@
         </section>
 
         <aside class="sidebar zrydy-right-rail suggestions">
-            <h2>Live Connections</h2>
-            {% for person in people[:5] %}
+            <div class="rail-section-heading"><h2>Online Friends</h2><a href="{{ url_for('friends') }}">See all →</a></div>
+            {% for person in friends_online %}
                 <a class="zrydy-live-person" href="{{ url_for('conversation', user_id=person['id']) }}">
-                    <span class="avatar">{{ person['full_name'][:1] }}</span>
-                    <span><strong>{{ person['full_name'] }}</strong><small>@{{ person['username'] }}</small></span>
-                    <b>•</b>
+                    {% if person['profile_picture'] %}<img class="avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="avatar">{{ person['full_name'][:1] }}</span>{% endif %}
+                    <span><strong>{{ person['full_name'] }}</strong><small>@{{ person['username'] }} · Online</small></span>
+                    <b>●</b>
                 </a>
             {% else %}
-                <p class="muted">Your live connections will appear here.</p>
+                <p class="muted">When your connections are active, they will appear here.</p>
             {% endfor %}
-            <h2>Trending Topics</h2>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Live') }}"><span>1</span><strong>Live Connections</strong><small>Trending now</small></a>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Creative') }}"><span>2</span><strong>Creative Work</strong><small>Rising topics</small></a>
-            <a class="zrydy-topic" href="{{ url_for('dashboard', q='Community') }}"><span>3</span><strong>Community</strong><small>New conversations</small></a>
+            <div class="rail-section-heading"><h2>Trending Now 🔥</h2><a href="{{ url_for('dashboard', feed='trending') }}">See all →</a></div>
+            {% for tag in trending_tags %}
+                <a class="zrydy-topic" href="{{ url_for('dashboard', q='#' ~ tag['name']) }}"><span>{{ loop.index }}</span><strong>#{{ tag['name'] }}</strong><small>{{ tag['count'] }} posts</small></a>
+            {% else %}
+                <p class="muted">Popular hashtags will appear here as people post.</p>
+            {% endfor %}
             <section class="pulse-composer" aria-label="Publish a Live Intent Pulse">
                 <h2>Live Intent</h2>
                 <form action="{{ url_for('create_pulse') }}" method="POST">
@@ -342,13 +361,6 @@
         document.body.classList.toggle('dark-mode', initialTheme === 'dark');
         document.body.classList.toggle('light-mode', initialTheme === 'light');
         document.getElementById('theme-toggle').textContent = initialTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        document.getElementById('theme-toggle').addEventListener('click', function () {
-            const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-            document.body.classList.toggle('dark-mode', nextTheme === 'dark');
-            document.body.classList.toggle('light-mode', nextTheme === 'light');
-            localStorage.setItem('zrydy-theme', nextTheme);
-            this.textContent = nextTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        });
         const digestModeForm = document.querySelector('.digest-mode-form');
         if (digestModeForm) {
             digestModeForm.addEventListener('submit', function () {
@@ -632,18 +644,25 @@
             }
         });
         if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
-        let lastNotificationCount = {{ unread_message_count }};
+        let lastNotificationCount = {{ unread_message_count + unread_notification_count }};
         setInterval(function () {
-            fetch('{{ url_for('notifications') }}').then(response => response.json()).then(data => {
-                const link = document.getElementById('messages-link');
-                link.textContent = data.messages.length ? 'Inbox (' + data.messages.length + ')' : 'Inbox';
-                const notificationLink = document.getElementById('notification-link');
-                notificationLink.textContent = data.notifications.length ? 'Notifications (' + data.notifications.length + ')' : 'Notifications';
-                if (data.count > lastNotificationCount && Notification.permission === 'granted') {
-                    new Notification('New Zrydy message', {body: data.messages[0].full_name + ' sent you a message.'});
-                }
-                lastNotificationCount = data.count;
-            }).catch(function () {});
+            fetch('{{ url_for('notifications') }}', {headers: {'X-Requested-With': 'fetch'}})
+                .then(response => response.json())
+                .then(data => {
+                    const messageBadge = document.querySelector('#messages-link b');
+                    const notificationBadge = document.querySelector('#notification-link b');
+                    if (messageBadge) messageBadge.textContent = data.message_count ? String(data.message_count) : '';
+                    if (notificationBadge) notificationBadge.textContent = data.notification_count ? String(data.notification_count) : '';
+                    if (data.count > lastNotificationCount && Notification.permission === 'granted') {
+                        const latestMessage = data.messages[0];
+                        const latestAlert = data.notifications[0];
+                        new Notification('Zrydy update', {
+                            body: latestMessage ? latestMessage.full_name + ' sent you a message.' :
+                                (latestAlert ? latestAlert.body : 'You have a new update.')
+                        });
+                    }
+                    lastNotificationCount = data.count;
+                }).catch(function () {});
         }, 10000);
 
         function sharePost(url, text) {
