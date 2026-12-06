@@ -357,7 +357,7 @@
     if (feedCards.length) {
         document.documentElement.classList.add('zrydy-post-scroll');
         document.addEventListener('keydown', function (event) {
-            if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) return;
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const active = event.target;
             if (active && active.closest && active.closest('input, textarea, select, button, a, summary, [contenteditable="true"], [role="textbox"]')) return;
@@ -372,7 +372,7 @@
                     currentIndex = index;
                 }
             });
-            const forward = event.key === 'ArrowDown' || event.key === 'PageDown';
+            const forward = event.key === 'ArrowDown';
             const nextIndex = Math.max(0, Math.min(feedCards.length - 1, currentIndex + (forward ? 1 : -1)));
             if (nextIndex === currentIndex) return;
             event.preventDefault();
