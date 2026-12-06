@@ -2322,12 +2322,15 @@ def conversation_updates(user_id):
             'read_at': str(row['read_at']) if row['read_at'] else '',
         })
 
-    return jsonify({
+    response = jsonify({
         'messages': new_messages,
         'after': last_id,
         'has_more': len(rows) == 40,
         'server_time': now,
     })
+    response.headers['Cache-Control'] = 'private, no-store, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    return response
 
 
 @app.route('/messages/<int:user_id>/receipts')
