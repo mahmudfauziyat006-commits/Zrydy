@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Zrydy Premium</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-futuristic-stories') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-neon-dashboard-v1') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "base.html" %}
+    <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">Zrydy</a><div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('settings_page') }}">Settings</a></div></nav>
+    <main id="main-content" class="premium-page">
+        <section class="premium-hero">
+            <p class="eyebrow">ZRYDY PLUS</p>
+            <div class="premium-crown">♛</div>
+            <h1>More room to create. More ways to connect.</h1>
+            <p>Premium is being prepared. Your current Zrydy features remain free, and no payment will be taken from this page.</p>
+            <span class="premium-status">Membership checkout is not enabled yet</span>
+            <a href="{{ url_for('dashboard') }}">Back to Zrydy</a>
+        </section>
+        <section class="premium-benefits">
+            <article><strong>Creator tools</strong><span>More advanced publishing and profile tools</span></article>
+            <article><strong>Personalisation</strong><span>More ways to customise your space</span></article>
+            <article><strong>Community perks</strong><span>Additional ways to organise your connections</span></article>
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
