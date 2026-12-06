@@ -832,7 +832,20 @@ def get_feed_posts(query='', feed_mode='for_you'):
                    saved_clause=saved_clause, blocked_clause=blocked_clause),
         parameters,
     ).fetchall()
-    return [dict(row) for row in rows]
+    posts = [dict(row) for row in rows]
+    for post in posts:
+        post.setdefault('filter_name', '')
+        post.setdefault('hashtags', '')
+        post.setdefault('external_link', '')
+        post.setdefault('source_citation', '')
+        post.setdefault('music_path', '')
+        post.setdefault('music_url', '')
+        post.setdefault('categories', [])
+        post.setdefault('verified_insight', False)
+        post.setdefault('trusted_helpful_count', 0)
+        post.setdefault('recommendation_reason', '')
+        post.setdefault('marked_helpful', False)
+    return posts
 
 
 def get_active_stories():
@@ -881,7 +894,12 @@ def get_comments_for_post(post_id):
         ''',
         (post_id,),
     ).fetchall()
-    return [dict(row) for row in rows]
+    comments = [dict(row) for row in rows]
+    for comment in comments:
+        comment.setdefault('marked_helpful', False)
+        comment.setdefault('helpful_count', 0)
+        comment.setdefault('replies', [])
+    return comments
 
 
 def build_signature_feature(user, people, query):
@@ -1180,6 +1198,7 @@ def dashboard():
     return render_template(
         'dashboard.html', user=user, posts=posts, people=people, query=query,
         feed_mode=feed_mode, stories=get_active_stories(), pulses=get_active_pulses(), signature_feature=signature_feature,
+        post_count=len(posts), page=1, page_count=1, category_query='', feed_error=False,
     )
 
 
