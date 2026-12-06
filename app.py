@@ -16,6 +16,7 @@ from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from zrydy.services.settings import DEFAULT_SETTINGS, dump_user_settings, load_user_settings
+from zrydy_storage import MediaStorageError, media_storage
 
 try:
     import psycopg
@@ -35,7 +36,29 @@ APP_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = Path(os.environ.get('UPLOAD_PATH', str(APP_DIR / 'uploads')))
 UPLOAD_FOLDER.mkdir(exist_ok=True)
 PRIVATE_UPLOAD_FOLDER = Path(os.environ.get('PRIVATE_UPLOAD_PATH', str(APP_DIR / 'private_uploads')))
+
 PRIVATE_UPLOAD_FOLDER.mkdir(exist_ok=True)
+
+
+def save_media_upload(upload, scope, local_directory):
+    """Store uploads remotely when configured, otherwise use legacy local storage."""
+    safe_name = secure_filename(upload.filename or 'upload')
+    if not safe_name:
+        raise ValueError('Choose a valid file name.')
+    if media_storage.enabled:
+        key = media_storage.make_key(scope, safe_name)
+        media_storage.upload(scope, key, upload.stream, upload.mimetype or 'application/octet-stream')
+        return key
+    local_directory.mkdir(parents=True, exist_ok=True)
+    upload.save(local_directory / safe_name)
+    return safe_name
+
+
+def is_storage_key(value, scope):
+    parts = Path(value).parts
+    return len(parts) == 2 and parts[0] == scope and parts[1] not in {'', '.', '..'}
+
+
 
 app.config['DATABASE'] = os.environ.get('DATABASE_PATH', str(APP_DIR / 'social_media.db'))
 app.config['DATABASE_URL'] = os.environ.get('DATABASE_URL', '').strip()
@@ -1103,6 +1126,12 @@ def notifications():
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
+    if is_storage_key(filename, 'public'):
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.public_url(filename), code=302)
+    if '/' in filename:
+        abort(404)
     if get_db().execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
@@ -1111,9 +1140,11 @@ def uploaded_file(filename):
 @app.route('/message-uploads/<path:filename>')
 @login_required
 def uploaded_message_file(filename):
-    safe_filename = secure_filename(filename)
-    if not safe_filename or safe_filename != filename:
-        abort(404)
+    is_remote_private = is_storage_key(filename, 'private')
+    if not is_remote_private:
+        safe_filename = secure_filename(filename)
+        if not safe_filename or safe_filename != filename or '/' in filename:
+            abort(404)
     db = get_db()
     message = db.execute(
         '''SELECT media_type FROM messages
@@ -1123,6 +1154,10 @@ def uploaded_message_file(filename):
     ).fetchone()
     if message is None:
         abort(404)
+    if is_remote_private:
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.signed_private_url(filename), code=302)
     directory = PRIVATE_UPLOAD_FOLDER if (PRIVATE_UPLOAD_FOLDER / filename).is_file() else Path(app.config['UPLOAD_FOLDER'])
     response = send_from_directory(
         directory,
@@ -1400,7 +1435,12 @@ def create_story():
             flash('Stories support images and videos only.', 'error')
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
-        media.save(UPLOAD_FOLDER / media_path)
+        try:
+            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+        except (MediaStorageError, OSError):
+            app.logger.exception('Story media upload failed')
+            flash('Zrydy could not store that story. Please try again.', 'error')
+            return redirect(url_for('dashboard'))
     if not caption and not media_path:
         flash('Add a photo, video, or short note to your story.', 'error')
         return redirect(url_for('dashboard'))
@@ -2010,7 +2050,16 @@ def conversation(user_id):
             except ValueError as error:
                 flash(str(error), 'error')
                 return redirect(url_for('conversation', user_id=user_id))
-            media.save(PRIVATE_UPLOAD_FOLDER / media_path)
+            try:
+                if media_storage.enabled:
+                    media_path = media_storage.make_key('private', media_path)
+                    media_storage.upload('private', media_path, media.stream, media.mimetype or 'application/octet-stream')
+                else:
+                    media.save(PRIVATE_UPLOAD_FOLDER / media_path)
+            except MediaStorageError:
+                app.logger.exception('Private message media upload failed')
+                flash('Zrydy could not upload that attachment. Please try again.', 'error')
+                return redirect(url_for('conversation', user_id=user_id))
         if body or media_path:
             db.execute('DELETE FROM hidden_conversations WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)',
                        (session['user_id'], user_id, user_id, session['user_id']))
@@ -2428,16 +2477,18 @@ def create_post():
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
             media_path = f"{secrets.token_hex(12)}_{safe_name}"
-            media.save(UPLOAD_FOLDER / media_path)
-            saved_paths.append(UPLOAD_FOLDER / media_path)
+            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            if not media_storage.enabled:
+                saved_paths.append(UPLOAD_FOLDER / media_path)
 
         if soundtrack and soundtrack.filename:
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
             music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
-            soundtrack.save(UPLOAD_FOLDER / music_path)
-            saved_paths.append(UPLOAD_FOLDER / music_path)
+            music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
+            if not media_storage.enabled:
+                saved_paths.append(UPLOAD_FOLDER / music_path)
 
         if app.config['DATABASE_URL']:
             has_music_column = bool(fetch_scalar(
@@ -2560,15 +2611,11 @@ def profile():
 
         profile_image = user['profile_picture']
         if profile_picture and profile_picture.filename:
-            filename = secure_filename(profile_picture.filename)
-            profile_image = filename
-            profile_picture.save(UPLOAD_FOLDER / filename)
+            profile_image = save_media_upload(profile_picture, 'public', UPLOAD_FOLDER)
 
         banner_image = user['banner_picture']
         if banner_picture and banner_picture.filename:
-            filename = secure_filename(banner_picture.filename)
-            banner_image = filename
-            banner_picture.save(UPLOAD_FOLDER / filename)
+            banner_image = save_media_upload(banner_picture, 'public', UPLOAD_FOLDER)
 
         allowed_presence = {'Sparked', 'In the Zone', 'Open to Link', 'Quiet / Recharging'}
         if presence_state not in allowed_presence:
