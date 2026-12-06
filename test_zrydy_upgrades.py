@@ -702,3 +702,85 @@ def test_post_privacy_is_enforced_in_feed_profiles_actions_and_media(client, mon
     assert client.get('/uploads/legacy-private-test.jpg').status_code == 404
     # Following someone does not grant access to posts marked Only me.
     assert client.get(f'/post-asset/{private_id}/media').status_code == 404
+
+
+def test_story_reactions_replies_and_expiry_protection(client, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta
+    from app import get_db
+    import app as app_module
+
+    login(client)
+    private_dir = tmp_path / 'private-story-media'
+    private_dir.mkdir()
+    (private_dir / 'active-story.jpg').write_bytes(b'story-image-test')
+    monkeypatch.setattr(app_module, 'PRIVATE_UPLOAD_FOLDER', private_dir)
+
+    expires = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
+    expired = (datetime.utcnow() - timedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')
+
+    with app.app_context():
+        db = get_db()
+        viewer_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        author_id = db.execute(
+            '''INSERT INTO users (full_name, username, email, password_hash)
+               VALUES ('Story Author', 'story_author', 'story-author@example.com', 'unused')'''
+        ).lastrowid
+        active_story_id = db.execute(
+            '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+               VALUES (?, 'A story to interact with', 'active-story.jpg', 'image', ?)''',
+            (author_id, expires),
+        ).lastrowid
+        expired_story_id = db.execute(
+            '''INSERT INTO stories (user_id, caption, media_path, media_type, expires_at)
+               VALUES (?, 'An expired story', 'active-story.jpg', 'image', ?)''',
+            (author_id, expired),
+        ).lastrowid
+        db.commit()
+
+    asset = client.get(f'/story-asset/{active_story_id}')
+    assert asset.status_code == 200
+    assert asset.data == b'story-image-test'
+    assert 'private' in asset.headers.get('Cache-Control', '')
+
+    reaction = client.post(
+        f'/stories/{active_story_id}/react',
+        json={'reaction': '❤️'},
+    )
+    assert reaction.status_code == 200
+    assert reaction.get_json()['reaction'] == '❤️'
+    assert reaction.get_json()['total'] == 1
+
+    reply = client.post(
+        f'/stories/{active_story_id}/reply',
+        data={'body': 'This looks great!'},
+    )
+    assert reply.status_code == 200
+    assert reply.get_json()['sent'] is True
+
+    viewed = client.post(f'/stories/{active_story_id}/view')
+    assert viewed.status_code == 200
+    assert viewed.get_json()['viewCount'] == 1
+
+    with app.app_context():
+        db = get_db()
+        assert db.execute(
+            'SELECT reaction FROM story_reactions WHERE story_id = ? AND user_id = ?',
+            (active_story_id, viewer_id),
+        ).fetchone()['reaction'] == '❤️'
+        assert db.execute(
+            'SELECT body FROM story_replies WHERE story_id = ? AND user_id = ?',
+            (active_story_id, viewer_id),
+        ).fetchone()['body'] == 'This looks great!'
+
+    assert client.get(f'/story-asset/{expired_story_id}').status_code == 404
+    assert client.post(f'/stories/{expired_story_id}/view').status_code == 404
+    assert client.post(
+        f'/stories/{expired_story_id}/react',
+        json={'reaction': '🔥'},
+    ).status_code == 404
+    assert client.post(
+        f'/stories/{expired_story_id}/reply',
+        data={'body': 'Too late'},
+    ).status_code == 404
