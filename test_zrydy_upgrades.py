@@ -1061,9 +1061,9 @@ def test_story_highlights_keep_expired_stories_and_can_be_deleted(client, monkey
     assert client.get('/uploads/highlight-one.jpg').status_code == 404
 
     # Highlighted stories remain visible to guests, but blocking still hides them.
-    guest = app.app.test_client()
+    guest = app.test_client()
     assert guest.get(f'/highlights/{highlight_id}').status_code == 200
-    with app.app.app_context():
+    with app.app_context():
         db = get_db()
         blocker_id = db.execute(
             '''INSERT INTO users (full_name, username, email, password_hash)
@@ -1075,7 +1075,7 @@ def test_story_highlights_keep_expired_stories_and_can_be_deleted(client, monkey
             (blocker_id, user_id),
         )
         db.commit()
-    blocked_client = app.app.test_client()
+    blocked_client = app.test_client()
     with blocked_client.session_transaction() as session:
         session['user_id'] = blocker_id
         session['username'] = 'highlight_blocker'
