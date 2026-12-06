@@ -140,9 +140,12 @@ jobs:
               'csrf_token': 'ci-only-csrf-token'
           })
           assert delete_response.status_code == 302
+          print('Delete message redirect target:', delete_response.headers.get('Location'))
           with app.app.app_context():
               db = app.get_db()
-              assert app.fetch_scalar('SELECT is_deleted FROM messages WHERE id = ?', (message_id,)) == 1
+              deleted_value = app.fetch_scalar('SELECT is_deleted FROM messages WHERE id = ?', (message_id,))
+              print('Original message is_deleted value:', deleted_value)
+              assert deleted_value == 1, 'Message delete route did not soft-delete the original message.'
               assert app.fetch_scalar('SELECT COUNT(*) FROM messages WHERE sender_id = ? AND recipient_id = ? AND body LIKE ?', (user_id, recipient_id, 'Forwarded:%')) == 1
           dashboard_response = client.get('/dashboard')
           assert dashboard_response.status_code == 200, dashboard_response.get_data(as_text=True)
