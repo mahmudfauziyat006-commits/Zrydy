@@ -1,0 +1,47 @@
+name: Validate Zrydy recovery branch
+
+on:
+  push:
+    branches:
+      - recovery/restore-app-py-2026-12-05
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      SECRET_KEY: zrydy-ci-only-test-secret
+      DATABASE_PATH: /tmp/zrydy-validation.sqlite3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q app.py zrydy
+      - name: Start application and verify database migrations
+        run: |
+          python - <<'PY'
+          import app
+          client = app.app.test_client()
+          response = client.get('/health')
+          assert response.status_code == 200, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              users = {row['name'] for row in db.execute('PRAGMA table_info(users)').fetchall()}
+              messages = {row['name'] for row in db.execute('PRAGMA table_info(messages)').fetchall()}
+              posts = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
+              assert {'is_suspended', 'suspension_reason'} <= users
+              assert {'edited_at', 'read_at', 'is_deleted', 'expires_at'} <= messages
+              assert {'music_path'} <= posts
+          print('Zrydy startup and SQLite migrations passed.')
+          PY
