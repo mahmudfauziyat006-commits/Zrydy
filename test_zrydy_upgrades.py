@@ -784,3 +784,74 @@ def test_story_reactions_replies_and_expiry_protection(client, monkeypatch, tmp_
         f'/stories/{expired_story_id}/reply',
         data={'body': 'Too late'},
     ).status_code == 404
+
+
+def test_story_polls_can_be_created_voted_and_expire(client):
+    from datetime import datetime, timedelta
+    from app import get_db
+
+    login(client)
+    response = client.post('/stories/create', data={
+        'caption': 'Choose what we should build next',
+        'poll_question': 'Which feature should come first?',
+        'poll_options': 'Studio | Communities | Live video',
+    })
+    assert response.status_code == 302
+
+    with app.app_context():
+        db = get_db()
+        user_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        story = db.execute(
+            'SELECT id FROM stories WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+            (user_id,),
+        ).fetchone()
+        assert story is not None
+        poll = db.execute(
+            'SELECT id, question, options FROM polls WHERE story_id = ?',
+            (story['id'],),
+        ).fetchone()
+        assert poll is not None
+        assert poll['question'] == 'Which feature should come first?'
+
+    initial = client.get(f"/stories/{story['id']}/poll")
+    assert initial.status_code == 200
+    assert initial.get_json()['options'] == ['Studio', 'Communities', 'Live video']
+    assert initial.get_json()['totals'] == [0, 0, 0]
+    assert initial.get_json()['my_vote'] is None
+
+    first_vote = client.post(
+        f"/stories/{story['id']}/poll",
+        json={'option_index': 0},
+    )
+    assert first_vote.status_code == 200
+    assert first_vote.get_json()['totals'] == [1, 0, 0]
+    assert first_vote.get_json()['my_vote'] == 0
+
+    changed_vote = client.post(
+        f"/stories/{story['id']}/poll",
+        json={'option_index': 2},
+    )
+    assert changed_vote.status_code == 200
+    assert changed_vote.get_json()['totals'] == [0, 0, 1]
+    assert changed_vote.get_json()['my_vote'] == 2
+
+    invalid_vote = client.post(
+        f"/stories/{story['id']}/poll",
+        json={'option_index': 9},
+    )
+    assert invalid_vote.status_code == 400
+
+    expired = (datetime.utcnow() - timedelta(minutes=1)).strftime('%Y-%m-%d %H:%M:%S')
+    with app.app_context():
+        db = get_db()
+        db.execute('UPDATE stories SET expires_at = ? WHERE id = ?', (expired, story['id']))
+        db.execute('UPDATE polls SET expires_at = ? WHERE story_id = ?', (expired, story['id']))
+        db.commit()
+
+    assert client.get(f"/stories/{story['id']}/poll").status_code == 404
+    assert client.post(
+        f"/stories/{story['id']}/poll",
+        json={'option_index': 1},
+    ).status_code == 404
