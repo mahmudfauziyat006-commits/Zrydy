@@ -1137,8 +1137,18 @@ def notifications():
            ORDER BY n.created_at DESC LIMIT 20''',
         (session['user_id'],),
     ).fetchall()
+    message_count = db.execute(
+        'SELECT COUNT(*) FROM messages WHERE recipient_id = ? AND is_read = 0',
+        (session['user_id'],),
+    ).fetchone()[0]
+    notification_count = db.execute(
+        'SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0',
+        (session['user_id'],),
+    ).fetchone()[0]
     return jsonify({
-        'count': len(rows) + len(alerts),
+        'count': message_count + notification_count,
+        'message_count': message_count,
+        'notification_count': notification_count,
         'messages': [dict(row) for row in rows],
         'notifications': [dict(row) for row in alerts],
     })
