@@ -5594,3 +5594,208 @@ body.zrydy-unified .feed-column .post-grid > * {
     min-width: 0;
     max-width: 100%;
 }
+
+
+/* Zrydy futuristic stories experience */
+body.zrydy-unified .stories-section {
+    position: relative;
+    isolation: isolate;
+    margin: 20px auto 24px;
+    padding: 18px 20px 16px;
+    width: 100%;
+    max-width: 720px;
+    overflow: hidden;
+    border: 1px solid rgba(124, 247, 212, .20);
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(112, 200, 236, .13), transparent 42%),
+        radial-gradient(ellipse at 96% 100%, rgba(173, 149, 239, .12), transparent 40%),
+        linear-gradient(145deg, rgba(18, 31, 43, .97), rgba(13, 22, 33, .94));
+    box-shadow: 0 16px 42px rgba(0, 0, 0, .18), inset 0 1px rgba(255,255,255,.045);
+}
+body.zrydy-unified .stories-heading {
+    align-items: center;
+    margin: 0 0 16px;
+}
+body.zrydy-unified .stories-heading h2 {
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+body.zrydy-unified .stories-heading span {
+    color: #9bb4c5;
+    font-size: .76rem;
+}
+body.zrydy-unified .stories-rail {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    min-height: 112px;
+    padding: 2px 2px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124,247,212,.35) transparent;
+}
+body.zrydy-unified .story-item,
+body.zrydy-unified .story-create {
+    flex: 0 0 78px;
+    width: 78px;
+    min-width: 78px;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    scroll-snap-align: start;
+}
+body.zrydy-unified .story-item {
+    min-height: 104px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+}
+body.zrydy-unified .story-item img,
+body.zrydy-unified .story-item .story-avatar-fallback {
+    width: 70px;
+    height: 70px;
+    padding: 3px;
+    border: 2px solid rgba(154, 181, 198, .38);
+    border-radius: 50%;
+    background: linear-gradient(145deg, #26394a, #172633);
+    box-shadow: 0 5px 18px rgba(0,0,0,.28);
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+body.zrydy-unified .story-item.unviewed img,
+body.zrydy-unified .story-item.unviewed .story-avatar-fallback {
+    border: 3px solid transparent;
+    background:
+        linear-gradient(#172633, #172633) padding-box,
+        conic-gradient(from 25deg, #7cf7d4, #70c8ec, #ad95ef, #f09f9f, #7cf7d4) border-box;
+    box-shadow: 0 0 0 3px rgba(124,247,212,.07), 0 0 22px rgba(112,200,236,.20);
+}
+body.zrydy-unified .story-item:hover img,
+body.zrydy-unified .story-item:hover .story-avatar-fallback {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 8px 24px rgba(112,200,236,.22);
+}
+body.zrydy-unified .story-name {
+    display: block;
+    width: 78px;
+    max-width: 78px;
+    overflow: hidden;
+    color: #d4e4ed;
+    font-size: .72rem;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.zrydy-unified .story-create {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+body.zrydy-unified .story-add-avatar {
+    display: grid;
+    width: 70px;
+    height: 70px;
+    min-height: 70px;
+    place-items: center;
+    border: 2px dashed rgba(124,247,212,.7);
+    border-radius: 50%;
+    background: linear-gradient(145deg, rgba(124,247,212,.20), rgba(112,200,236,.16));
+    color: #aaffea;
+    font-size: 2rem;
+    font-weight: 400;
+    box-shadow: inset 0 0 20px rgba(124,247,212,.08), 0 0 22px rgba(124,247,212,.10);
+    cursor: pointer;
+    transition: transform .2s ease, background .2s ease;
+}
+body.zrydy-unified .story-add-avatar:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(145deg, rgba(124,247,212,.3), rgba(112,200,236,.24));
+}
+body.zrydy-unified .story-create .story-caption-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 7px;
+    border: 1px solid rgba(154,181,198,.24);
+    border-radius: 9px;
+    background: rgba(5,14,23,.48);
+    color: #eaf6fb;
+    font-size: .65rem;
+}
+body.zrydy-unified .story-create button {
+    width: 100%;
+    min-height: 29px;
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid rgba(124,247,212,.34);
+    border-radius: 9px;
+    background: rgba(124,247,212,.12);
+    color: #aaffea;
+    font-size: .68rem;
+    font-weight: 750;
+}
+body.zrydy-unified .stories-empty {
+    align-self: center;
+    padding: 12px 14px;
+    border: 1px dashed rgba(154,181,198,.24);
+    border-radius: 12px;
+    color: #a9bfcc;
+}
+body.zrydy-unified.light-mode .stories-section {
+    border-color: rgba(48,116,132,.18);
+    background:
+        radial-gradient(ellipse at 8% 0%, rgba(112,200,236,.13), transparent 42%),
+        linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,247,250,.96));
+}
+body.zrydy-unified.light-mode .story-name { color: #314a59; }
+body.zrydy-unified.light-mode .story-item img,
+body.zrydy-unified.light-mode .story-item .story-avatar-fallback {
+    background: linear-gradient(145deg, #eaf3f7, #dceaf0);
+}
+body.zrydy-unified.light-mode .story-item.unviewed img,
+body.zrydy-unified.light-mode .story-item.unviewed .story-avatar-fallback {
+    background:
+        linear-gradient(#edf5f8, #edf5f8) padding-box,
+        conic-gradient(from 25deg, #20a982, #3c9fc4, #9175d9, #e58b91, #20a982) border-box;
+}
+body.zrydy-unified.light-mode .story-create .story-caption-input {
+    background: #fff;
+    color: #243b49;
+}
+@media (max-width: 600px) {
+    body.zrydy-unified .stories-section {
+        margin: 14px auto 18px;
+        padding: 15px 13px 12px;
+        border-radius: 17px;
+    }
+    body.zrydy-unified .stories-heading { margin-bottom: 12px; }
+    body.zrydy-unified .stories-rail { gap: 14px; min-height: 108px; }
+    body.zrydy-unified .story-item,
+    body.zrydy-unified .story-create {
+        flex-basis: 72px;
+        width: 72px;
+        min-width: 72px;
+    }
+    body.zrydy-unified .story-item img,
+    body.zrydy-unified .story-item .story-avatar-fallback,
+    body.zrydy-unified .story-add-avatar {
+        width: 64px;
+        height: 64px;
+        min-height: 64px;
+    }
+    body.zrydy-unified .story-name { width: 72px; max-width: 72px; }
+}
