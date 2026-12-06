@@ -71,7 +71,8 @@
         <section class="public-posts-section">
             <h2>Posts</h2>
             {% for post in posts %}
-                <article class="public-post-row">
+                <article class="public-post-row {% if post['is_pinned'] %}is-pinned-post{% endif %}">
+                    {% if post['is_pinned'] %}<span class="profile-pinned-label">PINNED POST</span>{% endif %}
                     <p>{{ post['caption'] or '' }}</p>
                     {% if post['media_path'] and post['media_type'] == 'image' %}
                         <img class="public-post-media" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Post image">
@@ -79,6 +80,12 @@
                         <video class="public-post-media" controls src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
                     {% endif %}
                     <div class="profile-post-stats"><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
+                    {% if is_self %}
+                        <form class="profile-pin-form" method="POST" action="{{ url_for('toggle_pin_post', post_id=post['id']) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit">{{ 'Unpin from profile' if post['is_pinned'] else 'Pin to profile' }}</button>
+                        </form>
+                    {% endif %}
                 </article>
             {% else %}
                 <p class="muted">No posts yet.</p>
