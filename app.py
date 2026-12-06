@@ -96,7 +96,7 @@ def inspect_message_media(upload):
     }
     detected = signatures.get(extension)
     if extension == '.webm' and (upload.mimetype or '').startswith('audio/'):
-        detected = ('audio', header.startswith(b'\\x1aE\\xdf\\xa3'))
+        detected = ('audio', header.startswith(b'\x1aE\xdf\xa3'))
     if not filename or detected is None or not detected[1]:
         raise ValueError('That file type is not supported or does not match its contents.')
     return detected[0], f'{secrets.token_hex(16)}{extension}'
@@ -2268,6 +2268,7 @@ def admin_action():
         db.execute('DELETE FROM pulse_members WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM pulse_messages WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM group_messages WHERE group_id IN (SELECT id FROM groups WHERE owner_id = ?)', (target_id,))
+        db.execute('DELETE FROM group_members WHERE group_id IN (SELECT id FROM groups WHERE owner_id = ?)', (target_id,))
         db.execute('DELETE FROM group_messages WHERE sender_id = ?', (target_id,))
         db.execute('DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)', (target_id,))
@@ -2287,6 +2288,8 @@ def admin_action():
         db.execute('DELETE FROM likes WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM post_reactions WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM comments WHERE post_id = ?', (target_id,))
+        db.execute('DELETE FROM saved_posts WHERE post_id = ?', (target_id,))
+        db.execute('DELETE FROM reposts WHERE post_id = ?', (target_id,))
         db.execute('DELETE FROM posts WHERE id = ?', (target_id,))
         flash('Post removed.', 'success')
     else:
