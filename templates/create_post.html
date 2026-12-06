@@ -40,9 +40,17 @@
                 <textarea id="caption" name="caption" rows="6" maxlength="5000"
                           placeholder="Write something to share with your community..."></textarea>
 
-                <label class="field-label" for="media">Add a photo or video (optional)</label>
-                <input id="media" type="file" name="media" accept="image/*,video/*">
+                <label class="field-label" for="media">Add a photo or video</label>
+                <div class="creator-media-actions">
+                    <label class="creator-tool" for="media">＋ Upload media</label><input id="media" type="file" name="media" accept="image/*,video/*">
+                    <label class="creator-tool" for="camera-media">▣ Take photo</label><input id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment">
+                </div>
                 <p class="muted">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
+                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
+                    <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
+                </div>
+                <label class="field-label" for="soundtrack">Add background sound (optional audio file)</label><input id="soundtrack" type="file" name="soundtrack" accept="audio/*"><audio id="soundtrack-preview" controls hidden></audio>
 
                 <label class="toggle-row">
                     <span><strong>Publish as a Living Drop</strong><small>Mark this post as a Living Drop.</small></span>
@@ -64,5 +72,20 @@
         </section>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script>
+(function(){
+ const form=document.querySelector('form[action*="create_post"]'), main=document.getElementById('media'), camera=document.getElementById('camera-media');
+ const panel=document.getElementById('creator-preview'), img=document.getElementById('creator-image-preview'), video=document.getElementById('creator-video-preview'), filter=document.getElementById('creator-filter');
+ const sound=document.getElementById('soundtrack'), soundPreview=document.getElementById('soundtrack-preview'); let objectUrl='';
+ const chosen=()=>main.files[0]||camera.files[0]||null;
+ function show(file){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=file?URL.createObjectURL(file):'';panel.hidden=!file;img.hidden=true;video.hidden=true;if(!file)return;if(file.type.startsWith('image/')){img.src=objectUrl;img.hidden=false;}else if(file.type.startsWith('video/')){video.src=objectUrl;video.hidden=false;}}
+ main.addEventListener('change',()=>{camera.value='';show(chosen());}); camera.addEventListener('change',()=>{main.value='';show(chosen());});
+ filter.addEventListener('change',()=>{img.style.filter=filter.value;video.style.filter=filter.value;});
+ document.getElementById('creator-clear').onclick=()=>{main.value='';camera.value='';show(null);};
+ document.getElementById('creator-crop').onclick=async()=>{const file=chosen();if(!file||!file.type.startsWith('image/')){alert('Choose an image to crop.');return;}const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));const cropped=new File([blob],'zrydy-cropped.jpg',{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(cropped);if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;show(cropped);};
+ sound.addEventListener('change',()=>{soundPreview.hidden=!sound.files[0];if(sound.files[0])soundPreview.src=URL.createObjectURL(sound.files[0]);});
+ form.addEventListener('submit',e=>{if(!document.getElementById('caption').value.trim()&&!chosen()){e.preventDefault();alert('Add a caption or media before publishing.');}});
+})();
+</script>
 </body>
 </html>
