@@ -425,6 +425,16 @@ def init_postgres_db():
             story_id INTEGER NOT NULL REFERENCES stories(id), user_id INTEGER NOT NULL REFERENCES users(id),
             viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(story_id, user_id)
         )''',
+        '''CREATE TABLE IF NOT EXISTS story_reactions (
+            story_id INTEGER NOT NULL REFERENCES stories(id), user_id INTEGER NOT NULL REFERENCES users(id),
+            reaction TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(story_id, user_id)
+        )''',
+        '''CREATE TABLE IF NOT EXISTS story_replies (
+            id SERIAL PRIMARY KEY, story_id INTEGER NOT NULL REFERENCES stories(id),
+            user_id INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''',
         '''CREATE TABLE IF NOT EXISTS polls (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), question TEXT NOT NULL,
             options TEXT NOT NULL, expires_at TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -703,6 +713,16 @@ def init_db():
         db.execute('''CREATE TABLE IF NOT EXISTS story_views (
             story_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
             viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(story_id, user_id),
+            FOREIGN KEY(story_id) REFERENCES stories(id), FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS story_reactions (
+            story_id INTEGER NOT NULL, user_id INTEGER NOT NULL, reaction TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(story_id, user_id),
+            FOREIGN KEY(story_id) REFERENCES stories(id), FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS story_replies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, story_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+            body TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(story_id) REFERENCES stories(id), FOREIGN KEY(user_id) REFERENCES users(id)
         )''')
         db.execute('''CREATE TABLE IF NOT EXISTS polls (
@@ -1088,20 +1108,26 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     return posts, total_posts
 
 def get_active_stories():
-        db = get_db()
-        current_time = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
-        viewer_id = session.get('user_id', 0)
-        rows = db.execute(
-                '''SELECT s.*, u.username, u.full_name, u.profile_picture,
-                                    (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
-                                    EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?) AS viewed
-                     FROM stories s JOIN users u ON u.id = s.user_id
-                     WHERE s.expires_at > ?
-                         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = s.user_id)
-                     ORDER BY s.created_at DESC LIMIT 40''',
-                (viewer_id, current_time, viewer_id),
-        ).fetchall()
-        return [dict(row) for row in rows]
+    db = get_db()
+    current_time = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    viewer_id = session.get('user_id', 0)
+    rows = db.execute(
+        '''SELECT s.*, u.username, u.full_name, u.profile_picture,
+                  (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
+                  (SELECT COUNT(*) FROM story_reactions sr WHERE sr.story_id = s.id) AS reaction_count,
+                  (SELECT COUNT(*) FROM story_replies srp WHERE srp.story_id = s.id) AS reply_count,
+                  EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?) AS viewed
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.expires_at > ?
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+                    OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
+             )
+           ORDER BY s.created_at DESC LIMIT 40''',
+        (viewer_id, current_time, viewer_id, viewer_id),
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def search_users(query):
@@ -1687,7 +1713,7 @@ def create_story():
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
         try:
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, 'private', UPLOAD_FOLDER)
         except (MediaStorageError, OSError, ValueError):
             app.logger.exception('Story media upload failed')
             flash('Zrydy could not store that story. Please try again.', 'error')
@@ -1706,6 +1732,46 @@ def create_story():
     return redirect(url_for('dashboard'))
 
 
+@app.route('/story-asset/<int:story_id>')
+def story_asset(story_id):
+    now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    story = get_db().execute(
+        'SELECT id, user_id, media_path FROM stories WHERE id = ? AND expires_at > ?',
+        (story_id, now),
+    ).fetchone()
+    if story is None or not story['media_path']:
+        abort(404)
+    viewer_id = session.get('user_id', 0)
+    if viewer_id and get_db().execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (viewer_id, story['user_id'], story['user_id'], viewer_id),
+    ).fetchone():
+        abort(404)
+    media_path = story['media_path']
+    if is_storage_key(media_path, 'private'):
+        if not media_storage.enabled:
+            abort(404)
+        response = redirect(media_storage.signed_private_url(media_path), code=302)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+    if is_storage_key(media_path, 'public'):
+        if not media_storage.enabled:
+            abort(404)
+        return redirect(media_storage.public_url(media_path), code=302)
+    if '/' in media_path:
+        abort(404)
+    filename = Path(media_path).name
+    private_file = PRIVATE_UPLOAD_FOLDER / filename
+    directory = PRIVATE_UPLOAD_FOLDER if private_file.is_file() else Path(app.config['UPLOAD_FOLDER'])
+    response = send_from_directory(directory, filename, max_age=0)
+    response.headers['Cache-Control'] = 'private, no-store'
+    response.headers['Pragma'] = 'no-cache'
+    return response
+
+
 @app.route('/stories/<int:story_id>/view', methods=['POST'])
 @login_required
 def view_story(story_id):
@@ -1717,6 +1783,14 @@ def view_story(story_id):
     ).fetchone()
     if story is None:
         return jsonify({'error': 'Story is no longer available.'}), 404
+    if db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], story['user_id'], story['user_id'], session['user_id']),
+    ).fetchone():
+        return jsonify({'error': 'Story is no longer available.'}), 404
     existing = db.execute(
         'SELECT 1 FROM story_views WHERE story_id = ? AND user_id = ?',
         (story_id, session['user_id']),
@@ -1726,6 +1800,92 @@ def view_story(story_id):
         db.commit()
     count = fetch_scalar('SELECT COUNT(*) FROM story_views WHERE story_id = ?', (story_id,)) or 0
     return jsonify({'viewed': True, 'viewCount': count})
+
+
+@app.route('/stories/<int:story_id>/react', methods=['POST'])
+@login_required
+def react_to_story(story_id):
+    allowed_reactions = {'❤️', '😂', '😍', '🔥', '👏', '😮', '😢', '🎉'}
+    reaction = (request.get_json(silent=True) or {}).get('reaction', '')
+    if reaction not in allowed_reactions:
+        return jsonify({'error': 'Choose a supported reaction.'}), 400
+    db = get_db()
+    now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    story = db.execute(
+        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        (story_id, now),
+    ).fetchone()
+    if story is None:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], story['user_id'], story['user_id'], session['user_id']),
+    ).fetchone():
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    existing = db.execute(
+        'SELECT reaction FROM story_reactions WHERE story_id = ? AND user_id = ?',
+        (story_id, session['user_id']),
+    ).fetchone()
+    selected = ''
+    if existing and existing['reaction'] == reaction:
+        db.execute('DELETE FROM story_reactions WHERE story_id = ? AND user_id = ?', (story_id, session['user_id']))
+    else:
+        db.execute(
+            '''INSERT INTO story_reactions (story_id, user_id, reaction)
+               VALUES (?, ?, ?)
+               ON CONFLICT (story_id, user_id) DO UPDATE
+               SET reaction = excluded.reaction, created_at = CURRENT_TIMESTAMP''',
+            (story_id, session['user_id'], reaction),
+        )
+        selected = reaction
+    if selected and story['user_id'] != session['user_id']:
+        notify(
+            story['user_id'], session['user_id'], 'story_reaction',
+            f\"{session.get('username', 'Someone')} reacted {reaction} to your story.\",
+            url_for('dashboard', _anchor='stories'),
+        )
+    db.commit()
+    total = fetch_scalar('SELECT COUNT(*) FROM story_reactions WHERE story_id = ?', (story_id,)) or 0
+    return jsonify({'reaction': selected, 'total': total})
+
+
+@app.route('/stories/<int:story_id>/reply', methods=['POST'])
+@login_required
+def reply_to_story(story_id):
+    body = request.form.get('body', '').strip()[:500]
+    if not body:
+        return jsonify({'error': 'Write a reply first.'}), 400
+    db = get_db()
+    now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    story = db.execute(
+        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        (story_id, now),
+    ).fetchone()
+    if story is None:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?)
+           LIMIT 1''',
+        (session['user_id'], story['user_id'], story['user_id'], session['user_id']),
+    ).fetchone():
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    db.execute(
+        'INSERT INTO story_replies (story_id, user_id, body) VALUES (?, ?, ?)',
+        (story_id, session['user_id'], body),
+    )
+    if story['user_id'] != session['user_id']:
+        notify(
+            story['user_id'], session['user_id'], 'story_reply',
+            f\"{session.get('username', 'Someone')} replied to your story.\",
+            url_for('dashboard', _anchor='stories'),
+        )
+    db.commit()
+    return jsonify({'sent': True, 'message': 'Story reply sent.'})
 
 
 @app.route('/live')
