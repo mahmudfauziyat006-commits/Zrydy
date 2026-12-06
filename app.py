@@ -356,6 +356,10 @@ def init_postgres_db():
             id SERIAL PRIMARY KEY, scope TEXT NOT NULL, subject_hash TEXT NOT NULL,
             occurred_at TEXT NOT NULL
         )''',
+        '''CREATE TABLE IF NOT EXISTS hidden_conversations (
+            user_id INTEGER NOT NULL REFERENCES users(id), other_user_id INTEGER NOT NULL REFERENCES users(id),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id, other_user_id)
+        )''',
     ]
     for statement in statements:
         db.execute(statement)
@@ -662,6 +666,12 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY(muter_id, muted_id),
             FOREIGN KEY(muter_id) REFERENCES users(id), FOREIGN KEY(muted_id) REFERENCES users(id)
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS hidden_conversations (
+            user_id INTEGER NOT NULL, other_user_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(user_id, other_user_id),
+            FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(other_user_id) REFERENCES users(id)
         )''')
 
         db.execute('''CREATE TABLE IF NOT EXISTS admin_audit_logs (
@@ -1556,12 +1566,11 @@ def mark_notifications_read():
 def delete_conversation(user_id):
     db = get_db()
     db.execute(
-        '''DELETE FROM messages WHERE (sender_id = ? AND recipient_id = ?)
-           OR (sender_id = ? AND recipient_id = ?)''',
-        (session['user_id'], user_id, user_id, session['user_id']),
+        'INSERT INTO hidden_conversations (user_id, other_user_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        (session['user_id'], user_id),
     )
     db.commit()
-    flash('Conversation deleted from your inbox.', 'success')
+    flash('Conversation hidden from your inbox. The other person can still see their chat.', 'success')
     return redirect(url_for('messages'))
 
 
@@ -1582,10 +1591,13 @@ def messages():
                OR (m2.sender_id = u.id AND m2.recipient_id = ?)) AND m2.is_deleted = 0
             ORDER BY m2.created_at DESC, m2.id DESC LIMIT 1
         )
-        WHERE u.id != ?
+        WHERE u.id != ? AND NOT EXISTS (
+            SELECT 1 FROM hidden_conversations hc
+            WHERE hc.user_id = ? AND hc.other_user_id = u.id
+        )
         ORDER BY m.created_at DESC
         ''',
-        (session['user_id'], session['user_id'], session['user_id']),
+        (session['user_id'], session['user_id'], session['user_id'], session['user_id']),
     ).fetchall()
     groups = db.execute(
         '''
@@ -1689,6 +1701,7 @@ def conversation(user_id):
 
     db = get_db()
     now_presence = datetime.utcnow().isoformat(timespec='seconds')
+    db.execute('DELETE FROM hidden_conversations WHERE user_id = ? AND other_user_id = ?', (session['user_id'], user_id))
     db.execute('UPDATE users SET online = 1, last_seen = ? WHERE id = ?', (now_presence, session['user_id']))
     last_seen = other_user['last_seen'] if 'last_seen' in other_user.keys() else None
     if isinstance(last_seen, datetime):
@@ -1717,6 +1730,8 @@ def conversation(user_id):
                 return redirect(url_for('conversation', user_id=user_id))
             media.save(PRIVATE_UPLOAD_FOLDER / media_path)
         if body or media_path:
+            db.execute('DELETE FROM hidden_conversations WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)',
+                       (session['user_id'], user_id, user_id, session['user_id']))
             if app.config['AUTH_RATE_LIMITS_ENABLED']:
                 record_rate_limit_events('message-send', [message_subject])
             timer_hours = request.form.get('timer_hours', '720')
@@ -2305,6 +2320,7 @@ def admin_action():
         db.execute('DELETE FROM notifications WHERE actor_id = ?', (target_id,))
         db.execute('DELETE FROM messages WHERE sender_id = ? OR recipient_id = ?', (target_id, target_id))
         db.execute('DELETE FROM reports WHERE reporter_id = ?', (target_id,))
+        db.execute('DELETE FROM hidden_conversations WHERE user_id = ? OR other_user_id = ?', (target_id, target_id))
         db.execute('DELETE FROM story_views WHERE story_id IN (SELECT id FROM stories WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM poll_votes WHERE poll_id IN (SELECT id FROM polls WHERE user_id = ?)', (target_id,))
         db.execute('DELETE FROM pulse_members WHERE pulse_id IN (SELECT id FROM pulses WHERE user_id = ?)', (target_id,))
