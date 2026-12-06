@@ -1462,6 +1462,8 @@ def view_profile(user_id):
 @login_required
 def toggle_follow(user_id):
     if user_id == session['user_id'] or get_user_by_id(user_id) is None:
+        if request.headers.get('X-Requested-With') == 'fetch':
+            return jsonify({'error': 'You cannot follow this account.'}), 400
         return redirect(request.referrer or url_for('dashboard'))
     db = get_db()
     existing = db.execute('SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], user_id)).fetchone()
@@ -1471,6 +1473,9 @@ def toggle_follow(user_id):
         db.execute('INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)', (session['user_id'], user_id))
         notify(user_id, session['user_id'], 'follow', f"{session.get('username', 'Someone')} started following you.", url_for('dashboard', q=session.get('username', '')))
     db.commit()
+    following = existing is None
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return jsonify({'following': following})
     return redirect(request.referrer or url_for('dashboard'))
 
 
