@@ -797,6 +797,8 @@ def test_story_polls_can_be_created_voted_and_expire(client):
         'poll_options': 'Studio | Communities | Live video',
     })
     assert response.status_code == 302
+    dashboard = client.get('/dashboard')
+    assert dashboard.status_code == 200
 
     with app.app_context():
         db = get_db()
@@ -814,6 +816,8 @@ def test_story_polls_can_be_created_voted_and_expire(client):
         ).fetchone()
         assert poll is not None
         assert poll['question'] == 'Which feature should come first?'
+
+    assert f'data-story-poll-url="/stories/{story["id"]}/poll"'.encode() in dashboard.data
 
     initial = client.get(f"/stories/{story['id']}/poll")
     assert initial.status_code == 200
@@ -855,3 +859,58 @@ def test_story_polls_can_be_created_voted_and_expire(client):
         f"/stories/{story['id']}/poll",
         json={'option_index': 1},
     ).status_code == 404
+
+
+def test_account_deletion_removes_story_poll_relations(client):
+    from datetime import datetime, timedelta
+    from app import get_db
+
+    login(client)
+    expires = (datetime.utcnow() + timedelta(hours=24)).strftime('%Y-%m-%d %H:%M:%S')
+    with app.app_context():
+        db = get_db()
+        user_id = db.execute(
+            'SELECT id FROM users WHERE username = ?', ('zrydyuser',)
+        ).fetchone()['id']
+        story_id = db.execute(
+            '''INSERT INTO stories (user_id, caption, expires_at)
+               VALUES (?, 'Delete account story', ?) RETURNING id''',
+            (user_id, expires),
+        ).fetchone()['id']
+        db.execute(
+            'INSERT INTO story_views (story_id, user_id) VALUES (?, ?)',
+            (story_id, user_id),
+        )
+        db.execute(
+            'INSERT INTO story_reactions (story_id, user_id, reaction) VALUES (?, ?, ?)',
+            (story_id, user_id, '❤️'),
+        )
+        db.execute(
+            'INSERT INTO story_replies (story_id, user_id, body) VALUES (?, ?, ?)',
+            (story_id, user_id, 'My own story reply'),
+        )
+        poll_id = db.execute(
+            '''INSERT INTO polls (user_id, story_id, question, options, expires_at)
+               VALUES (?, ?, 'Delete this poll?', '["Yes", "No"]', ?) RETURNING id''',
+            (user_id, story_id, expires),
+        ).fetchone()['id']
+        db.execute(
+            'INSERT INTO poll_votes (poll_id, user_id, option_index) VALUES (?, ?, ?)',
+            (poll_id, user_id, 0),
+        )
+        db.commit()
+
+    deleted = client.post('/account/delete', data={
+        'password': 'secure-password-2026',
+    })
+    assert deleted.status_code == 302
+
+    with app.app_context():
+        db = get_db()
+        assert db.execute('SELECT id FROM users WHERE id = ?', (user_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM stories WHERE id = ?', (story_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM story_views WHERE story_id = ?', (story_id,)).fetchone() is None
+        assert db.execute('SELECT story_id FROM story_reactions WHERE story_id = ?', (story_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM story_replies WHERE story_id = ?', (story_id,)).fetchone() is None
+        assert db.execute('SELECT id FROM polls WHERE id = ?', (poll_id,)).fetchone() is None
+        assert db.execute('SELECT poll_id FROM poll_votes WHERE poll_id = ?', (poll_id,)).fetchone() is None
