@@ -9,11 +9,9 @@
         <a href="{{ url_for('messages') }}" aria-label="Inbox"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9993;</span><small>Inbox</small></a>
         <a href="{{ url_for('profile') }}" aria-label="Profile"{% if request.endpoint in ['profile', 'public_profile'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9679;</span><small>Profile</small></a>
         <a href="{{ url_for('settings_page') }}" aria-label="Settings"{% if request.endpoint == 'settings_page' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9881;</span><small>Settings</small></a>
+        {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}" aria-label="Admin"{% if request.endpoint == 'admin' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">&#9670;</span><small>Admin</small></a>{% endif %}
     </nav>
     <button class="zrydy-shell-theme" type="button" data-theme-toggle aria-label="Change color theme">Light mode</button>
-    {% if session.get('is_admin') %}
-        <a class="zrydy-shell-theme" href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin</a>
-    {% endif %}
 </aside>
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('explore') != '1' %} active{% endif %}" href="{{ url_for('dashboard') }}"{% if request.endpoint == 'dashboard' and request.args.get('explore') != '1' %} aria-current="page"{% endif %}><span aria-hidden="true">&#8962;</span><small>Home</small></a>
