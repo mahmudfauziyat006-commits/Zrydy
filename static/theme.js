@@ -42,6 +42,20 @@
 
     applyTheme(savedTheme === 'light' ? 'light' : 'dark');
     document.addEventListener('click', function (event) {
+        const passwordToggle = event.target.closest('[data-password-toggle]');
+        if (!passwordToggle) return;
+        const input = document.getElementById(passwordToggle.dataset.passwordToggle);
+        if (!input || input.disabled) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        passwordToggle.textContent = show ? 'Hide' : 'Show';
+        const label = input.labels && input.labels[0] ? input.labels[0].textContent.trim().toLowerCase() : 'password';
+        passwordToggle.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + label);
+        passwordToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+        input.focus();
+    });
+
+    document.addEventListener('click', function (event) {
         const createButton = event.target.closest('#desktop-create, #mobile-create');
         if (!createButton) return;
         const createUrl = createButton.dataset.createUrl;
