@@ -4,6 +4,8 @@
      data-reduce-motion="{{ 'true' if current_user_settings.appearance.reduce_motion else 'false' }}"
      data-larger-text="{{ 'true' if current_user_settings.appearance.larger_text else 'false' }}"
      data-low-data="{{ 'true' if current_user_settings.appearance.low_data_mode else 'false' }}"
-     data-theme-url="{{ url_for('update_theme_preference') }}">
+     data-theme-url="{{ url_for('update_theme_preference') }}"
+     data-presence-url="{{ url_for('presence_ping') if session.get('user_id') else '' }}"
+     data-notifications-url="{{ url_for('notifications') if session.get('user_id') else '' }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </div>
