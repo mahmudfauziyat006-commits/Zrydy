@@ -186,6 +186,9 @@ class PostgresDatabase:
     def commit(self):
         self.connection.commit()
 
+    def rollback(self):
+        self.connection.rollback()
+
     def close(self):
         self.connection.close()
 
@@ -865,6 +868,7 @@ def get_feed_posts(query='', feed_mode='for_you'):
     else:
         radar_clause = ''
     saved_clause = 'AND EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = ? AND s.post_id = p.id)' if feed_mode == 'saved' else ''
+    order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC'
     blocked_clause = 'AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = p.user_id)'
     blocked_clause += ' AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
     parameters = [query.strip(), search, search, search]
@@ -1231,7 +1235,7 @@ def dashboard():
         }
     query = request.args.get('q', '').strip()
     feed_mode = request.args.get('feed', 'for_you')
-    if feed_mode not in {'for_you', 'following', 'saved', 'live_radar', 'inner_circle', 'living_drops', 'chronos'}:
+    if feed_mode not in {'for_you', 'following', 'saved', 'live_radar', 'inner_circle', 'living_drops', 'chronos', 'trending'}:
         feed_mode = 'for_you'
     posts = get_feed_posts(query, feed_mode)
     for post in posts:
@@ -1831,6 +1835,42 @@ def delete_message(message_id):
     return redirect(url_for('conversation', user_id=message['recipient_id']))
 
 
+@app.route('/messages/<int:message_id>/forward', methods=['POST'])
+@login_required
+def forward_message(message_id):
+    db = get_db()
+    message = db.execute(
+        '''SELECT * FROM messages WHERE id = ? AND is_deleted = 0
+           AND (sender_id = ? OR recipient_id = ?)''',
+        (message_id, session['user_id'], session['user_id']),
+    ).fetchone()
+    if not message:
+        abort(404)
+    try:
+        recipient_id = int(request.form.get('recipient_id', '0'))
+    except (TypeError, ValueError):
+        recipient_id = 0
+    recipient = get_user_by_id(recipient_id)
+    if not recipient or recipient_id == session['user_id'] or recipient['is_suspended']:
+        flash('Choose an active member to forward this message to.', 'error')
+        return redirect(request.referrer or url_for('messages'))
+    forwarded_body = 'Forwarded: ' + ((message['body'] or 'Attachment')[:4900])
+    db.execute(
+        '''INSERT INTO messages (sender_id, recipient_id, body, media_path, media_type, is_read, expires_at)
+           VALUES (?, ?, ?, ?, ?, 0, ?)''',
+        (session['user_id'], recipient_id, forwarded_body, message['media_path'] or '',
+         message['media_type'] or 'text',
+         (datetime.utcnow() + timedelta(days=30)).isoformat(timespec='seconds')),
+    )
+    db.execute(
+        'DELETE FROM hidden_conversations WHERE (user_id = ? AND other_user_id = ?) OR (user_id = ? AND other_user_id = ?)',
+        (session['user_id'], recipient_id, recipient_id, session['user_id']),
+    )
+    notify(recipient_id, session['user_id'], 'message', 'Someone forwarded you a message.', url_for('conversation', user_id=session['user_id']))
+    db.commit()
+    return redirect(url_for('conversation', user_id=recipient_id))
+
+
 @app.route('/post/<int:post_id>/like', methods=['POST'])
 @login_required
 def toggle_like(post_id):
@@ -2046,50 +2086,100 @@ def toggle_repost(post_id):
 @app.route('/create-post', methods=['GET', 'POST'])
 @login_required
 def create_post():
-    if request.method == 'POST':
-        caption = request.form.get('caption', '').strip()
-        media = request.files.get('media') or request.files.get('camera_media')
-        is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
-        privacy = request.form.get('privacy', 'public').strip()
-        if privacy not in {'public', 'circle', 'private'}:
-            privacy = 'public'
+    if request.method == 'GET':
+        return render_template('create_post.html')
 
-        if not caption and not media:
-            flash('Please add a caption or media.', 'error')
-            return redirect(url_for('dashboard'))
+    db = get_db()
+    media = request.files.get('media') or request.files.get('camera_media')
+    soundtrack = request.files.get('soundtrack')
+    caption = request.form.get('caption', '').strip()[:5000]
+    privacy = request.form.get('privacy', 'public').strip()
+    if privacy not in {'public', 'circle', 'private'}:
+        privacy = 'public'
+    is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
-        music_path = ''
-        soundtrack = request.files.get('soundtrack')
-        if soundtrack and soundtrack.filename:
-            try:
-                sound_type, music_path = inspect_message_media(soundtrack)
-                if sound_type != 'audio':
-                    raise ValueError('Choose an audio file for the soundtrack.')
-                soundtrack.save(UPLOAD_FOLDER / music_path)
-            except ValueError as error:
-                flash(str(error), 'error')
-                return redirect(url_for('create_post'))
+    if not caption and not (media and media.filename):
+        flash('Please add a caption or photo/video before publishing.', 'error')
+        return redirect(url_for('create_post'))
 
-        media_path = ''
-        media_type = 'text'
+    media_path = ''
+    media_type = 'text'
+    music_path = ''
+    saved_paths = []
+
+    try:
         if media and media.filename:
-            filename = secure_filename(media.filename)
-            media_path = filename
-            media_type = 'image' if filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')) else 'video' if filename.lower().endswith(('.mp4', '.mov', '.avi', '.webm', '.mkv')) else 'file'
-            file_path = UPLOAD_FOLDER / filename
-            media.save(file_path)
+            safe_name = secure_filename(media.filename)
+            extension = Path(safe_name).suffix.lower()
+            allowed_media = {
+                '.jpg': 'image', '.jpeg': 'image', '.png': 'image', '.gif': 'image', '.webp': 'image',
+                '.mp4': 'video', '.m4v': 'video', '.mov': 'video', '.avi': 'video', '.webm': 'video',
+            }
+            media_type = allowed_media.get(extension, '')
+            if not safe_name or not media_type:
+                raise ValueError('Choose a supported photo or video file.')
+            media.stream.seek(0, os.SEEK_END)
+            media_size = media.stream.tell()
+            media.stream.seek(0)
+            if media_size > 200 * 1024 * 1024:
+                raise ValueError('Posts can contain media up to 200 MB.')
+            media_path = f"{secrets.token_hex(12)}_{safe_name}"
+            media.save(UPLOAD_FOLDER / media_path)
+            saved_paths.append(UPLOAD_FOLDER / media_path)
 
-        db = get_db()
-        db.execute(
-            'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy, music_path) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, music_path),
-        )
+        if soundtrack and soundtrack.filename:
+            sound_type, safe_sound_path = inspect_message_media(soundtrack)
+            if sound_type != 'audio':
+                raise ValueError('Choose an audio file for the soundtrack.')
+            music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
+            soundtrack.save(UPLOAD_FOLDER / music_path)
+            saved_paths.append(UPLOAD_FOLDER / music_path)
+
+        if app.config['DATABASE_URL']:
+            has_music_column = bool(fetch_scalar(
+                "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'posts' AND column_name = 'music_path'"
+            ))
+        else:
+            columns = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
+            has_music_column = 'music_path' in columns
+
+        if has_music_column:
+            db.execute(
+                'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy, music_path) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                (session['user_id'], caption, media_path, media_type, is_living_drop, privacy, music_path),
+            )
+        else:
+            if music_path:
+                raise RuntimeError('The soundtrack database field is not ready yet. Please try again after the app finishes updating.')
+            db.execute(
+                'INSERT INTO posts (user_id, caption, media_path, media_type, is_living_drop, privacy) VALUES (?, ?, ?, ?, ?, ?)',
+                (session['user_id'], caption, media_path, media_type, is_living_drop, privacy),
+            )
         db.commit()
-        flash('Post created successfully! Video uploads are capped at 10 minutes.', 'success')
-        return redirect(url_for('dashboard'))
+    except ValueError as error:
+        if hasattr(db, 'rollback'):
+            db.rollback()
+        for saved_path in saved_paths:
+            try:
+                saved_path.unlink(missing_ok=True)
+            except OSError:
+                app.logger.warning('Could not remove failed post upload: %s', saved_path)
+        flash(str(error), 'error')
+        return redirect(url_for('create_post'))
+    except Exception:
+        if hasattr(db, 'rollback'):
+            db.rollback()
+        app.logger.exception('Post creation failed for user_id=%s', session.get('user_id'))
+        for saved_path in saved_paths:
+            try:
+                saved_path.unlink(missing_ok=True)
+            except OSError:
+                app.logger.warning('Could not remove failed post upload: %s', saved_path)
+        flash('Zrydy could not publish that post. Your draft was not published; please try again or choose a smaller media file.', 'error')
+        return redirect(url_for('create_post'))
 
-    return render_template('create_post.html')
-
+    flash('Post published successfully.', 'success')
+    return redirect(url_for('dashboard'))
 
 @app.route('/submit-data', methods=['POST'])
 def submit_data():
