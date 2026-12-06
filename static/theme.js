@@ -41,6 +41,12 @@
     }
 
     applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+    document.addEventListener('click', function (event) {
+        const createButton = event.target.closest('#desktop-create, #mobile-create');
+        if (!createButton) return;
+        const createUrl = createButton.dataset.createUrl;
+        if (createUrl) window.location.assign(createUrl);
+    });
     window.zrydySetTheme = setTheme;
     function toggleTheme() {
         const next = body.classList.contains('dark-mode') ? 'light' : 'dark';

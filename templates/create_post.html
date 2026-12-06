@@ -2,239 +2,112 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#4f46e5">
-    <title>Create · Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create a post | Zrydy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
 </head>
-<body class="zrydy-unified social-body dark-mode creator-studio-page zrydy-shell-page">
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <div class="nav-actions">
-            <a href="{{ url_for('dashboard', feed='digest') }}">Daily Digest</a>
-            <a href="{{ url_for('help_board') }}">Help board</a>
-            <button type="button" class="theme-toggle" data-theme-toggle>Light mode</button>
+            <a href="{{ url_for('dashboard') }}">Daily Digest</a>
+            <a href="{{ url_for('me') }}">Me</a>
+            <a href="{{ url_for('messages') }}">Inbox</a>
         </div>
     </nav>
-    <main id="main-content" class="creator-studio create-workflows">
+    <main id="main-content" class="creator-studio">
         <header class="creator-studio-heading">
-            <div><p class="eyebrow">CREATE</p><h1>Make something meaningful</h1><p class="muted">Share knowledge, or make it easier for someone to help.</p></div>
-            <a class="outline-link" href="{{ url_for('dashboard', feed='digest') }}">Back to feed</a>
+            <div>
+                <p class="eyebrow">CREATE</p>
+                <h1>{{ "Edit draft" if draft else "Create a post" }}</h1>
+                <p class="muted">{% if draft %}Continue working on your saved post, or publish it when ready.{% else %}Share an update, an idea, or a photo with your community.{% endif %}</p>
+            </div>
+            <a class="outline-link" href="{{ url_for('me', section='drafts') if draft else url_for('dashboard') }}">Back</a>
         </header>
-        <div class="flash-stack">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
-            {% endwith %}
-        </div>
 
-        <nav class="create-flow-chooser seg" aria-label="Choose what to create">
-            <button type="button" data-flow-choice="post" aria-pressed="false">Share a post</button>
-            <button type="button" data-flow-choice="help" aria-pressed="false">Offer or request help</button>
-        </nav>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <p class="flash {{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
 
-        <section id="post-flow" class="create-flow-panel card" hidden>
-            <h2>Share a post</h2>
-            <form id="creator-form" method="POST" action="{{ url_for('create_post') }}" enctype="multipart/form-data">
+        <section class="card create-post-card">
+            <form method="POST" action="{{ url_for('create_post') }}" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="draft_id" value="{{ draft['id'] if draft else '' }}">
-                <div class="creator-studio-grid">
-                    <div class="creator-edit-column">
-                        <label class="field-label" for="post-type">Type</label>
-                        <select id="post-type" name="post_type" required>
-                            {% for value, label in [('text', 'Text'), ('image', 'Image'), ('video', 'Video'), ('link', 'Link')] %}
-                                <option value="{{ value }}" {% if draft and draft['post_type'] == value %}selected{% endif %}>{{ label }}</option>
-                            {% endfor %}
-                        </select>
+                {% if draft %}<input type="hidden" name="draft_id" value="{{ draft['id'] }}">{% endif %}
+                <input type="hidden" name="post_action" id="post-action" value="publish">
 
-                        <label class="field-label" for="content">Content</label>
-                        <textarea id="content" name="content" rows="5" maxlength="5000" placeholder="Share an idea, story, or useful link...">{{ draft['caption'] if draft else '' }}</textarea>
+                <label class="field-label" for="caption">What's on your mind?</label>
+                <textarea id="caption" name="caption" rows="6" maxlength="5000"
+                          placeholder="Write something to share with your community...">{{ draft['caption'] if draft else '' }}</textarea>
 
-                        <fieldset class="post-category-options">
-                            <legend class="field-label">Categories <span>(required, choose up to five)</span></legend>
-                            <div class="category-chips">
-                                {% for category in categories %}
-                                    <label class="chip">
-                                        <input type="checkbox" name="categories" value="{{ category['id'] }}"
-                                            data-category-slug="{{ category['slug'] }}"
-                                            {% if draft and category['id'] in draft['categories'] %}checked{% endif %}>
-                                        {{ category['name'] }}
-                                    </label>
-                                {% endfor %}
-                            </div>
-                        </fieldset>
-
-                        <label class="field-label" for="source-citation">Source or citation <span data-source-required-note hidden>(required for Research)</span></label>
-                        <textarea id="source-citation" name="source_citation" rows="2" maxlength="2000" placeholder="Add a publication, link, or citation">{{ draft['source_citation'] if draft else '' }}</textarea>
-
-                        <label class="field-label" for="post-to">Post to</label>
-                        <select id="post-to" name="post_to">
-                            <option value="followers" {% if not draft or not draft['group_id'] %}selected{% endif %}>My followers</option>
-                            <option value="study_group" {% if draft and draft['group_id'] %}selected{% endif %}>A study group I belong to</option>
-                        </select>
-                        <label class="field-label" for="group-id">Study group</label>
-                        <select id="group-id" name="group_id">
-                            <option value="">Choose a study group</option>
-                            {% for group in groups %}
-                                <option value="{{ group['id'] }}" {% if draft and draft['group_id'] == group['id'] %}selected{% endif %}>{{ group['name'] }}</option>
-                            {% endfor %}
-                        </select>
-
-                        <label class="field-label" for="media">Image or video file</label>
-                        <input type="file" id="media" name="media" accept="image/*,video/*">
-                        <p class="muted">Files are checked on the server. Maximum upload is {{ config['MAX_CONTENT_LENGTH'] // (1024 * 1024) }} MB.</p>
-                    </div>
-                    <div class="creator-preview-column">
-                        <section class="creator-preview live-post-preview" aria-label="Live preview">
-                            <strong>Live preview</strong>
-                            <p id="preview-content">{{ draft['caption'] if draft and draft['caption'] else 'Your post will appear here as you write.' }}</p>
-                            <img id="image-preview" alt="Selected image preview" hidden>
-                            <video id="video-preview" controls playsinline hidden></video>
-                            <a id="link-preview" target="_blank" rel="noopener noreferrer" hidden></a>
-                            <span id="preview-type" class="chip">{{ draft['post_type'] if draft else 'text' }}</span>
-                        </section>
-                    </div>
+                <label class="field-label" for="media">Add a photo or video</label>
+                <div class="creator-media-actions">
+                    <label class="creator-tool" for="media">＋ Upload media</label><input id="media" type="file" name="media" accept="image/*,video/*">
+                    <label class="creator-tool" for="camera-media">▣ Take photo</label><input id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment">
                 </div>
-                <footer class="creator-submit-row">
-                    <span class="muted">Published posts need at least one category. Research posts also need a source.</span>
-                    <button type="submit" name="action" value="draft" class="outline-link">Save draft</button>
-                    <button id="publish-post" type="submit" name="action" value="publish" disabled>Publish</button>
-                </footer>
-            </form>
+                <p class="muted">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
+                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
+                    <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
+                </div>
+                {% if draft and draft['media_path'] %}
+                    <div class="me-current-draft-media"><p class="muted">Currently attached media (keep it or choose a replacement above):</p>
+                    {% if draft['media_type'] == 'image' %}<img src="{{ url_for('uploaded_file', filename=draft['media_path']) }}" alt="Current draft media">
+                    {% elif draft['media_type'] == 'video' %}<video controls playsinline src="{{ url_for('uploaded_file', filename=draft['media_path']) }}"></video>{% endif %}
+                    </div>
+                {% endif %}
+                <label class="field-label" for="soundtrack">Add background sound (optional audio file)</label><input id="soundtrack" type="file" name="soundtrack" accept="audio/*"><audio id="soundtrack-preview" controls hidden></audio>
 
-            {% if drafts %}
-                <section class="saved-drafts card" aria-label="Saved drafts">
-                    <h3>Your drafts</h3>
-                    {% for saved_draft in drafts %}
-                        <a href="{{ url_for('create_post', draft=saved_draft['id'], flow='post') }}">
-                            {{ saved_draft['caption'][:80] or 'Untitled ' ~ saved_draft['post_type'] ~ ' draft' }}
-                        </a>
-                    {% endfor %}
-                </section>
-            {% endif %}
-        </section>
+                <label class="toggle-row">
+                    <span><strong>Publish as a Living Drop</strong><small>Mark this post as a Living Drop.</small></span>
+                    <input type="checkbox" name="living_drop" {% if draft and draft['is_living_drop'] %}checked{% endif %}>
+                </label>
 
-        <section id="help-flow" class="create-flow-panel card" hidden>
-            <h2>Offer or request help</h2>
-            <form method="POST" action="{{ url_for('create_help') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <label class="field-label" for="request-type">I want to</label>
-                <select id="request-type" name="request_type" required>
-                    <option value="offer">Offer help</option>
-                    <option value="request">Request help</option>
+                <label class="field-label" for="privacy">Who can see this post?</label>
+                <select id="privacy" name="privacy">
+                    <option value="public" {% if draft and draft['privacy'] == 'public' %}selected{% endif %}>Everyone</option>
+                    <option value="circle" {% if draft and draft['privacy'] == 'circle' %}selected{% endif %}>My circle</option>
+                    <option value="private" {% if draft and draft['privacy'] == 'private' %}selected{% endif %}>Only me</option>
                 </select>
-                <label class="field-label" for="skill-category">Skill category</label>
-                <select id="skill-category" name="skill_category_id" required>
-                    <option value="">Choose a category</option>
-                    {% for category in categories %}
-                        <option value="{{ category['id'] }}">{{ category['name'] }}</option>
-                    {% endfor %}
-                </select>
-                <label class="field-label" for="help-description">Description</label>
-                <textarea id="help-description" name="description" rows="4" minlength="10" maxlength="2000" required placeholder="What kind of help would be useful?"></textarea>
-                <label class="field-label" for="time-estimate">Time estimate</label>
-                <input id="time-estimate" name="time_estimate" maxlength="120" required placeholder="e.g. 30 minutes">
-                <label class="field-label" for="location-mode">Where</label>
-                <select id="location-mode" name="location_mode" required>
-                    <option value="remote">Remote</option>
-                    <option value="in_person">In person</option>
-                </select>
-                <label class="field-label" for="urgency">Urgency</label>
-                <select id="urgency" name="urgency" required>
-                    <option value="low">Low</option>
-                    <option value="normal" selected>Normal</option>
-                    <option value="urgent">Urgent</option>
-                </select>
-                <button type="submit">Share help post</button>
+
+                <div class="creator-submit-row">
+                    <a class="outline-link" href="{{ url_for('me', section='drafts') if draft else url_for('dashboard') }}">Cancel</a>
+                    <button type="submit" class="creator-save-draft" data-post-action="draft">{{ 'Save draft changes' if draft else 'Save as draft' }}</button>
+                    <button type="submit" class="creator-publish-button" data-post-action="publish">{{ 'Publish now' if draft else 'Publish post' }}</button>
+                </div>
             </form>
-            <a class="outline-link" href="{{ url_for('help_board') }}">Browse the help board</a>
         </section>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
-    <script>
-        const flowChoices = document.querySelectorAll('[data-flow-choice]');
-        const postFlow = document.getElementById('post-flow');
-        const helpFlow = document.getElementById('help-flow');
-        function setFlow(flow) {
-            postFlow.hidden = flow !== 'post';
-            helpFlow.hidden = flow !== 'help';
-            flowChoices.forEach(button => {
-                const selected = button.dataset.flowChoice === flow;
-                button.classList.toggle('selected', selected);
-                button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-            });
-        }
-        flowChoices.forEach(button => button.addEventListener('click', () => setFlow(button.dataset.flowChoice)));
-        setFlow({{ ('help' if initial_flow == 'help' else 'post') | tojson }});
-
-        const contentInput = document.getElementById('content');
-        const previewContent = document.getElementById('preview-content');
-        const postType = document.getElementById('post-type');
-        const previewType = document.getElementById('preview-type');
-        const categoryInputs = Array.from(document.querySelectorAll('input[name="categories"]'));
-        const publishButton = document.getElementById('publish-post');
-        const sourceCitation = document.getElementById('source-citation');
-        const sourceRequiredNote = document.querySelector('[data-source-required-note]');
-        const postTo = document.getElementById('post-to');
-        const groupId = document.getElementById('group-id');
-        const mediaInput = document.getElementById('media');
-        const imagePreview = document.getElementById('image-preview');
-        const videoPreview = document.getElementById('video-preview');
-        const linkPreview = document.getElementById('link-preview');
-
-        function updatePostFields() {
-            const research = categoryInputs.some(input => input.checked && input.dataset.categorySlug === 'research');
-            sourceRequiredNote.hidden = !research;
-            groupId.hidden = postTo.value !== 'study_group';
-            mediaInput.accept = postType.value === 'image' ? 'image/*' : postType.value === 'video' ? 'video/*' : 'image/*,video/*';
-            previewType.textContent = postType.value;
-            publishButton.disabled = !categoryInputs.some(input => input.checked);
-            linkPreview.hidden = postType.value !== 'link' || !contentInput.value.trim();
-            if (!linkPreview.hidden) {
-                try {
-                    const target = new URL(contentInput.value.trim());
-                    if (target.protocol !== 'https:') throw new Error('Unsupported link scheme');
-                    linkPreview.href = target.href;
-                    linkPreview.textContent = target.href;
-                } catch (error) {
-                    linkPreview.hidden = true;
-                }
-            }
-        }
-        contentInput.addEventListener('input', () => {
-            previewContent.textContent = contentInput.value || 'Your post will appear here as you write.';
-            updatePostFields();
-        });
-        categoryInputs.forEach(input => input.addEventListener('change', updatePostFields));
-        postType.addEventListener('change', updatePostFields);
-        postTo.addEventListener('change', updatePostFields);
-        mediaInput.addEventListener('change', () => {
-            const file = mediaInput.files[0];
-            imagePreview.hidden = true;
-            videoPreview.hidden = true;
-            if (!file) return;
-            const url = URL.createObjectURL(file);
-            if (file.type.startsWith('image/')) {
-                imagePreview.src = url;
-                imagePreview.hidden = false;
-            } else if (file.type.startsWith('video/')) {
-                videoPreview.src = url;
-                videoPreview.hidden = false;
-            }
-        });
-        document.getElementById('creator-form').addEventListener('submit', event => {
-            const publishing = event.submitter && event.submitter.value === 'publish';
-            const research = categoryInputs.some(input => input.checked && input.dataset.categorySlug === 'research');
-            contentInput.required = publishing;
-            sourceCitation.required = publishing && research;
-            mediaInput.required = publishing && ['image', 'video'].includes(postType.value);
-            groupId.required = publishing && postTo.value === 'study_group';
-            if (publishing && !event.currentTarget.checkValidity()) {
-                event.preventDefault();
-                event.currentTarget.reportValidity();
-            }
-        });
-        updatePostFields();
-    </script>
+<script>
+(function(){
+ const form=document.querySelector('.create-post-card form'), main=document.getElementById('media'), camera=document.getElementById('camera-media');
+ const panel=document.getElementById('creator-preview'), img=document.getElementById('creator-image-preview'), video=document.getElementById('creator-video-preview'), filter=document.getElementById('creator-filter');
+ const sound=document.getElementById('soundtrack'), soundPreview=document.getElementById('soundtrack-preview'); let objectUrl='';
+ const chosen=()=>main.files[0]||camera.files[0]||null;
+ function show(file){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=file?URL.createObjectURL(file):'';panel.hidden=!file;img.hidden=true;video.hidden=true;if(!file)return;if(file.type.startsWith('image/')){img.src=objectUrl;img.hidden=false;}else if(file.type.startsWith('video/')){video.src=objectUrl;video.hidden=false;}}
+ main.addEventListener('change',()=>{camera.value='';show(chosen());}); camera.addEventListener('change',()=>{main.value='';show(chosen());});
+ filter.addEventListener('change',()=>{img.style.filter=filter.value;video.style.filter=filter.value;});
+ document.getElementById('creator-clear').onclick=()=>{main.value='';camera.value='';show(null);};
+ document.getElementById('creator-crop').onclick=async()=>{const file=chosen();if(!file||!file.type.startsWith('image/')){alert('Choose an image to crop.');return;}const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));const cropped=new File([blob],'zrydy-cropped.jpg',{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(cropped);if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;show(cropped);filter.value='none';img.style.filter='none';};
+ sound.addEventListener('change',()=>{soundPreview.hidden=!sound.files[0];if(sound.files[0])soundPreview.src=URL.createObjectURL(sound.files[0]);});
+ let processing=false;
+ form.addEventListener('click',e=>{const action=e.target.closest('[data-post-action]');if(action)document.getElementById('post-action').value=action.dataset.postAction;});
+ form.addEventListener('submit',async e=>{
+   if(processing)return;
+   if(!document.getElementById('caption').value.trim()&&!chosen()){e.preventDefault();alert('Add a caption or media before publishing.');return;}
+   const file=chosen();
+   if(file&&file.type.startsWith('image/')&&filter.value!=='none'){
+     e.preventDefault();const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+     const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,0,0);
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92)),edited=new File([blob],'zrydy-edited.jpg',{type:'image/jpeg'}),transfer=new DataTransfer();transfer.items.add(edited);
+     if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;
+     filter.value='none';show(edited);processing=true;form.requestSubmit();
+   }
+ });
+})();
+</script>
 </body>
 </html>

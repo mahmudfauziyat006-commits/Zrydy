@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#101315">
     <title>@{{ user['username'] }} | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -16,7 +16,7 @@
         </form>
         <div class="nav-actions">
             <a href="{{ url_for('dashboard') }}">Home</a>
-            {% if session.get('user_id') %}<a href="{{ url_for('profile') }}">Settings</a>{% else %}<a href="{{ url_for('login') }}">Log in</a>{% endif %}
+            {% if session.get('user_id') %}<a href="{{ url_for('me') }}">Me</a>{% else %}<a href="{{ url_for('login') }}">Log in</a>{% endif %}
             <button class="theme-toggle" type="button" data-theme-toggle>Light mode</button>
         </div>
     </nav>

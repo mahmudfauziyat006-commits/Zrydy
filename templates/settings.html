@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Settings | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feature-pack-4') }}">
 </head>
 <body class="zrydy-unified social-body zrydy-shell-page {{ 'light-mode' if settings.appearance.theme == 'light' else 'dark-mode' }}{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
     {% include "_zrydy_shell.html" %}
@@ -45,8 +45,6 @@
                     <form method="post" action="{{ url_for('settings_page', section=section) }}" data-auto-save>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="section" value="profile">
-                        <label for="city">City</label>
-                        <input id="city" name="city" maxlength="100" value="{{ user['city'] or '' }}" autocomplete="address-level2">
                         <label class="toggle-row"><span><strong>Show me in Nearby</strong><small>Use only your city to suggest relevant local help.</small></span><input type="checkbox" name="show_in_nearby" {% if settings.privacy.show_in_nearby %}checked{% endif %}></label>
                         <button type="submit">Save profile settings</button>
                     </form>

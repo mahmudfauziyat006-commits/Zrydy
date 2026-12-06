@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101820">
+    <meta name="description" content="Your Zrydy profile, posts, saved posts, drafts, and community.">
+    <title>Me | Zrydy</title>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+    {% include "base.html" %}
+    <nav class="topbar zrydy-topbar">
+        <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
+        <form class="search-form" action="{{ url_for('dashboard') }}" method="GET">
+            <input type="search" name="q" placeholder="Search Zrydy" aria-label="Search Zrydy">
+        </form>
+        <div class="nav-actions">
+            <a href="{{ url_for('dashboard') }}">Home</a>
+            <a href="{{ url_for('create_post') }}">Create</a>
+            <a href="{{ url_for('profile') }}">Edit profile</a>
+            <button type="button" class="theme-toggle" data-theme-toggle>Light mode</button>
+        </div>
+    </nav>
+
+    <main id="main-content" class="me-hub">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            <div class="flash-stack">
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}" role="status">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endwith %}
+
+        <section class="me-profile-card">
+            {% if user['banner_picture'] %}
+                <img class="me-banner" src="{{ url_for('uploaded_file', filename=user['banner_picture']) }}" alt="">
+            {% else %}
+                <div class="me-banner me-banner-fallback"></div>
+            {% endif %}
+            <div class="me-profile-main">
+                {% if user['profile_picture'] %}
+                    <img class="me-avatar" src="{{ url_for('uploaded_file', filename=user['profile_picture']) }}" alt="{{ user['full_name'] }} profile picture">
+                {% else %}
+                    <div class="me-avatar me-avatar-fallback">{{ user['full_name'][:1] }}</div>
+                {% endif %}
+                <div class="me-identity">
+                    <p class="me-eyebrow">YOUR ZRYDY SPACE</p>
+                    <h1>{{ user['full_name'] }}</h1>
+                    <p class="me-handle">@{{ user['username'] }}</p>
+                    <p class="me-bio">{{ user['bio'] or 'Add a short bio to introduce yourself.' }}</p>
+                    <p class="me-presence">{{ user['presence_state'] or 'Sparked' }}</p>
+                </div>
+                <a class="me-edit-profile" href="{{ url_for('profile') }}">Edit profile</a>
+            </div>
+
+            <nav class="me-stat-grid" aria-label="Your activity">
+                <a href="{{ url_for('me', section='posts') }}" class="{% if section == 'posts' %}active{% endif %}">
+                    <strong>{{ counts['posts'] }}</strong><span>Posts</span>
+                </a>
+                <a href="{{ url_for('me', section='drafts') }}" class="{% if section == 'drafts' %}active{% endif %}">
+                    <strong>{{ counts['drafts'] }}</strong><span>Drafts</span>
+                </a>
+                <a href="{{ url_for('me', section='saved') }}" class="{% if section == 'saved' %}active{% endif %}">
+                    <strong>{{ counts['saved'] }}</strong><span>Saved</span>
+                </a>
+                <a href="{{ url_for('me', section='followers') }}" class="{% if section == 'followers' %}active{% endif %}">
+                    <strong>{{ counts['followers'] }}</strong><span>Followers</span>
+                </a>
+                <a href="{{ url_for('me', section='following') }}" class="{% if section == 'following' %}active{% endif %}">
+                    <strong>{{ counts['following'] }}</strong><span>Following</span>
+                </a>
+            </nav>
+        </section>
+
+        <section class="me-content-section">
+            <div class="me-section-heading">
+                <div>
+                    <p class="me-eyebrow">YOUR ACTIVITY</p>
+                    <h2>{% if section == 'posts' %}Your posts{% elif section == 'drafts' %}Your drafts{% elif section == 'saved' %}Saved posts{% elif section == 'followers' %}People following you{% else %}People you follow{% endif %}</h2>
+                </div>
+                {% if section in ['posts', 'drafts'] %}
+                    <a class="me-create-button" href="{{ url_for('create_post') }}">＋ Create post</a>
+                {% endif %}
+            </div>
+
+            {% if section in ['posts', 'drafts', 'saved'] %}
+                <div class="me-post-list">
+                    {% for post in posts %}
+                        <article class="me-post-card">
+                            <div class="me-post-topline">
+                                {% if section == 'drafts' %}<span class="me-draft-label">PRIVATE DRAFT</span>{% elif section == 'saved' %}<span class="me-saved-label">SAVED POST</span>{% else %}<span class="me-post-label">YOUR POST</span>{% endif %}
+                                <time>{{ post['created_at'] }}</time>
+                            </div>
+                            {% if post['caption'] %}<p class="me-post-caption">{{ post['caption'] }}</p>{% endif %}
+                            {% if post['media_path'] and post['media_type'] == 'image' %}
+                                <img class="me-post-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
+                            {% elif post['media_path'] and post['media_type'] == 'video' %}
+                                <video class="me-post-media" controls playsinline src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                            {% endif %}
+                            {% if post['music_path'] %}<audio class="me-post-audio" controls preload="none" src="{{ url_for('uploaded_file', filename=post['music_path']) }}"></audio>{% endif %}
+                            {% if section == 'saved' %}
+                                <p class="me-post-byline">By <a href="{{ url_for('view_profile', user_id=post['user_id']) }}">@{{ post['username'] }}</a></p>
+                                <form method="POST" action="{{ url_for('toggle_saved_post', post_id=post['id']) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="me-secondary-action" type="submit">Remove from saved</button>
+                                </form>
+                            {% elif section == 'drafts' %}
+                                <div class="me-draft-actions">
+                                    <a class="me-secondary-action" href="{{ url_for('edit_draft', post_id=post['id']) }}">Edit draft</a>
+                                    <form method="POST" action="{{ url_for('publish_draft', post_id=post['id']) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="me-primary-action" type="submit">Publish</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('delete_draft', post_id=post['id']) }}" onsubmit="return confirm('Delete this draft permanently?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="me-danger-action" type="submit">Delete</button>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <div class="me-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
+                                <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                            {% endif %}
+                        </article>
+                    {% else %}
+                        <div class="me-empty-state">
+                            <span aria-hidden="true">{% if section == 'posts' %}✦{% elif section == 'drafts' %}▤{% else %}▣{% endif %}</span>
+                            <h3>{% if section == 'posts' %}No posts yet{% elif section == 'drafts' %}No drafts saved{% else %}Nothing saved yet{% endif %}</h3>
+                            <p>{% if section == 'posts' %}Share your first update with the Zrydy community.{% elif section == 'drafts' %}Save an unfinished post as a draft and it will stay private here.{% else %}Save posts from your feed and they will appear here.{% endif %}</p>
+                            {% if section in ['posts', 'drafts'] %}<a class="me-create-button" href="{{ url_for('create_post') }}">Create a post</a>{% else %}<a class="me-create-button" href="{{ url_for('dashboard') }}">Explore the feed</a>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="me-people-list">
+                    {% for person in people %}
+                        <article class="me-person-row">
+                            <a class="me-person-avatar-link" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                                {% if person['profile_picture'] %}
+                                    <img class="me-person-avatar" src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">
+                                {% else %}
+                                    <span class="me-person-avatar me-person-avatar-fallback">{{ person['full_name'][:1] }}</span>
+                                {% endif %}
+                            </a>
+                            <a class="me-person-identity" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                                <strong>{{ person['full_name'] }}</strong><span>@{{ person['username'] }}</span>
+                            </a>
+                            <form method="POST" action="{{ url_for('toggle_follow', user_id=person['id']) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="{% if person['following'] %}me-following-button{% else %}me-follow-button{% endif %}">{{ 'Following' if person['following'] else 'Follow' }}</button>
+                            </form>
+                        </article>
+                    {% else %}
+                        <div class="me-empty-state">
+                            <span aria-hidden="true">◎</span>
+                            <h3>{% if section == 'followers' %}No followers yet{% else %}You are not following anyone yet{% endif %}</h3>
+                            <p>{% if section == 'followers' %}When people follow you, they will appear in this list.{% else %}Discover people and follow accounts you enjoy.{% endif %}</p>
+                            <a class="me-create-button" href="{{ url_for('dashboard', explore='1') }}">Find people</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    </main>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

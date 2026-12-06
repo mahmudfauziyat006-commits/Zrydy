@@ -1,0 +1,163 @@
+name: Validate Zrydy recovery branch
+
+on:
+  push:
+    branches:
+      - recovery/restore-app-py-2026-12-05
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      SECRET_KEY: zrydy-ci-only-test-secret
+      DATABASE_PATH: /tmp/zrydy-validation.sqlite3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q app.py zrydy
+      - name: Start application and verify database migrations
+        run: |
+          python - <<'PY'
+          import app
+          client = app.app.test_client()
+          response = client.get('/health')
+          assert response.status_code == 200, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              users = {row['name'] for row in db.execute('PRAGMA table_info(users)').fetchall()}
+              messages = {row['name'] for row in db.execute('PRAGMA table_info(messages)').fetchall()}
+              posts = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
+              tables = {row['name'] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+              assert {'is_suspended', 'suspension_reason'} <= users
+              assert {'edited_at', 'read_at', 'is_deleted', 'expires_at'} <= messages
+              assert {'music_path', 'draft'} <= posts
+              assert {'hidden_conversations', 'admin_audit_logs'} <= tables
+              db.execute(
+                  'INSERT INTO users (full_name, username, email, password_hash, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?)',
+                  ('CI Member', 'ci_member', 'ci-member@example.test', 'not-a-real-login-hash', '', '')
+              )
+              db.commit()
+              user_id = app.fetch_scalar('SELECT id FROM users WHERE username = ?', ('ci_member',))
+              db.execute(
+                  'INSERT INTO users (full_name, username, email, password_hash, bio, profile_picture) VALUES (?, ?, ?, ?, ?, ?)',
+                  ('CI Recipient', 'ci_recipient', 'ci-recipient@example.test', 'not-a-real-login-hash', '', '')
+              )
+              db.commit()
+              recipient_id = app.fetch_scalar('SELECT id FROM users WHERE username = ?', ('ci_recipient',))
+          with client.session_transaction() as session:
+              session['user_id'] = user_id
+              session['username'] = 'ci_member'
+              session['_csrf_token'] = 'ci-only-csrf-token'
+          response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Caption-only post test'
+          })
+          assert response.status_code == 302, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              assert app.fetch_scalar('SELECT COUNT(*) FROM posts WHERE user_id = ?', (user_id,)) == 1
+              first_post_id = app.fetch_scalar('SELECT id FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1', (user_id,))
+              db.execute('INSERT INTO saved_posts (user_id, post_id) VALUES (?, ?)', (user_id, first_post_id))
+              db.commit()
+          assert client.get('/me').status_code == 200
+          assert client.get('/me?section=saved').status_code == 200
+          draft_response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Private draft test',
+              'post_action': 'draft'
+          })
+          assert draft_response.status_code == 302, draft_response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              draft_id = app.fetch_scalar(
+                  'SELECT id FROM posts WHERE user_id = ? AND draft = 1 ORDER BY id DESC LIMIT 1',
+                  (user_id,)
+              )
+              assert draft_id
+          assert client.get('/me?section=drafts').status_code == 200
+          public_profile_response = client.get('/profile/{}'.format(user_id))
+          assert public_profile_response.status_code == 200
+          assert b'Private draft test' not in public_profile_response.data
+          with app.app.app_context():
+              db = app.get_db()
+              db.execute(
+                  'INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)',
+                  (recipient_id, user_id)
+              )
+              db.execute(
+                  'INSERT INTO follows (follower_id, followed_id) VALUES (?, ?)',
+                  (user_id, recipient_id)
+              )
+              db.commit()
+          followers_response = client.get('/me?section=followers')
+          following_response = client.get('/me?section=following')
+          assert followers_response.status_code == 200 and b'ci_recipient' in followers_response.data
+          assert following_response.status_code == 200 and b'ci_recipient' in following_response.data
+          publish_draft_response = client.post('/draft/{}/publish'.format(draft_id), data={
+              'csrf_token': 'ci-only-csrf-token'
+          })
+          assert publish_draft_response.status_code == 302
+          with app.app.app_context():
+              db = app.get_db()
+              assert app.fetch_scalar('SELECT draft FROM posts WHERE id = ?', (draft_id,)) == 0
+          from io import BytesIO
+          response = client.post('/create-post', data={
+              'csrf_token': 'ci-only-csrf-token',
+              'caption': 'Photo post test',
+              'media': (BytesIO(b'\xff\xd8\xfftest-image'), 'ci-photo.jpg'),
+              'soundtrack': (BytesIO(b'ID3test-audio'), 'ci-soundtrack.mp3')
+          }, content_type='multipart/form-data')
+          assert response.status_code == 302, response.get_data(as_text=True)
+          with app.app.app_context():
+              db = app.get_db()
+              saved = db.execute(
+                  'SELECT media_path, music_path FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+                  (user_id,)
+              ).fetchone()
+              assert saved and saved['media_path'] and saved['music_path']
+          with app.app.app_context():
+              db = app.get_db()
+              db.execute(
+                  'INSERT INTO messages (sender_id, recipient_id, body, media_path, media_type, is_read) VALUES (?, ?, ?, ?, ?, 0)',
+                  (user_id, recipient_id, 'Original chat message', '', 'text')
+              )
+              db.commit()
+              message_id = app.fetch_scalar('SELECT id FROM messages WHERE sender_id = ? ORDER BY id DESC LIMIT 1', (user_id,))
+          edit_response = client.post('/messages/{}/edit'.format(message_id), data={
+              'csrf_token': 'ci-only-csrf-token', 'body': 'Edited chat message'
+          })
+          assert edit_response.status_code == 302
+          forward_response = client.post('/messages/{}/forward'.format(message_id), data={
+              'csrf_token': 'ci-only-csrf-token', 'recipient_id': recipient_id
+          })
+          assert forward_response.status_code == 302
+          delete_response = client.post('/message/{}/delete'.format(message_id), data={
+              'csrf_token': 'ci-only-csrf-token'
+          })
+          assert delete_response.status_code == 302
+          print('Delete message redirect target:', delete_response.headers.get('Location'))
+          with app.app.app_context():
+              db = app.get_db()
+              deleted_value = app.fetch_scalar('SELECT is_deleted FROM messages WHERE id = ?', (message_id,))
+              print('Original message is_deleted value:', deleted_value)
+              assert deleted_value == 1, 'Message delete route did not soft-delete the original message.'
+              assert app.fetch_scalar('SELECT COUNT(*) FROM messages WHERE sender_id = ? AND recipient_id = ? AND body LIKE ?', (user_id, recipient_id, 'Forwarded:%')) == 1
+          dashboard_response = client.get('/dashboard')
+          assert dashboard_response.status_code == 200, dashboard_response.get_data(as_text=True)
+          trending_response = client.get('/dashboard?feed=trending')
+          assert trending_response.status_code == 200, trending_response.get_data(as_text=True)
+          print('Zrydy startup, migrations, posts, private drafts, Me hub, follower lists, chat actions, dashboard, and trending feed passed.')
+          PY

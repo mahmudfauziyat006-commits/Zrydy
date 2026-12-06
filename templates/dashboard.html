@@ -11,7 +11,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Zrydy Feed</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feed-chat-actions') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -23,7 +23,7 @@
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
             <a href="{{ url_for('messages') }}#notifications" id="notification-link"><span aria-hidden="true">◉</span><b>{% if unread_notification_count %}{{ unread_notification_count }}{% endif %}</b><small>Alerts</small></a>
-            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('me') }}">Me</a>
             <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
             <form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form>
@@ -42,17 +42,11 @@
         <article class="threaded-comment" id="comment-{{ comment['id'] }}">
             <p><strong>{{ comment['full_name'] }}</strong>: {{ comment['body'] }}</p>
             <div class="comment-helpful-row">
-                <form action="{{ url_for('toggle_comment_helpful', comment_id=comment['id']) }}" method="POST">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" aria-pressed="{{ 'true' if comment['marked_helpful'] else 'false' }}">
-                        {{ 'Marked helpful' if comment['marked_helpful'] else 'Mark helpful' }} · {{ comment['helpful_count'] }}
-                    </button>
-                </form>
                 <details>
                     <summary>Reply</summary>
                     <form action="{{ url_for('add_comment', post_id=post_id) }}" method="POST">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="parent_comment_id" value="{{ comment['id'] }}">
+                        <input type="hidden" name="parent_id" value="{{ comment['id'] }}">
                         <input type="text" name="comment" maxlength="2000" placeholder="Write a reply" required>
                         <button type="submit">Reply</button>
                     </form>
@@ -112,43 +106,29 @@
                 <span>{{ post_count }} posts · page {{ page }} of {{ page_count }}</span>
             </div>
             {% if session.get('user_id') %}
-                <form class="digest-mode-form" method="POST" action="{{ url_for('set_feed_mode') }}" aria-label="Daily Digest mode">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="seg" role="group" aria-label="Choose feed mode">
-                        {% for value, label in [('chronological', 'Chronological'), ('recommended', 'Recommended'), ('my_categories', 'My categories')] %}
-                            <button type="submit" name="feed_mode" value="{{ value }}" class="{% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
+                <div class="digest-mode-form" aria-label="Choose your feed">
+                    <form method="GET" action="{{ url_for('dashboard') }}" class="feed-primary-tabs" role="group" aria-label="Main feed tabs">
+                        {% for value, label in [('for_you', 'For You'), ('following', 'Following'), ('saved', 'Saved')] %}
+                            <button type="submit" name="feed" value="{{ value }}" class="feed-tab {% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-current="page" aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
                         {% endfor %}
-                    </div>
-                    <p class="muted" aria-live="polite">
-                        {% if feed_mode == 'chronological' %}Newest first from people and categories you follow.
-                        {% elif feed_mode == 'my_categories' %}Only posts in categories you follow.
-                        {% else %}Ranked by category and profile matches, plus posts marked helpful. Likes and replies do not affect ranking.{% endif %}
-                    </p>
-                </form>
-            {% endif %}
-            {% if session.get('user_id') %}
-                <section class="category-panel card" aria-labelledby="categories-heading">
-                    <div><h2 id="categories-heading">Your categories</h2><p class="muted">Follow topics to shape your Daily Digest.</p></div>
-                    <form class="category-search" method="GET" action="{{ url_for('dashboard') }}">
-                        <input type="hidden" name="feed" value="digest">
-                        <input type="search" name="category_q" value="{{ category_query }}" placeholder="Search categories" aria-label="Search categories">
-                        <button type="submit">Search</button>
                     </form>
-                    <div class="category-chips">
-                        {% for category in categories %}
-                            <form method="POST" action="{{ url_for('toggle_category_follow', category_id=category['id']) }}">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <input type="hidden" name="category_q" value="{{ category_query }}">
-                                <input type="hidden" name="page" value="{{ page }}">
-                                <button class="chip {% if category['followed'] %}selected{% endif %}" type="submit" aria-pressed="{{ 'true' if category['followed'] else 'false' }}">
-                                    {{ 'Following' if category['followed'] else 'Follow' }} · {{ category['name'] }}
-                                </button>
-                            </form>
-                        {% else %}
-                            <p class="muted">No categories match that search.</p>
-                        {% endfor %}
-                    </div>
-                </section>
+                    <details class="feed-more-menu" {% if feed_mode not in ['for_you', 'following', 'saved'] %}open{% endif %}>
+                        <summary><span>Explore more feeds</span><span aria-hidden="true">⌄</span></summary>
+                        <div class="feed-more-grid">
+                            {% for value, label, hint in [
+                                ('trending', 'Trending', 'Posts getting the most conversations'),
+                                ('latest', 'Latest', 'Newest posts first'),
+                                ('inner_circle', 'Inner Circle', 'Updates from people you follow'),
+                                ('living_drops', 'Living Drops', 'Ongoing updates'),
+                                ('live_radar', 'Live Radar', 'Fresh activity from the last 72 hours')
+                            ] %}
+                                <a class="feed-more-option {% if feed_mode == value %}selected{% endif %}" href="{{ url_for('dashboard', feed=value, q=query if query else none) }}" {% if feed_mode == value %}aria-current="page"{% endif %}>
+                                    <strong>{{ label }}</strong><small>{{ hint }}</small>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </details>
+                </div>
             {% endif %}
             {% if query %}
                 <p class="digest-search-note">Showing digest matches for “{{ query }}”. <a href="{{ url_for('dashboard', feed='digest') }}">Clear search</a></p>
@@ -230,7 +210,6 @@
                         </details>
                     </div>
                     <aside class="post-actions" aria-label="Post actions">
-                        <form action="{{ url_for('toggle_post_helpful', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-pressed="{{ 'true' if post['marked_helpful'] else 'false' }}"><span>✓</span><small>{{ 'Helpful · ' ~ post['trusted_helpful_count'] if post['marked_helpful'] else 'Mark helpful' }}</small></button></form>
                         <div class="reaction-control">
                             <button class="reaction-toggle {% if post['my_reaction'] %}selected{% endif %}" type="button" aria-expanded="false" aria-label="Choose reaction" data-reaction-toggle>
                                 <span data-current-reaction>{{ post['my_reaction'] or '＋' }}</span><small data-reaction-total>{{ post['reaction_total'] }} react{% if post['reaction_total'] != 1 %}ions{% else %}ion{% endif %}</small>
@@ -421,6 +400,98 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
         }
+
+        // Social actions use background requests so the feed stays in place.
+        document.addEventListener('submit', async function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement)) return;
+            const actionUrl = new URL(form.action, window.location.href);
+            const path = actionUrl.pathname;
+            const isPostAction = /^\/post\/\d+\/(like|comment|repost|save)$/.test(path);
+            const isFollowAction = /^\/user\/\d+\/follow$/.test(path);
+            if (!isPostAction && !isFollowAction) return;
+
+            event.preventDefault();
+            const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+            if (submitButton) submitButton.disabled = true;
+            form.setAttribute('aria-busy', 'true');
+            try {
+                const csrf = form.querySelector('input[name="csrf_token"]')?.value || document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const response = await fetch(actionUrl, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: {'X-Requested-With': 'fetch', 'X-CSRFToken': csrf}
+                });
+                if (response.redirected) throw new Error('Your session may have expired. Please log in again.');
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'That action could not be completed.');
+
+                const card = form.closest('.post-card');
+                if (path.endsWith('/like') && card) {
+                    const button = form.querySelector('button');
+                    button.classList.toggle('is-liked', Boolean(result.liked));
+                    button.setAttribute('aria-label', result.liked ? 'Unlike post' : 'Like post');
+                    const label = button.querySelector('small');
+                    if (label) label.textContent = result.liked ? 'Liked' : 'Like';
+                    showToast(result.liked ? 'Post liked.' : 'Like removed.');
+                } else if (path.endsWith('/repost') && card) {
+                    const button = form.querySelector('button');
+                    const label = button?.querySelector('small');
+                    if (label) label.textContent = result.repostCount;
+                    if (button) button.setAttribute('aria-label', result.reposted ? 'Undo repost' : 'Repost');
+                    showToast(result.reposted ? 'Post reposted.' : 'Repost removed.');
+                } else if (path.endsWith('/save') && card) {
+                    const button = form.querySelector('button');
+                    const label = button?.querySelector('small');
+                    if (label) label.textContent = result.saved ? 'Saved' : 'Save';
+                    if (button) button.setAttribute('aria-label', result.saved ? 'Remove saved post' : 'Save post');
+                    showToast(result.saved ? 'Post saved.' : 'Removed from saved posts.');
+                } else if (path.endsWith('/comment') && card) {
+                    const input = form.querySelector('[name="comment"]');
+                    const commentText = result.comment || (input && input.value.trim());
+                    if (commentText) {
+                        const panel = form.closest('.comments-panel');
+                        let list = panel.querySelector('.comments-list');
+                        if (!list) {
+                            panel.querySelector('.muted')?.remove();
+                            list = document.createElement('div');
+                            list.className = 'comments-list';
+                            panel.insertBefore(list, form);
+                        }
+                        const item = document.createElement('article');
+                        item.className = 'threaded-comment';
+                        const line = document.createElement('p');
+                        const author = document.createElement('strong');
+                        author.textContent = {{ user['full_name']|tojson }};
+                        line.append(author, document.createTextNode(': ' + commentText));
+                        item.appendChild(line);
+                        list.appendChild(item);
+                        if (input) input.value = '';
+                        const commentLink = card.querySelector('a[href$="-comments"] small');
+                        if (commentLink) commentLink.textContent = result.commentCount;
+                        panel.open = true;
+                    }
+                    showToast('Comment posted.');
+                } else if (isFollowAction) {
+                    const button = form.querySelector('button');
+                    if (button) {
+                        if (form.classList.contains('quick-follow')) {
+                            button.textContent = result.following ? '✓' : '+';
+                            button.setAttribute('aria-label', result.following ? 'Unfollow account' : 'Follow account');
+                        } else {
+                            button.textContent = result.following ? 'Following' : 'Follow';
+                        }
+                    }
+                    showToast(result.following ? 'You are now following this account.' : 'You unfollowed this account.');
+                }
+            } catch (error) {
+                showToast(error.message || 'Please try again.');
+            } finally {
+                if (submitButton) submitButton.disabled = false;
+                form.removeAttribute('aria-busy');
+            }
+        });
 
         function floatReaction(card, emoji, button) {
             const cardRect = card.getBoundingClientRect();

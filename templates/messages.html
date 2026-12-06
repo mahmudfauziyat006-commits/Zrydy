@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Messages | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feature-pack-4') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -27,6 +27,19 @@
                 {% endfor %}
                 <form method="POST" action="{{ url_for('mark_notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Mark all notifications read</button></form>
             </section>
+            <div class="new-message-box">
+                <details>
+                    <summary>Report a problem with Zrydy</summary>
+                    <form method="POST" action="{{ url_for('report_content') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="target_type" value="problem">
+                        <input type="hidden" name="target_id" value="{{ session['user_id'] }}">
+                        <label for="problem-reason">Describe the inconvenience or issue</label>
+                        <textarea id="problem-reason" name="reason" maxlength="500" required placeholder="Tell our team what went wrong..."></textarea>
+                        <button type="submit">Send report</button>
+                    </form>
+                </details>
+            </div>
             <div class="new-message-box">
                 <h2>Start a conversation</h2>
                 {% for person in users %}

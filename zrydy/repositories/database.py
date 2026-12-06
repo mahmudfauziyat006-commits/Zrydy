@@ -21,7 +21,9 @@ class PostgresDatabase:
         return self.connection.execute(sql.replace("?", "%s"), parameters)
 
     def executemany(self, sql, parameters):
-        return self.connection.executemany(sql.replace("?", "%s"), parameters)
+        with self.connection.cursor() as cursor:
+            cursor.executemany(sql.replace("?", "%s"), parameters)
+            return cursor
 
     def commit(self):
         self.connection.commit()
