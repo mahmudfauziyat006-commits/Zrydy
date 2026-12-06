@@ -1840,7 +1840,7 @@ def react_to_story(story_id):
     if selected and story['user_id'] != session['user_id']:
         notify(
             story['user_id'], session['user_id'], 'story_reaction',
-            f\"{session.get('username', 'Someone')} reacted {reaction} to your story.\",
+            f"{session.get('username', 'Someone')} reacted {reaction} to your story.",
             url_for('dashboard', _anchor='stories'),
         )
     db.commit()
@@ -1877,7 +1877,7 @@ def reply_to_story(story_id):
     if story['user_id'] != session['user_id']:
         notify(
             story['user_id'], session['user_id'], 'story_reply',
-            f\"{session.get('username', 'Someone')} replied to your story.\",
+            f"{session.get('username', 'Someone')} replied to your story.",
             url_for('dashboard', _anchor='stories'),
         )
     db.commit()
