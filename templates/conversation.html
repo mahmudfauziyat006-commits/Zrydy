@@ -32,7 +32,7 @@
             {% endif %}
             <div class="message-list">
                 {% for message in messages %}
-                    <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}">
+                    <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}" data-message-id="{{ message['id'] }}">
                         {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
                         <p>{{ message['body'] }}</p>
                         <time>{{ message['created_at'] }}{% if message['edited_at'] %} · edited{% endif %}{% if message['sender_id'] == session['user_id'] and message['is_read'] %} · Seen{% endif %}</time>
@@ -52,7 +52,7 @@
             <form class="reply-form" method="POST" enctype="multipart/form-data" action="{{ url_for('conversation', user_id=other_user['id']) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input id="chat-body" type="text" name="body" placeholder="Write a reply..." autocomplete="off"><label class="chat-expiry-label" for="chat-expiry">Delete after</label><select id="chat-expiry" name="timer_hours"><option value="720" selected>30 days (default)</option><option value="168">7 days</option><option value="24">24 hours</option><option value="0">Never</option></select>
-                <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><label class="chat-camera-icon" for="chat-camera" title="Take a photo">▣</label><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><div id="chat-media-preview" aria-live="polite" hidden><img id="chat-preview-image" alt="Attachment preview" hidden><video id="chat-preview-video" controls hidden></video><audio id="chat-preview-audio" controls hidden></audio><button type="button" id="chat-clear-media">Remove attachment</button></div>
+                <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><label class="chat-camera-icon" for="chat-camera" title="Take a photo">▣</label><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><div id="chat-media-preview" aria-live="polite" hidden><img id="chat-preview-image" alt="Attachment preview" hidden><video id="chat-preview-video" controls hidden></video><audio id="chat-preview-audio" controls hidden></audio><button type="button" id="chat-crop-media">Crop image</button><button type="button" id="chat-clear-media">Remove attachment</button></div>
                 <button type="button" class="tool-button" id="chat-emoji">😊</button>
                 <button type="button" class="tool-button" id="chat-sticker">Sticker</button>
                 <button type="button" id="record-voice" aria-label="Voice note" title="Voice note">🎙</button>
@@ -68,7 +68,18 @@
             const response = await fetch('/presence/status/' + presence.dataset.userId);
             if (response.ok) { const status = await response.json(); presence.textContent = presence.textContent.split(' · ')[0] + ' · ' + (status.online ? 'Online' : 'Offline'); }
         }
-        refreshPresence(); setInterval(refreshPresence, 30000);
+        async function refreshReceipts() {
+            const response = await fetch('/messages/{{ other_user['id'] }}/receipts');
+            if (response.ok) {
+                const result = await response.json();
+                const seen = new Set(result.seen.map(String));
+                document.querySelectorAll('.message-bubble.sent[data-message-id]').forEach(function (bubble) {
+                    const time = bubble.querySelector('time');
+                    if (time && seen.has(bubble.dataset.messageId) && !time.textContent.includes('Seen')) time.textContent += ' · Seen';
+                });
+            }
+        }
+        refreshPresence(); refreshReceipts(); setInterval(refreshPresence, 30000); setInterval(refreshReceipts, 10000);
         let chatPreviewUrl = '';
         function previewChatFile(file) {
             const box=document.getElementById('chat-media-preview');
@@ -83,6 +94,13 @@
         }
         document.getElementById('chat-media').addEventListener('change',function(){document.getElementById('chat-camera').value='';previewChatFile(this.files[0]);});
         document.getElementById('chat-camera').addEventListener('change',function(){document.getElementById('chat-media').value='';previewChatFile(this.files[0]);});
+        document.getElementById('chat-crop-media').addEventListener('click',async function(){
+            const input=document.getElementById('chat-media').files.length?document.getElementById('chat-media'):document.getElementById('chat-camera');
+            const file=input.files[0];if(!file||!file.type.startsWith('image/')){alert('Choose an image first.');return;}
+            const bitmap=await createImageBitmap(file),side=Math.min(bitmap.width,bitmap.height),canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;
+            canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92)),cropped=new File([blob],'chat-cropped.jpg',{type:'image/jpeg'}),transfer=new DataTransfer();transfer.items.add(cropped);input.files=transfer.files;previewChatFile(cropped);
+        });
         document.getElementById('chat-clear-media').addEventListener('click',function(){document.getElementById('chat-media').value='';document.getElementById('chat-camera').value='';previewChatFile(null);});
         document.getElementById('chat-emoji').onclick = function () { document.getElementById('chat-body').value += ' 😊 ❤️ 😂 🔥'; };
         document.getElementById('chat-sticker').onclick = function () { document.getElementById('chat-body').value += ' [sticker: 🎉]'; };
