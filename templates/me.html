@@ -121,7 +121,13 @@
                                 </div>
                             {% else %}
                                 <div class="me-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
-                                <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                <div class="me-draft-actions">
+                                    <form method="POST" action="{{ url_for('toggle_pin_post', post_id=post['id']) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="{{ 'me-primary-action' if post['is_pinned'] else 'me-secondary-action' }}" type="submit">{{ 'Unpin from profile' if post['is_pinned'] else 'Pin to profile' }}</button>
+                                    </form>
+                                    <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                </div>
                             {% endif %}
                         </article>
                     {% else %}
