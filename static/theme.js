@@ -352,4 +352,35 @@
             openPalette();
         }
     });
+    // The feed advances cleanly one post at a time with scrolling or arrow keys.
+    const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
+    if (feedCards.length) {
+        document.documentElement.classList.add('zrydy-post-scroll');
+        document.addEventListener('keydown', function (event) {
+            if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const active = event.target;
+            if (active && active.closest && active.closest('input, textarea, select, button, a, summary, [contenteditable="true"], [role="textbox"]')) return;
+            const centre = window.innerHeight * 0.45;
+            let currentIndex = 0;
+            let nearestDistance = Infinity;
+            feedCards.forEach(function (card, index) {
+                const rect = card.getBoundingClientRect();
+                const distance = Math.abs((rect.top + Math.min(rect.height, window.innerHeight) * 0.35) - centre);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    currentIndex = index;
+                }
+            });
+            const forward = event.key === 'ArrowDown' || event.key === 'PageDown';
+            const nextIndex = Math.max(0, Math.min(feedCards.length - 1, currentIndex + (forward ? 1 : -1)));
+            if (nextIndex === currentIndex) return;
+            event.preventDefault();
+            feedCards[nextIndex].scrollIntoView({
+                behavior: body.classList.contains('zrydy-reduced-motion') ? 'auto' : 'smooth',
+                block: 'start'
+            });
+        });
+    }
+
 })();
