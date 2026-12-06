@@ -67,7 +67,7 @@ jobs:
           response = client.post('/create-post', data={
               'csrf_token': 'ci-only-csrf-token',
               'caption': 'Photo post test',
-              'media': (BytesIO(b'\\xff\\xd8\\xfftest-image'), 'ci-photo.jpg'),
+              'media': (BytesIO(b'\xff\xd8\xfftest-image'), 'ci-photo.jpg'),
               'soundtrack': (BytesIO(b'ID3test-audio'), 'ci-soundtrack.mp3')
           }, content_type='multipart/form-data')
           assert response.status_code == 302, response.get_data(as_text=True)
