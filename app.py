@@ -1335,6 +1335,49 @@ def change_password():
     return redirect(url_for('profile'))
 
 
+@app.route('/friends')
+@login_required
+def friends():
+    db = get_db()
+    user_id = session['user_id']
+    query = request.args.get('q', '').strip()[:80]
+    pattern = '%' + query.casefold() + '%'
+    cutoff = (datetime.utcnow() - timedelta(minutes=2)).isoformat(timespec='seconds')
+    rows = db.execute(
+        '''
+        SELECT u.id, u.full_name, u.username, u.profile_picture, u.online, u.last_seen,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = u.id
+               ) THEN 1 ELSE 0 END AS following,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM follows f WHERE f.follower_id = u.id AND f.followed_id = ?
+               ) THEN 1 ELSE 0 END AS follows_you
+        FROM users u
+        WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+          AND (? = '' OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                 OR (b.blocker_id = u.id AND b.blocked_id = ?)
+          )
+        ORDER BY following DESC, follows_you DESC, COALESCE(u.online, 0) DESC, u.username ASC
+        LIMIT 150
+        ''',
+        (user_id, user_id, user_id, query, pattern, pattern, user_id, user_id),
+    ).fetchall()
+    people = [dict(row) for row in rows]
+    for person in people:
+        person['is_online'] = bool(person.get('online')) and bool(person.get('last_seen')) and str(person['last_seen']) >= cutoff.replace('T', ' ')
+    friends_list = [person for person in people if person['following'] and person['follows_you']]
+    following_list = [person for person in people if person['following'] and not person['follows_you']]
+    followers_list = [person for person in people if person['follows_you'] and not person['following']]
+    suggested_list = [person for person in people if not person['following'] and not person['follows_you']]
+    return render_template(
+        'friends.html', friends=friends_list, following=following_list,
+        followers=followers_list, suggestions=suggested_list, query=query,
+    )
+
+
 @app.route('/dashboard')
 def dashboard():
     if 'user_id' in session:
@@ -1432,11 +1475,58 @@ def dashboard():
         for person in people:
             person['following'] = bool(db.execute('SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?', (session['user_id'], person['id'])).fetchone())
             person['blocked'] = bool(db.execute('SELECT 1 FROM blocks WHERE blocker_id = ? AND blocked_id = ?', (session['user_id'], person['id'])).fetchone())
+    friends_online = []
+    trending_tags = []
+    if 'user_id' in session:
+        db = get_db()
+        cutoff = (datetime.utcnow() - timedelta(minutes=2)).isoformat(timespec='seconds').replace('T', ' ')
+        online_rows = db.execute(
+            '''
+            SELECT u.id, u.full_name, u.username, u.profile_picture, u.last_seen
+            FROM users u
+            WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+              AND COALESCE(u.online, 0) = 1 AND u.last_seen >= ?
+              AND (
+                  EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = u.id)
+                  OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = u.id AND f.followed_id = ?)
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks b
+                  WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                     OR (b.blocker_id = u.id AND b.blocked_id = ?)
+              )
+            ORDER BY u.last_seen DESC LIMIT 8
+            ''',
+            (session['user_id'], cutoff, session['user_id'], session['user_id'], session['user_id'], session['user_id']),
+        ).fetchall()
+        friends_online = [dict(row) for row in online_rows]
+
+    trend_rows = get_db().execute(
+        '''SELECT caption, hashtags FROM posts
+           WHERE COALESCE(draft, 0) = 0 AND COALESCE(privacy, 'public') = 'public'
+           ORDER BY created_at DESC, id DESC LIMIT 300'''
+    ).fetchall()
+    trend_counts = {}
+    for trend_row in trend_rows:
+        post_tags = set()
+        for raw_text in (trend_row['caption'] or '', trend_row['hashtags'] or ''):
+            for token in str(raw_text).split():
+                tag = token.strip(".,!?;:()[]{}<>\\\"'").lower()
+                if tag.startswith('#') and 2 <= len(tag) <= 36:
+                    post_tags.add(tag[1:])
+        for tag in post_tags:
+            trend_counts[tag] = trend_counts.get(tag, 0) + 1
+    trending_tags = [
+        {'name': name, 'count': count}
+        for name, count in sorted(trend_counts.items(), key=lambda item: (-item[1], item[0]))[:5]
+    ]
+
     signature_feature = build_signature_feature(user, people, query)
     return render_template(
         'dashboard.html', user=user, posts=posts, people=people, query=query,
         feed_mode=feed_mode, stories=get_active_stories(), pulses=get_active_pulses(), signature_feature=signature_feature,
         post_count=total_posts, page=page, page_count=page_count, category_query='', feed_error=False,
+        friends_online=friends_online, trending_tags=trending_tags,
     )
 
 
