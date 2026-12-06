@@ -281,3 +281,30 @@ body.zrydy-unified.auth-page.light-mode .auth-container p {color:#55506f}
     width:100%;margin:14px auto 40px;
   }
 }
+
+
+/* One-post-at-a-time feed scrolling */
+html.zrydy-post-scroll {
+  scroll-snap-type:y mandatory;
+  scroll-padding-top:84px;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+  scroll-margin-top:84px;
+  min-height:min(72vh,760px);
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
+  max-height:min(62vh,620px);
+  object-fit:contain;
+  background:#06091b;
+}
+body.zrydy-shell-page .zrydy-feed-layout .digest-pagination,
+body.zrydy-shell-page .zrydy-feed-layout .caught-up {
+  scroll-snap-align:start;
+  scroll-margin-top:84px;
+  min-height:28vh;
+}
+@media (prefers-reduced-motion:reduce) {
+  html.zrydy-post-scroll {scroll-behavior:auto}
+}
