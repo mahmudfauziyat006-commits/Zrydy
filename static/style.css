@@ -5845,3 +5845,47 @@ body.zrydy-unified .story-close {
 @media (max-width: 600px) {
     body.zrydy-unified .story-viewer-card { border-radius: 0; }
 }
+
+
+/* Full-width, readable password entry on sign-in, sign-up and account settings. */
+.zrydy-password-field {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.zrydy-password-field input {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 58px;
+  height: 58px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.zrydy-password-field .zrydy-password-toggle {
+  flex: 0 0 auto;
+  min-width: 58px;
+  min-height: 58px;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.auth-container,
+.auth-container form,
+.settings-content form:has(.zrydy-password-field) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 480px) {
+  .zrydy-password-field { gap: 6px; }
+  .zrydy-password-field input { min-height: 56px; height: 56px; padding: 12px; font-size: 16px; }
+  .zrydy-password-field .zrydy-password-toggle { min-width: 54px; min-height: 56px; padding-inline: 9px; }
+}
