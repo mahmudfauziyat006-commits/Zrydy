@@ -352,20 +352,19 @@
             openPalette();
         }
     });
-    // One deliberate wheel or swipe gesture advances exactly one feed post.
-    const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
+    // Capture feed gestures before page widgets can swallow them.
+    const feedCards = Array.from(document.querySelectorAll('body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card'));
     if (feedCards.length) {
         document.documentElement.classList.add('zrydy-post-scroll');
         let feedMoveLocked = false;
+        let wheelGestureTimer = null;
         let touchStartY = null;
         function nearestFeedCard() {
-            const anchor = Math.min(window.innerHeight * 0.32, 260);
+            const anchor = Math.min(window.innerHeight * 0.22, 180);
             let best = 0, distance = Infinity;
             feedCards.forEach(function (card, index) {
                 const rect = card.getBoundingClientRect();
-                const d = rect.bottom <= 0 ? Math.abs(rect.bottom) + 10000 :
-                    rect.top >= window.innerHeight ? rect.top - window.innerHeight + 10000 :
-                    Math.abs(rect.top - anchor);
+                const d = Math.abs(rect.top - anchor);
                 if (d < distance) { distance = d; best = index; }
             });
             return best;
@@ -380,31 +379,33 @@
                 behavior: body.classList.contains('zrydy-reduced-motion') ? 'auto' : 'smooth',
                 block: 'start'
             });
-            window.setTimeout(function () { feedMoveLocked = false; }, 720);
+            window.setTimeout(function () { feedMoveLocked = false; }, 900);
         }
         function isInteractive(target) {
-            return target && target.closest && target.closest('input, textarea, select, button, a, summary, audio, video, [contenteditable="true"], [role="textbox"]');
+            return target && target.closest && target.closest('input, textarea, select, button, a, summary, audio, video, [contenteditable="true"], [role="textbox"], .modal, dialog');
         }
-        window.addEventListener('wheel', function (event) {
-            if (isInteractive(event.target) || Math.abs(event.deltaY) < Math.abs(event.deltaX) || Math.abs(event.deltaY) < 18) return;
+        document.addEventListener('wheel', function (event) {
+            if (isInteractive(event.target) || Math.abs(event.deltaY) < Math.abs(event.deltaX) || Math.abs(event.deltaY) < 12) return;
             event.preventDefault();
+            if (wheelGestureTimer) return;
             moveFeed(event.deltaY > 0 ? 1 : -1);
-        }, {passive:false});
+            wheelGestureTimer = window.setTimeout(function () { wheelGestureTimer = null; }, 850);
+        }, {passive:false, capture:true});
         document.addEventListener('touchstart', function (event) {
             if (event.touches.length === 1 && !isInteractive(event.target)) touchStartY = event.touches[0].clientY;
             else touchStartY = null;
-        }, {passive:true});
+        }, {passive:true, capture:true});
         document.addEventListener('touchend', function (event) {
             if (touchStartY === null || !event.changedTouches.length) return;
             const delta = touchStartY - event.changedTouches[0].clientY;
             touchStartY = null;
-            if (Math.abs(delta) > 45) moveFeed(delta > 0 ? 1 : -1);
-        }, {passive:true});
+            if (Math.abs(delta) > 45 && !isInteractive(event.target)) moveFeed(delta > 0 ? 1 : -1);
+        }, {passive:true, capture:true});
         document.addEventListener('keydown', function (event) {
             if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isInteractive(event.target)) return;
             event.preventDefault();
             moveFeed(event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1);
-        });
+        }, true);
     }
 
 })();
