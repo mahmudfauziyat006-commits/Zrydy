@@ -1189,9 +1189,19 @@ def uploaded_message_file(filename):
             abort(404)
         return redirect(media_storage.signed_private_url(filename), code=302)
     directory = PRIVATE_UPLOAD_FOLDER if (PRIVATE_UPLOAD_FOLDER / filename).is_file() else Path(app.config['UPLOAD_FOLDER'])
+    media_mime = None
+    if message['media_type'] == 'audio':
+        media_mime = {
+            '.webm': 'audio/webm',
+            '.ogg': 'audio/ogg',
+            '.mp3': 'audio/mpeg',
+            '.wav': 'audio/wav',
+            '.m4a': 'audio/mp4',
+        }.get(Path(filename).suffix.lower(), 'application/octet-stream')
     response = send_from_directory(
         directory,
         filename,
+        mimetype=media_mime,
         as_attachment=message['media_type'] == 'file',
         max_age=0,
     )
