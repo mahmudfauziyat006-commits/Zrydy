@@ -84,7 +84,7 @@
             <form class="reply-form" method="POST" enctype="multipart/form-data" action="{{ url_for('conversation', user_id=other_user['id']) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input id="chat-body" type="text" name="body" placeholder="Write a reply..." autocomplete="off"><label class="chat-expiry-label" for="chat-expiry">Delete after</label><select id="chat-expiry" name="timer_hours"><option value="720" selected>30 days (default)</option><option value="168">7 days</option><option value="24">24 hours</option><option value="0">Never</option></select>
-                <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><button class="chat-camera-icon" type="button" id="chat-camera-launch" title="Open camera" aria-label="Open camera">▣</button><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><div id="chat-media-preview" aria-live="polite" hidden><img id="chat-preview-image" alt="Attachment preview" hidden><video id="chat-preview-video" controls hidden></video><audio id="chat-preview-audio" controls hidden></audio><button type="button" id="chat-crop-media">Crop image</button><button type="button" id="chat-clear-media">Remove attachment</button></div>
+                <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><button class="chat-camera-icon" type="button" id="chat-camera-launch" title="Open camera" aria-label="Open camera">▣</button><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><div id="chat-media-preview" aria-live="polite" hidden><img id="chat-preview-image" alt="Attachment preview" hidden><video id="chat-preview-video" controls hidden></video><audio id="chat-preview-audio" controls preload="auto" hidden></audio><button type="button" id="chat-crop-media">Crop image</button><button type="button" id="chat-clear-media">Remove attachment</button></div>
                 <button type="button" class="tool-button" id="chat-emoji">😊</button>
                 <button type="button" class="tool-button" id="chat-sticker">Sticker</button>
                 <button type="button" id="record-voice" aria-label="Voice note" title="Voice note">🎙</button>
@@ -178,7 +178,7 @@
             box.hidden=!file;
             if(!file)return;
             const type=file.type, id=type.startsWith('image/')?'chat-preview-image':type.startsWith('video/')?'chat-preview-video':type.startsWith('audio/')?'chat-preview-audio':null;
-            if(id){const el=document.getElementById(id);el.src=chatPreviewUrl;el.hidden=false;}
+            if(id){const el=document.getElementById(id);el.src=chatPreviewUrl;el.hidden=false;if(id==='chat-preview-audio'){el.load();el.currentTime=0;}}
             else box.insertAdjacentText('afterbegin',file.name+' ');
         }
         document.getElementById('chat-media').addEventListener('change',function(){document.getElementById('chat-camera').value='';previewChatFile(this.files[0]);});
@@ -229,25 +229,33 @@
                         window.zrydyToast ? window.zrydyToast('Recording failed. Please try again.') : alert('Recording failed. Please try again.');
                     };
                     recorder.onstop = () => {
-                        const mime = recorder.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
-                        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
-                        const blob = new Blob(chunks,{type:mime});
-                        if (!blob.size) throw new Error('No audio was captured. Please record again.');
-                        const file = new File([blob], 'voice-note.' + ext, {type:mime});
-                        const input = replyForm.querySelector('input[name="media"]');
-                        const transfer = new DataTransfer();
-                        transfer.items.add(file);
-                        input.files = transfer.files;
+                        const activeRecorder = recorder;
+                        const mime = activeRecorder.mimeType || (chunks[0] && chunks[0].type) || 'audio/webm';
+                        const normalizedMime = mime.includes('mp4') ? 'audio/mp4' : mime.includes('ogg') ? 'audio/ogg' : 'audio/webm';
+                        const ext = normalizedMime === 'audio/mp4' ? 'm4a' : normalizedMime === 'audio/ogg' ? 'ogg' : 'webm';
+                        const blob = new Blob(chunks,{type:normalizedMime});
                         chunks = [];
                         if (recordingStream) recordingStream.getTracks().forEach(track => track.stop());
                         recordingStream = null;
                         recorder = null;
-                        voiceReady = true;
+                        if (!blob.size) {
+                            sendButton.disabled = false;
+                            sendButton.textContent = 'Send';
+                            recordButton.textContent = '🎙';
+                            window.zrydyToast ? window.zrydyToast('No audio was captured. Check microphone permission and try again.') : alert('No audio was captured. Check microphone permission and try again.');
+                            return;
+                        }
+                        const file = new File([blob], 'voice-note.' + ext, {type:normalizedMime});
+                        const input = replyForm.querySelector('input[name="media"]');
+                        const transfer = new DataTransfer();
+                        transfer.items.add(file);
+                        input.files = transfer.files;
                         previewChatFile(file);
                         recordButton.textContent = '✓';
                         recordButton.setAttribute('aria-label','Voice note ready to send');
                         sendButton.disabled = false;
                         sendButton.textContent = 'Send voice note';
+                        window.zrydyToast ? window.zrydyToast('Recording ready. Press play to listen, then Send voice note.') : alert('Recording ready. Press play to listen, then Send voice note.');
                     };
                     recorder.start(250);
                     recordButton.textContent = '■';
