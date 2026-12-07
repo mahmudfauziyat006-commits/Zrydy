@@ -542,3 +542,11 @@ body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
 @media (prefers-reduced-motion: reduce) {
   html.zrydy-post-scroll { scroll-behavior: auto !important; }
 }
+
+
+/* Explicitly snap feed navigation to the next complete post. */
+html.zrydy-post-scroll { scroll-snap-type:y mandatory !important; }
+body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  scroll-snap-align:start !important;
+  scroll-snap-stop:always !important;
+}
