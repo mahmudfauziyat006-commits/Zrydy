@@ -352,7 +352,7 @@
             openPalette();
         }
     });
-    // The feed advances cleanly one post at a time with scrolling or arrow keys.
+    // Native page scrolling remains in control; keyboard navigation is an optional shortcut.
     const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
     if (feedCards.length) {
         document.documentElement.classList.add('zrydy-post-scroll');
@@ -361,12 +361,14 @@
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const active = event.target;
             if (active && active.closest && active.closest('input, textarea, select, button, a, summary, [contenteditable="true"], [role="textbox"]')) return;
-            const centre = window.innerHeight * 0.45;
+            const viewportAnchor = Math.min(window.innerHeight * 0.32, 260);
             let currentIndex = 0;
             let nearestDistance = Infinity;
             feedCards.forEach(function (card, index) {
                 const rect = card.getBoundingClientRect();
-                const distance = Math.abs((rect.top + Math.min(rect.height, window.innerHeight) * 0.35) - centre);
+                const distance = rect.bottom <= 0 ? Math.abs(rect.bottom) + 10000 :
+                    rect.top >= window.innerHeight ? rect.top - window.innerHeight + 10000 :
+                    Math.abs(rect.top - viewportAnchor);
                 if (distance < nearestDistance) {
                     nearestDistance = distance;
                     currentIndex = index;
