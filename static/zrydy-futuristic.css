@@ -478,3 +478,67 @@ body.zrydy-shell-page .zrydy-feed-layout .caught-up {
 @media (prefers-reduced-motion:reduce) {
   html.zrydy-post-scroll {scroll-behavior:auto}
 }
+
+
+/* Reliable native feed scrolling across desktop browsers and mobile touch screens.
+   Keep the document as the scroll container; avoid mandatory snapping that can trap
+   long posts or fight the browser's touch/trackpad scrolling. */
+html.zrydy-post-scroll {
+  scroll-snap-type: y proximity !important;
+  scroll-padding-block-start: calc(82px + env(safe-area-inset-top));
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body.zrydy-shell-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: auto !important;
+  overflow-x: clip;
+  overflow-y: auto !important;
+  touch-action: pan-y;
+}
+body.zrydy-shell-page .zrydy-feed-layout {
+  min-width: 0;
+  align-items: start;
+}
+body.zrydy-shell-page .zrydy-feed-layout .feed-column,
+body.zrydy-shell-page .zrydy-feed-layout .post-grid {
+  min-width: 0;
+  width: 100%;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  min-height: 0 !important;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+  scroll-margin-block-start: calc(82px + env(safe-area-inset-top));
+  touch-action: pan-y;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
+  max-width: 100%;
+  max-height: min(68dvh, 620px);
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  html.zrydy-post-scroll {
+    scroll-padding-block-start: calc(64px + env(safe-area-inset-top));
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 10px auto calc(92px + env(safe-area-inset-bottom));
+    padding-inline: 0;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .feed-column,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+    scroll-margin-block-start: calc(64px + env(safe-area-inset-top));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.zrydy-post-scroll { scroll-behavior: auto !important; }
+}
