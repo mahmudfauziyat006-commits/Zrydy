@@ -547,3 +547,101 @@ body.zrydy-shell-page .zrydy-feed-layout .post-card .post-media {
 /* Feed movement is controlled by one-gesture navigation in theme.js. */
 html.zrydy-post-scroll { scroll-snap-type:y proximity !important; }
 body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card { scroll-snap-stop:normal !important; }
+
+
+/* Creator studio live-camera capture */
+.creator-camera-open { overflow: hidden; }
+.creator-camera-modal[hidden] { display: none !important; }
+.creator-camera-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: grid;
+    place-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    background: rgba(2, 6, 18, .88);
+    backdrop-filter: blur(14px);
+}
+.creator-camera-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(100%, 760px);
+    max-height: 100%;
+    overflow: auto;
+    padding: clamp(14px, 3vw, 24px);
+    border: 1px solid rgba(126, 146, 255, .38);
+    border-radius: 22px;
+    background: #0b1020;
+    color: #f5f7ff;
+    box-shadow: 0 24px 90px rgba(0, 0, 0, .5);
+}
+.creator-camera-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.creator-camera-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+.creator-camera-header button {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    color: inherit;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+#creator-live-camera {
+    display: block;
+    width: 100%;
+    max-height: min(58vh, 620px);
+    min-height: 180px;
+    border-radius: 16px;
+    background: #03050b;
+    object-fit: contain;
+}
+#creator-camera-status {
+    min-height: 1.5em;
+    margin: 0;
+    color: #c9d3f5;
+}
+.creator-camera-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.creator-camera-actions button {
+    flex: 1 1 150px;
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid rgba(126,146,255,.42);
+    border-radius: 12px;
+    background: rgba(95,111,255,.14);
+    color: #f5f7ff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.creator-camera-actions button:last-child {
+    border-color: transparent;
+    background: linear-gradient(120deg, #5d6bff, #9c55ff);
+}
+.creator-camera-actions button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+#creator-open-camera {
+    min-height: 44px;
+}
+@media (max-width: 520px) {
+    .creator-camera-modal { padding: 8px; }
+    .creator-camera-panel { width: 100%; border-radius: 16px; padding: 12px; }
+    #creator-live-camera { max-height: 55vh; min-height: 150px; }
+    .creator-camera-actions button { flex-basis: 100%; }
+}
