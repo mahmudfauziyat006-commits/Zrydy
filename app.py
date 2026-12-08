@@ -1080,39 +1080,53 @@ def get_comments_for_post(post_id):
 
 
 def build_signature_feature(user, people, query):
+    """Build transparent community suggestions from real member records only."""
     if user:
         try:
             full_name = user['full_name']
         except (KeyError, TypeError):
-            full_name = 'Creator'
-        user_name = (full_name or 'Creator').split()[0]
+            full_name = 'there'
+        user_name = (full_name or 'there').split()[0]
     else:
-        user_name = 'Creator'
-    focus_terms = {'design': 'Design', 'creator': 'Creators', 'music': 'Culture', 'tech': 'Builders', 'art': 'Artists', 'travel': 'Explorers'}
+        user_name = 'there'
+
+    focus_terms = {
+        'design': 'Design',
+        'creator': 'Creators',
+        'music': 'Culture',
+        'tech': 'Builders',
+        'art': 'Artists',
+        'travel': 'Explorers',
+    }
     query_key = (query or '').lower()
-    focus = next((label for term, label in focus_terms.items() if term in query_key), 'Community')
-    people_matches = []
-    for person in (people or [])[:3]:
-        people_matches.append({
-            'name': person.get('full_name', 'Community match'),
-            'username': person.get('username', 'community'),
-            'followers': person.get('follower_count', 0),
-        })
-    if not people_matches:
-        people_matches = [
-            {'name': 'Aisha Cole', 'username': 'aisha', 'followers': 18240},
-            {'name': 'Rafael Hart', 'username': 'raf', 'followers': 14890},
-            {'name': 'Mila Stone', 'username': 'mila', 'followers': 21120},
-        ]
-    match_score = 96 if people_matches else 91
-    tag_pool = ['Creators', 'Builders', 'Design', 'Culture']
+    focus = next(
+        (label for term, label in focus_terms.items() if term in query_key),
+        'Community',
+    )
+    people_matches = [
+        {
+            'name': person.get('full_name') or 'Zrydy member',
+            'username': person.get('username') or '',
+            'followers': int(person.get('follower_count') or 0),
+        }
+        for person in (people or [])[:3]
+    ]
+    tag_pool = ['Creators', 'Builders', focus]
     return {
-        'title': 'Pulse Loop',
-        'headline': f'{user_name}, your next meaningful connection is already in motion.',
-        'summary': 'AI-enabled matching reads your energy, interests, and community signals to surface the people and conversations most likely to spark collaboration, support, and genuine connection.',
-        'score': match_score,
+        'title': 'Community picks',
+        'headline': (
+            f'{user_name}, meet people in the Zrydy community.'
+            if people_matches
+            else 'Find your people on Zrydy.'
+        ),
+        'summary': (
+            'These suggestions are real Zrydy members. Explore their profiles and decide who you want to connect with.'
+            if people_matches
+            else 'Search for a name or interest to discover real members. We do not invent profiles or claim unsupported match scores.'
+        ),
+        'score': None,
         'focus': focus,
-        'tags': tag_pool[:2] + [focus],
+        'tags': tag_pool,
         'matches': people_matches,
     }
 
