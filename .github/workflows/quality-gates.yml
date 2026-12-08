@@ -1,0 +1,59 @@
+name: Zrydy quality gates
+
+on:
+  push:
+    branches:
+      - main
+      - feature/stage1-quality-gates
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests and browser journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: test
+      SECRET_KEY: zrydy-ci-only-test-secret
+      DATABASE_PATH: /tmp/zrydy-ci.sqlite3
+      AUTH_RATE_LIMITS_ENABLED: "false"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install application and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Compile application
+        run: python -m compileall -q app.py zrydy
+
+      # These are the test modules that describe features currently present on main.
+      # The roadmap/E2E modules are held out until their related features are integrated.
+      - name: Run stable production smoke tests
+        run: |
+          python -m pytest -q \
+            test_app.py \
+            test_auth_flow.py::test_signup_and_login_flow \
+            test_auth_flow.py::test_logout_then_login_accepts_username_case \
+            test_auth_flow.py::test_stale_session_redirects_to_login_instead_of_server_error \
+            test_auth_flow.py::test_admin_can_view_users_only_after_explicit_bootstrap \
+            test_auth_flow.py::test_profile_page_shows_user_data \
+            test_auth_flow.py::test_forgot_password_cannot_reset_password_by_username \
+            test_auth_flow.py::test_password_change_requires_current_password \
+            test_auth_flow.py::test_csrf_rejects_missing_tokens_and_accepts_valid_form_token \
+            test_foundation.py::test_health_endpoint \
+            test_foundation.py::test_login_rate_limit_blocks_repeated_failures \
+            test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit
