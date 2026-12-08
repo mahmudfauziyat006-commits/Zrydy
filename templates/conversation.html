@@ -34,7 +34,7 @@
             <div class="message-list">
                 {% for message in messages %}
                     <div class="message-bubble {% if message['sender_id'] == session['user_id'] %}sent{% else %}received{% endif %}" data-message-id="{{ message['id'] }}">
-                        {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
+                        {% if message['media_path'] and message['media_type'] == 'image' %}<img class="message-media" src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}" alt="Shared image">{% elif message['media_path'] and message['media_type'] == 'video' %}<video class="message-media" controls src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"></video>{% elif message['media_path'] and message['media_type'] == 'audio' %}<audio controls preload="metadata" playsinline src="{{ url_for('uploaded_message_file', filename=message['media_path']) }}"><a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download voice note</a></audio>{% elif message['media_path'] %}<a href="{{ url_for('uploaded_message_file', filename=message['media_path']) }}">Download attachment</a>{% endif %}
                         <p>{{ message['body'] }}</p>
                         <time>{{ message['created_at'] }}{% if message['edited_at'] %} · edited{% endif %}{% if message['sender_id'] == session['user_id'] and message['is_read'] %} · Seen{% endif %}</time>
                         <details class="message-tools chat-message-actions">
@@ -83,6 +83,7 @@
             </div>
             <form class="reply-form" method="POST" enctype="multipart/form-data" action="{{ url_for('conversation', user_id=other_user['id']) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="voice_note" id="voice-note-flag" value="0">
                 <input id="chat-body" type="text" name="body" placeholder="Write a reply..." autocomplete="off"><label class="chat-expiry-label" for="chat-expiry">Delete after</label><select id="chat-expiry" name="timer_hours"><option value="720" selected>30 days (default)</option><option value="168">7 days</option><option value="24">24 hours</option><option value="0">Never</option></select>
                 <label class="chat-upload-icon" for="chat-media" title="Upload from files">＋</label><input id="chat-media" type="file" name="media" accept="image/*,video/*,audio/*" hidden><button class="chat-camera-icon" type="button" id="chat-camera-launch" title="Open camera" aria-label="Open camera">▣</button><input id="chat-camera" type="file" name="camera_media" accept="image/*" capture="environment" hidden><div id="chat-media-preview" aria-live="polite" hidden><img id="chat-preview-image" alt="Attachment preview" hidden><video id="chat-preview-video" controls hidden></video><audio id="chat-preview-audio" controls preload="auto" hidden></audio><button type="button" id="chat-crop-media">Crop image</button><button type="button" id="chat-clear-media">Remove attachment</button></div>
                 <button type="button" class="tool-button" id="chat-emoji">😊</button>
@@ -154,6 +155,8 @@
                     if (bodyInput) bodyInput.value = '';
                     if (mediaInput) mediaInput.value = '';
                     if (cameraInput) cameraInput.value = '';
+                    const voiceFlag = form.querySelector('#voice-note-flag');
+                    if (voiceFlag) voiceFlag.value = '0';
                     if (typeof previewChatFile === 'function') previewChatFile(null);
                     document.querySelector('.message-list .message-bubble:last-child')?.scrollIntoView({behavior:'smooth',block:'end'});
                     refreshReceipts();
@@ -200,6 +203,7 @@
         const recordButton = document.getElementById('record-voice');
         const replyForm = document.querySelector('.reply-form');
         const sendButton = replyForm.querySelector('button[type="submit"]');
+        const voiceNoteFlag = document.getElementById('voice-note-flag');
         let recorder = null;
         let recordingStream = null;
         let chunks = [];
@@ -250,6 +254,7 @@
                         const transfer = new DataTransfer();
                         transfer.items.add(file);
                         input.files = transfer.files;
+                        voiceNoteFlag.value = '1';
                         previewChatFile(file);
                         recordButton.textContent = '✓';
                         recordButton.setAttribute('aria-label','Voice note ready to send');
