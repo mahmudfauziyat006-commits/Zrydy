@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create a post | Zrydy</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-camera-studio-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261208-camera-studio-v1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -46,12 +46,28 @@
                 <label class="field-label" for="media">Add a photo or video</label>
                 <div class="creator-media-actions">
                     <label class="creator-tool" for="media">＋ Upload media</label><input id="media" type="file" name="media" accept="image/*,video/*">
-                    <label class="creator-tool" for="camera-media">▣ Take photo</label><input id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment">
+                    <button type="button" class="creator-tool" id="creator-open-camera">▣ Open camera</button>
+                    <label class="creator-tool" for="camera-media">Use phone camera</label><input id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment">
                 </div>
                 <p class="muted">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
                 <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
                     <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
+                </div>
+                <div id="creator-camera-modal" class="creator-camera-modal" hidden role="dialog" aria-modal="true" aria-labelledby="creator-camera-title">
+                    <section class="creator-camera-panel">
+                        <header class="creator-camera-header">
+                            <h2 id="creator-camera-title">Take a photo</h2>
+                            <button type="button" id="creator-close-camera" aria-label="Close camera">×</button>
+                        </header>
+                        <video id="creator-live-camera" autoplay muted playsinline></video>
+                        <p id="creator-camera-status" role="status" aria-live="polite">Allow camera access to take a photo.</p>
+                        <div class="creator-camera-actions">
+                            <button type="button" id="creator-use-native-camera">Use phone camera instead</button>
+                            <button type="button" id="creator-switch-camera">Switch camera</button>
+                            <button type="button" id="creator-capture-photo" disabled>Capture photo</button>
+                        </div>
+                    </section>
                 </div>
                 {% if draft and draft['media_path'] %}
                     <div class="me-current-draft-media"><p class="muted">Currently attached media (keep it or choose a replacement above):</p>
@@ -83,31 +99,257 @@
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
 <script>
-(function(){
- const form=document.querySelector('.create-post-card form'), main=document.getElementById('media'), camera=document.getElementById('camera-media');
- const panel=document.getElementById('creator-preview'), img=document.getElementById('creator-image-preview'), video=document.getElementById('creator-video-preview'), filter=document.getElementById('creator-filter');
- const sound=document.getElementById('soundtrack'), soundPreview=document.getElementById('soundtrack-preview'); let objectUrl='';
- const chosen=()=>main.files[0]||camera.files[0]||null;
- function show(file){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=file?URL.createObjectURL(file):'';panel.hidden=!file;img.hidden=true;video.hidden=true;if(!file)return;if(file.type.startsWith('image/')){img.src=objectUrl;img.hidden=false;}else if(file.type.startsWith('video/')){video.src=objectUrl;video.hidden=false;}}
- main.addEventListener('change',()=>{camera.value='';show(chosen());}); camera.addEventListener('change',()=>{main.value='';show(chosen());});
- filter.addEventListener('change',()=>{img.style.filter=filter.value;video.style.filter=filter.value;});
- document.getElementById('creator-clear').onclick=()=>{main.value='';camera.value='';show(null);};
- document.getElementById('creator-crop').onclick=async()=>{const file=chosen();if(!file||!file.type.startsWith('image/')){alert('Choose an image to crop.');return;}const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);const canvas=document.createElement('canvas');canvas.width=side;canvas.height=side;const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,side,side);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));const cropped=new File([blob],'zrydy-cropped.jpg',{type:'image/jpeg'});const transfer=new DataTransfer();transfer.items.add(cropped);if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;show(cropped);filter.value='none';img.style.filter='none';};
- sound.addEventListener('change',()=>{soundPreview.hidden=!sound.files[0];if(sound.files[0])soundPreview.src=URL.createObjectURL(sound.files[0]);});
- let processing=false;
- form.addEventListener('click',e=>{const action=e.target.closest('[data-post-action]');if(action)document.getElementById('post-action').value=action.dataset.postAction;});
- form.addEventListener('submit',async e=>{
-   if(processing)return;
-   if(!document.getElementById('caption').value.trim()&&!chosen()){e.preventDefault();alert('Add a caption or media before publishing.');return;}
-   const file=chosen();
-   if(file&&file.type.startsWith('image/')&&filter.value!=='none'){
-     e.preventDefault();const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-     const ctx=canvas.getContext('2d');ctx.filter=filter.value;ctx.drawImage(bitmap,0,0);
-     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92)),edited=new File([blob],'zrydy-edited.jpg',{type:'image/jpeg'}),transfer=new DataTransfer();transfer.items.add(edited);
-     if(main.files.length)main.files=transfer.files;else camera.files=transfer.files;
-     filter.value='none';show(edited);processing=true;form.requestSubmit();
-   }
- });
+(function () {
+    const form = document.querySelector('.create-post-card form');
+    const mainInput = document.getElementById('media');
+    const cameraInput = document.getElementById('camera-media');
+    const previewPanel = document.getElementById('creator-preview');
+    const imagePreview = document.getElementById('creator-image-preview');
+    const videoPreview = document.getElementById('creator-video-preview');
+    const filterSelect = document.getElementById('creator-filter');
+    const soundtrackInput = document.getElementById('soundtrack');
+    const soundtrackPreview = document.getElementById('soundtrack-preview');
+    const cameraModal = document.getElementById('creator-camera-modal');
+    const liveCamera = document.getElementById('creator-live-camera');
+    const cameraStatus = document.getElementById('creator-camera-status');
+    const captureButton = document.getElementById('creator-capture-photo');
+    const switchButton = document.getElementById('creator-switch-camera');
+    let mediaUrl = '';
+    let soundtrackUrl = '';
+    let cameraStream = null;
+    let cameraFacing = 'environment';
+    let processing = false;
+
+    const selectedFile = () => mainInput.files[0] || cameraInput.files[0] || null;
+
+    function setSelectedFile(file) {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        if (mainInput.files.length) {
+            mainInput.files = transfer.files;
+        } else {
+            cameraInput.files = transfer.files;
+        }
+    }
+
+    function showPreview(file) {
+        if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+        mediaUrl = file ? URL.createObjectURL(file) : '';
+        previewPanel.hidden = !file;
+        imagePreview.hidden = true;
+        videoPreview.hidden = true;
+        imagePreview.removeAttribute('src');
+        videoPreview.pause();
+        videoPreview.removeAttribute('src');
+        if (!file) return;
+        if (file.type.startsWith('image/')) {
+            imagePreview.src = mediaUrl;
+            imagePreview.hidden = false;
+        } else if (file.type.startsWith('video/')) {
+            videoPreview.src = mediaUrl;
+            videoPreview.hidden = false;
+            videoPreview.load();
+        }
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+        }
+        liveCamera.srcObject = null;
+        captureButton.disabled = true;
+        switchButton.disabled = true;
+    }
+
+    function closeCamera() {
+        stopCamera();
+        cameraModal.hidden = true;
+        document.body.classList.remove('creator-camera-open');
+    }
+
+    async function startCameraStream() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Live camera access is not available in this browser.');
+        }
+        stopCamera();
+        cameraStatus.textContent = 'Requesting camera permission…';
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+                facingMode: { ideal: cameraFacing },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            }
+        });
+        liveCamera.srcObject = cameraStream;
+        await liveCamera.play();
+        cameraStatus.textContent = 'Camera ready. Take your photo when you are happy with the preview.';
+        captureButton.disabled = false;
+        switchButton.disabled = false;
+    }
+
+    async function openCamera() {
+        cameraModal.hidden = false;
+        document.body.classList.add('creator-camera-open');
+        cameraStatus.textContent = 'Starting camera…';
+        try {
+            await startCameraStream();
+        } catch (error) {
+            stopCamera();
+            cameraStatus.textContent = 'We could not open the live camera. Check browser permission or use your phone camera instead.';
+            switchButton.disabled = true;
+        }
+    }
+
+    mainInput.addEventListener('change', () => {
+        cameraInput.value = '';
+        showPreview(selectedFile());
+    });
+    cameraInput.addEventListener('change', () => {
+        mainInput.value = '';
+        showPreview(selectedFile());
+    });
+
+    document.getElementById('creator-open-camera').addEventListener('click', openCamera);
+    document.getElementById('creator-close-camera').addEventListener('click', closeCamera);
+    cameraModal.addEventListener('click', event => {
+        if (event.target === cameraModal) closeCamera();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !cameraModal.hidden) closeCamera();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !cameraModal.hidden) closeCamera();
+    });
+
+    document.getElementById('creator-use-native-camera').addEventListener('click', () => {
+        closeCamera();
+        cameraInput.click();
+    });
+
+    switchButton.addEventListener('click', async () => {
+        cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+        try {
+            await startCameraStream();
+        } catch (error) {
+            cameraStatus.textContent = 'That camera is unavailable. Try switching back or use your phone camera instead.';
+            stopCamera();
+        }
+    });
+
+    captureButton.addEventListener('click', async () => {
+        if (!cameraStream || !liveCamera.videoWidth || !liveCamera.videoHeight) {
+            cameraStatus.textContent = 'Wait until the camera preview is ready, then try again.';
+            return;
+        }
+        captureButton.disabled = true;
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = liveCamera.videoWidth;
+            canvas.height = liveCamera.videoHeight;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Photo capture is not supported in this browser.');
+            context.drawImage(liveCamera, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+            if (!blob) throw new Error('The photo could not be captured. Please try again.');
+            const photo = new File([blob], 'zrydy-camera-photo.jpg', { type: 'image/jpeg' });
+            setSelectedFile(photo);
+            showPreview(photo);
+            closeCamera();
+        } catch (error) {
+            cameraStatus.textContent = error.message || 'Photo capture failed. Please try again.';
+            captureButton.disabled = false;
+        }
+    });
+
+    filterSelect.addEventListener('change', () => {
+        imagePreview.style.filter = filterSelect.value;
+        videoPreview.style.filter = filterSelect.value;
+    });
+
+    document.getElementById('creator-clear').addEventListener('click', () => {
+        mainInput.value = '';
+        cameraInput.value = '';
+        filterSelect.value = 'none';
+        imagePreview.style.filter = 'none';
+        videoPreview.style.filter = 'none';
+        showPreview(null);
+    });
+
+    document.getElementById('creator-crop').addEventListener('click', async () => {
+        const file = selectedFile();
+        if (!file || !file.type.startsWith('image/')) {
+            alert('Choose an image to crop.');
+            return;
+        }
+        try {
+            const bitmap = await createImageBitmap(file);
+            const side = Math.min(bitmap.width, bitmap.height);
+            const canvas = document.createElement('canvas');
+            canvas.width = side;
+            canvas.height = side;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Cropping is not supported in this browser.');
+            context.filter = filterSelect.value;
+            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, side, side);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+            if (!blob) throw new Error('The cropped image could not be created.');
+            const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
+            setSelectedFile(cropped);
+            showPreview(cropped);
+            filterSelect.value = 'none';
+            imagePreview.style.filter = 'none';
+        } catch (error) {
+            alert(error.message || 'Could not crop this image.');
+        }
+    });
+
+    soundtrackInput.addEventListener('change', () => {
+        if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+        soundtrackUrl = soundtrackInput.files[0] ? URL.createObjectURL(soundtrackInput.files[0]) : '';
+        soundtrackPreview.hidden = !soundtrackUrl;
+        soundtrackPreview.src = soundtrackUrl;
+        if (soundtrackUrl) soundtrackPreview.load();
+    });
+
+    form.addEventListener('click', event => {
+        const action = event.target.closest('[data-post-action]');
+        if (action) document.getElementById('post-action').value = action.dataset.postAction;
+    });
+
+    form.addEventListener('submit', async event => {
+        if (processing) return;
+        const file = selectedFile();
+        if (!document.getElementById('caption').value.trim() && !file) {
+            event.preventDefault();
+            alert('Add a caption or media before publishing.');
+            return;
+        }
+        if (!file || !file.type.startsWith('image/') || filterSelect.value === 'none') return;
+
+        event.preventDefault();
+        try {
+            const bitmap = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Image editing is not supported in this browser.');
+            context.filter = filterSelect.value;
+            context.drawImage(bitmap, 0, 0);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+            if (!blob) throw new Error('The edited image could not be created.');
+            const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
+            setSelectedFile(edited);
+            filterSelect.value = 'none';
+            showPreview(edited);
+            processing = true;
+            form.requestSubmit();
+        } catch (error) {
+            alert(error.message || 'Could not apply the selected look.');
+        }
+    });
 })();
 </script>
 </body>
