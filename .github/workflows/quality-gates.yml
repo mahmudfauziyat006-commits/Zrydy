@@ -64,4 +64,5 @@ jobs:
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
             test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
             test_discovery_integrity.py \
-            test_creator_camera.py
+            test_creator_camera.py \
+            test_voice_note_playback.py

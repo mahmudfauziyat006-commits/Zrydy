@@ -115,7 +115,7 @@ def rate_limit_subject_hash(value):
     ).hexdigest()
 
 
-def inspect_message_media(upload):
+def inspect_message_media(upload, audio_hint=False):
     filename = secure_filename(upload.filename or '')
     extension = Path(filename).suffix.lower()
     stream = upload.stream
@@ -144,7 +144,7 @@ def inspect_message_media(upload):
         '.m4a': ('audio', len(header) >= 12 and header[4:8] == b'ftyp'),
     }
     detected = signatures.get(extension)
-    if extension == '.webm' and (upload.mimetype or '').startswith('audio/'):
+    if extension == '.webm' and (audio_hint or (upload.mimetype or '').startswith('audio/')):
         detected = ('audio', header.startswith(b'\x1aE\xdf\xa3'))
     if not filename or detected is None or not detected[1]:
         raise ValueError('That file type is not supported or does not match its contents.')
@@ -2255,7 +2255,7 @@ def conversation(user_id):
         media_type = 'text'
         if media and media.filename:
             try:
-                media_type, media_path = inspect_message_media(media)
+                media_type, media_path = inspect_message_media(media, audio_hint=request.form.get('voice_note') == '1')
             except ValueError as error:
                 flash(str(error), 'error')
                 return redirect(url_for('conversation', user_id=user_id))
