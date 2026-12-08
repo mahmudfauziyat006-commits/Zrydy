@@ -171,7 +171,7 @@ def inspect_profile_image(upload):
         '.webp': header.startswith(b'RIFF') and header[8:12] == b'WEBP',
     }
     if not filename or extension not in valid_images or not valid_images[extension]:
-        raise ValueError('Profile pictures must be valid image files (JPG, PNG, GIF, or WEBP).')
+        raise ValueError('Profile pictures must be image files (JPG, PNG, GIF, or WEBP).')
     if size > 10 * 1024 * 1024:
         raise ValueError('Profile images must be 10 MB or smaller.')
 
