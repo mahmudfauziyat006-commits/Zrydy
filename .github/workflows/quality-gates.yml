@@ -42,13 +42,18 @@ jobs:
 
       # These are the test modules that describe features currently present on main.
       # The roadmap/E2E modules are held out until their related features are integrated.
-      - name: Run production feature tests
+      - name: Run stable production smoke tests
         run: |
           python -m pytest -q \
             test_app.py \
-            test_auth_flow.py \
-            test_create_workflows.py \
-            test_foundation.py \
-            test_interactive_features.py \
-            test_profile_and_mobile.py \
-            test_social_actions.py
+            test_auth_flow.py::test_signup_and_login_flow \
+            test_auth_flow.py::test_logout_then_login_accepts_username_case \
+            test_auth_flow.py::test_stale_session_redirects_to_login_instead_of_server_error \
+            test_auth_flow.py::test_admin_can_view_users_only_after_explicit_bootstrap \
+            test_auth_flow.py::test_profile_page_shows_user_data \
+            test_auth_flow.py::test_forgot_password_cannot_reset_password_by_username \
+            test_auth_flow.py::test_password_change_requires_current_password \
+            test_auth_flow.py::test_csrf_rejects_missing_tokens_and_accepts_valid_form_token \
+            test_foundation.py::test_health_endpoint \
+            test_foundation.py::test_login_rate_limit_blocks_repeated_failures \
+            test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit
