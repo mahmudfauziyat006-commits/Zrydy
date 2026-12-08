@@ -977,6 +977,20 @@ def update_theme_preference():
     return jsonify({'theme': theme})
 
 
+def feed_recommendation_reason(post, feed_mode):
+    """Explain the simple, observable signals used in the For You feed."""
+    if feed_mode != 'for_you':
+        return ''
+    engagement = (
+        int(post.get('like_count') or 0)
+        + int(post.get('comment_count') or 0) * 2
+        + int(post.get('repost_count') or 0) * 3
+    )
+    if engagement >= 5:
+        return 'Popular with the Zrydy community'
+    return 'Recently shared with the community'
+
+
 def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     db = get_db()
     search = f'%{query.strip()}%'
@@ -992,7 +1006,7 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     else:
         radar_clause = ''
     saved_clause = 'AND EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = ? AND s.post_id = p.id)' if feed_mode == 'saved' else ''
-    order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC, p.id DESC'
+    order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC, p.id DESC' if feed_mode in {'trending', 'for_you'} else 'p.created_at DESC, p.id DESC'
     blocked_clause = '''AND NOT EXISTS (
         SELECT 1 FROM blocks b
         WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
@@ -1052,7 +1066,7 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         post.setdefault('categories', [])
         post.setdefault('verified_insight', False)
         post.setdefault('trusted_helpful_count', 0)
-        post.setdefault('recommendation_reason', '')
+        post['recommendation_reason'] = feed_recommendation_reason(post, feed_mode)
         post.setdefault('marked_helpful', False)
     return posts, total_posts
 
