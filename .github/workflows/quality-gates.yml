@@ -1,0 +1,47 @@
+name: Zrydy quality gates
+
+on:
+  push:
+    branches:
+      - main
+      - feature/stage1-quality-gates
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests and browser journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: test
+      SECRET_KEY: zrydy-ci-only-test-secret
+      DATABASE_PATH: /tmp/zrydy-ci.sqlite3
+      AUTH_RATE_LIMITS_ENABLED: "false"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install application and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install Chromium for browser tests
+        run: python -m playwright install --with-deps chromium
+
+      - name: Compile application
+        run: python -m compileall -q app.py zrydy
+
+      - name: Run automated tests
+        run: python -m pytest -q
