@@ -203,7 +203,8 @@ def test_active_pulses_hide_users_blocked_in_either_direction(monkeypatch):
     db.row_factory = sqlite3.Row
     db.executescript('''
         CREATE TABLE users (
-            id INTEGER PRIMARY KEY, full_name TEXT, username TEXT, profile_picture TEXT
+            id INTEGER PRIMARY KEY, full_name TEXT, username TEXT, profile_picture TEXT,
+            is_suspended INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE pulses (
             id INTEGER PRIMARY KEY, user_id INTEGER, body TEXT, topic TEXT, zone TEXT,
@@ -211,7 +212,7 @@ def test_active_pulses_hide_users_blocked_in_either_direction(monkeypatch):
         );
         CREATE TABLE pulse_members (pulse_id INTEGER);
         CREATE TABLE blocks (blocker_id INTEGER, blocked_id INTEGER);
-        INSERT INTO users VALUES
+        INSERT INTO users (id, full_name, username, profile_picture) VALUES
             (1, 'Viewer', 'viewer', ''), (2, 'Blocked', 'blocked', ''),
             (3, 'Blocker', 'blocker', ''), (4, 'Visible', 'visible', '');
         INSERT INTO pulses VALUES
@@ -237,3 +238,34 @@ def test_conversation_can_be_deleted(client):
     deleted = client.post('/messages/2/delete', follow_redirects=True)
     assert deleted.status_code == 200
     assert b'Remove this chat' not in deleted.data
+
+
+def test_search_users_hides_mutually_blocked_and_suspended_members(client):
+    signup(client, 'Viewer Member', 'viewer_member', 'viewer-member@example.com')
+    viewer_id = user_id('viewer_member')
+    client.post('/logout')
+    signup(client, 'Blocking Member', 'blocking_member', 'blocking-member@example.com')
+    blocking_id = user_id('blocking_member')
+    client.post('/logout')
+    signup(client, 'Suspended Member', 'suspended_member', 'suspended-member@example.com')
+    suspended_id = user_id('suspended_member')
+
+    with app.app_context():
+        from app import get_db
+        db = get_db()
+        db.execute(
+            'INSERT INTO blocks (blocker_id, blocked_id) VALUES (?, ?)',
+            (blocking_id, viewer_id),
+        )
+        db.execute(
+            'UPDATE users SET is_suspended = 1 WHERE id = ?',
+            (suspended_id,),
+        )
+        db.commit()
+
+    client.post('/logout')
+    client.post('/login', data={'username': 'viewer_member', 'password': 'secret123'})
+    response = client.get('/dashboard?q=Member')
+    assert response.status_code == 200
+    assert b'blocking_member' not in response.data
+    assert b'suspended_member' not in response.data
