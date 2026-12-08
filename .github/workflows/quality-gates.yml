@@ -37,6 +37,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: Install Chromium for browser tests
+        run: python -m playwright install --with-deps chromium
+
       - name: Compile application
         run: python -m compileall -q app.py zrydy
 
@@ -60,4 +63,5 @@ jobs:
             test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
             test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
-            test_discovery_integrity.py
+            test_discovery_integrity.py \
+            test_creator_camera.py
