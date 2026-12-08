@@ -151,6 +151,31 @@ def inspect_message_media(upload):
     return detected[0], f'{secrets.token_hex(16)}{extension}'
 
 
+
+def inspect_profile_image(upload):
+    """Reject active content and mismatched image extensions before profile storage."""
+    filename = secure_filename(upload.filename or '')
+    extension = Path(filename).suffix.lower()
+    stream = upload.stream
+    original_position = stream.tell()
+    header = stream.read(32)
+    stream.seek(0, os.SEEK_END)
+    size = stream.tell()
+    stream.seek(original_position)
+
+    valid_images = {
+        '.jpg': header.startswith(b'\xff\xd8\xff'),
+        '.jpeg': header.startswith(b'\xff\xd8\xff'),
+        '.png': header.startswith(b'\x89PNG\r\n\x1a\n'),
+        '.gif': header.startswith((b'GIF87a', b'GIF89a')),
+        '.webp': header.startswith(b'RIFF') and header[8:12] == b'WEBP',
+    }
+    if not filename or extension not in valid_images or not valid_images[extension]:
+        raise ValueError('Profile pictures must be image files (JPG, PNG, GIF, or WEBP).')
+    if size > 10 * 1024 * 1024:
+        raise ValueError('Profile images must be 10 MB or smaller.')
+
+
 def rate_limit_exceeded(scope, subjects, limit, window_seconds):
     db = get_db()
     now = datetime.utcnow()
@@ -968,8 +993,11 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         radar_clause = ''
     saved_clause = 'AND EXISTS (SELECT 1 FROM saved_posts s WHERE s.user_id = ? AND s.post_id = p.id)' if feed_mode == 'saved' else ''
     order_clause = '(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) * 2 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) * 3 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) * 4 DESC, p.created_at DESC' if feed_mode == 'trending' else 'p.created_at DESC, p.id DESC'
-    blocked_clause = 'AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = p.user_id)'
-    blocked_clause += ' AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
+    blocked_clause = '''AND NOT EXISTS (
+        SELECT 1 FROM blocks b
+        WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+           OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+    )'''
     parameters = [query.strip(), search, search, search]
     if feed_mode == 'following':
         parameters.extend([user_id, user_id])
@@ -978,6 +1006,9 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     if feed_mode == 'inner_circle':
         parameters.append(user_id)
     parameters.extend([user_id, user_id])
+    if feed_mode:
+        blocked_clause += ' AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)'
+        parameters.append(user_id)
     filters = '''
         FROM posts p
         JOIN users u ON u.id = p.user_id
@@ -1026,36 +1057,47 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     return posts, total_posts
 
 def get_active_stories():
-        db = get_db()
-        current_time = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
-        viewer_id = session.get('user_id', 0)
-        rows = db.execute(
-                '''SELECT s.*, u.username, u.full_name, u.profile_picture,
-                                    (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
-                                    EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?) AS viewed
-                     FROM stories s JOIN users u ON u.id = s.user_id
-                     WHERE s.expires_at > ?
-                         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = s.user_id)
-                     ORDER BY s.created_at DESC LIMIT 40''',
-                (viewer_id, current_time, viewer_id),
-        ).fetchall()
-        return [dict(row) for row in rows]
+    db = get_db()
+    current_time = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    viewer_id = session.get('user_id', 0)
+    rows = db.execute(
+        '''SELECT s.*, u.username, u.full_name, u.profile_picture,
+                  (SELECT COUNT(*) FROM story_views sv WHERE sv.story_id = s.id) AS view_count,
+                  EXISTS(SELECT 1 FROM story_views sv WHERE sv.story_id = s.id AND sv.user_id = ?) AS viewed
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.expires_at > ?
+             AND COALESCE(u.is_suspended, 0) = 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
+                    OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
+             )
+           ORDER BY s.created_at DESC LIMIT 40''',
+        (viewer_id, current_time, viewer_id, viewer_id),
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def search_users(query):
     search = f'%{query.strip()}%'
+    viewer_id = session['user_id']
     return get_db().execute(
         '''
          SELECT id, full_name, username, bio, profile_picture,
              (SELECT COUNT(*) FROM follows f WHERE f.followed_id = users.id) AS follower_count
         FROM users
-                WHERE id != ?
-                    AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ? AND b.blocked_id = users.id)
-                    AND (? = '' OR full_name LIKE ? OR username LIKE ?)
+        WHERE id != ?
+          AND COALESCE(is_suspended, 0) = 0
+          AND NOT EXISTS (
+              SELECT 1 FROM blocks b
+              WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
+                 OR (b.blocker_id = users.id AND b.blocked_id = ?)
+          )
+          AND (? = '' OR full_name LIKE ? OR username LIKE ?)
         ORDER BY username
         LIMIT 25
         ''',
-                (session['user_id'], session['user_id'], query.strip(), search, search),
+        (viewer_id, viewer_id, viewer_id, query.strip(), search, search),
     ).fetchall()
 
 
@@ -1080,39 +1122,53 @@ def get_comments_for_post(post_id):
 
 
 def build_signature_feature(user, people, query):
+    """Build transparent community suggestions from real member records only."""
     if user:
         try:
             full_name = user['full_name']
         except (KeyError, TypeError):
-            full_name = 'Creator'
-        user_name = (full_name or 'Creator').split()[0]
+            full_name = 'there'
+        user_name = (full_name or 'there').split()[0]
     else:
-        user_name = 'Creator'
-    focus_terms = {'design': 'Design', 'creator': 'Creators', 'music': 'Culture', 'tech': 'Builders', 'art': 'Artists', 'travel': 'Explorers'}
+        user_name = 'there'
+
+    focus_terms = {
+        'design': 'Design',
+        'creator': 'Creators',
+        'music': 'Culture',
+        'tech': 'Builders',
+        'art': 'Artists',
+        'travel': 'Explorers',
+    }
     query_key = (query or '').lower()
-    focus = next((label for term, label in focus_terms.items() if term in query_key), 'Community')
-    people_matches = []
-    for person in (people or [])[:3]:
-        people_matches.append({
-            'name': person.get('full_name', 'Community match'),
-            'username': person.get('username', 'community'),
-            'followers': person.get('follower_count', 0),
-        })
-    if not people_matches:
-        people_matches = [
-            {'name': 'Aisha Cole', 'username': 'aisha', 'followers': 18240},
-            {'name': 'Rafael Hart', 'username': 'raf', 'followers': 14890},
-            {'name': 'Mila Stone', 'username': 'mila', 'followers': 21120},
-        ]
-    match_score = 96 if people_matches else 91
-    tag_pool = ['Creators', 'Builders', 'Design', 'Culture']
+    focus = next(
+        (label for term, label in focus_terms.items() if term in query_key),
+        'Community',
+    )
+    people_matches = [
+        {
+            'name': person.get('full_name') or 'Zrydy member',
+            'username': person.get('username') or '',
+            'followers': int(person.get('follower_count') or 0),
+        }
+        for person in (people or [])[:3]
+    ]
+    tag_pool = ['Creators', 'Builders', focus]
     return {
-        'title': 'Pulse Loop',
-        'headline': f'{user_name}, your next meaningful connection is already in motion.',
-        'summary': 'AI-enabled matching reads your energy, interests, and community signals to surface the people and conversations most likely to spark collaboration, support, and genuine connection.',
-        'score': match_score,
+        'title': 'Community picks',
+        'headline': (
+            f'{user_name}, meet people in the Zrydy community.'
+            if people_matches
+            else 'Find your people on Zrydy.'
+        ),
+        'summary': (
+            'These suggestions are real Zrydy members. Explore their profiles and decide who you want to connect with.'
+            if people_matches
+            else 'Search for a name or interest to discover real members. We do not invent profiles or claim unsupported match scores.'
+        ),
+        'score': None,
         'focus': focus,
-        'tags': tag_pool[:2] + [focus],
+        'tags': tag_pool,
         'matches': people_matches,
     }
 
@@ -1727,13 +1783,20 @@ def pulse_room(pulse_id):
 def get_active_pulses():
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+    viewer_id = session.get('user_id', 0)
     rows = db.execute(
         '''SELECT p.*, u.full_name, u.username, u.profile_picture,
                   (SELECT COUNT(*) FROM pulse_members pm WHERE pm.pulse_id = p.id) AS member_count
            FROM pulses p JOIN users u ON u.id = p.user_id
            WHERE p.status = 'live' AND p.expires_at > ?
+             AND COALESCE(u.is_suspended, 0) = 0
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                    OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+             )
            ORDER BY p.created_at DESC LIMIT 12''',
-        (now,),
+        (now, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -2768,11 +2831,19 @@ def profile():
         profile_image = user['profile_picture']
         banner_image = user['banner_picture']
         try:
+            # Validate both files before storing either one, avoiding orphaned uploads.
+            if profile_picture and profile_picture.filename:
+                inspect_profile_image(profile_picture)
+            if banner_picture and banner_picture.filename:
+                inspect_profile_image(banner_picture)
             if profile_picture and profile_picture.filename:
                 profile_image = save_media_upload(profile_picture, 'public', UPLOAD_FOLDER)
             if banner_picture and banner_picture.filename:
                 banner_image = save_media_upload(banner_picture, 'public', UPLOAD_FOLDER)
-        except (MediaStorageError, OSError, ValueError):
+        except ValueError as error:
+            flash(str(error), 'error')
+            return render_template('profile.html', user=user, posts=[])
+        except (MediaStorageError, OSError):
             app.logger.exception('Profile media upload failed')
             flash('Zrydy could not save your profile images. Please try again.', 'error')
             return render_template('profile.html', user=user, posts=[])

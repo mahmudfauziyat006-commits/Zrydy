@@ -40,9 +40,9 @@ jobs:
       - name: Compile application
         run: python -m compileall -q app.py zrydy
 
-      # These are the test modules that describe features currently present on main.
-      # The roadmap/E2E modules are held out until their related features are integrated.
-      - name: Run stable production smoke tests
+      # Run the stable production baseline plus regressions for the fixes in this PR.
+      # Broader roadmap tests remain separate until those features are integrated.
+      - name: Run production and trust-safety tests
         run: |
           python -m pytest -q \
             test_app.py \
@@ -56,4 +56,8 @@ jobs:
             test_auth_flow.py::test_csrf_rejects_missing_tokens_and_accepts_valid_form_token \
             test_foundation.py::test_health_endpoint \
             test_foundation.py::test_login_rate_limit_blocks_repeated_failures \
-            test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit
+            test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
+            test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
+            test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
+            test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
+            test_discovery_integrity.py

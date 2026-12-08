@@ -297,8 +297,8 @@
             </section>
             <section class="signature-feature" aria-label="Signature feature">
                 <div class="sig-feature-header">
-                    <span class="sig-pill">Signature feature</span>
-                    <span class="sig-score">{{ signature_feature.score }}% match</span>
+                    <span class="sig-pill">Community discovery</span>
+                    {% if signature_feature.score %}<span class="sig-score">{{ signature_feature.score }}% match</span>{% endif %}
                 </div>
                 <h2>{{ signature_feature.title }}</h2>
                 <p class="sig-headline">{{ signature_feature.headline }}</p>
@@ -315,9 +315,11 @@
                                 <small>@{{ match.username }} · {{ match.followers }} followers</small>
                             </div>
                         </div>
+                    {% else %}
+                        <p class="muted">No suggestions yet. Search for a name or interest to discover members.</p>
                     {% endfor %}
                 </div>
-                <a class="primary-link" href="{{ url_for('live') }}">Open Pulse Loop</a>
+                <a class="primary-link" href="{{ url_for('friends') if session.get('user_id') else url_for('signup') }}">Explore people</a>
             </section>
             <h2>Discover</h2>
             <p>Build your community by sharing regularly and updating your profile.</p>
