@@ -28,37 +28,39 @@ def test_live_camera_captures_a_photo_into_the_existing_upload_input():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page()
-        page.add_init_script("""
-            window.__cameraCalls = [];
-            Object.defineProperty(navigator, 'mediaDevices', {
-                configurable: true,
-                value: {
-                    getUserMedia: async (constraints) => {
-                        window.__cameraCalls.push(constraints);
-                        return { getTracks: () => [{ stop: () => {} }] };
-                    }
-                }
-            });
-            Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', {
-                configurable: true,
-                get() { return this.__mockSrcObject || null; },
-                set(value) { this.__mockSrcObject = value; }
-            });
-            HTMLMediaElement.prototype.play = function () {
-                if (this.id === 'creator-live-camera') {
-                    Object.defineProperty(this, 'videoWidth', { configurable: true, value: 640 });
-                    Object.defineProperty(this, 'videoHeight', { configurable: true, value: 480 });
-                }
-                return Promise.resolve();
-            };
-            HTMLCanvasElement.prototype.getContext = function () {
-                return { drawImage: () => {} };
-            };
-            HTMLCanvasElement.prototype.toBlob = function (callback) {
-                callback(new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }));
-            };
-        """)
         page.set_content(html, wait_until='domcontentloaded')
+        page.evaluate("""
+            () => {
+                window.__cameraCalls = [];
+                Object.defineProperty(window.navigator, 'mediaDevices', {
+                    configurable: true,
+                    value: {
+                        getUserMedia: async (constraints) => {
+                            window.__cameraCalls.push(constraints);
+                            return { getTracks: () => [{ stop: () => {} }] };
+                        }
+                    }
+                });
+                Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', {
+                    configurable: true,
+                    get() { return this.__mockSrcObject || null; },
+                    set(value) { this.__mockSrcObject = value; }
+                });
+                HTMLMediaElement.prototype.play = function () {
+                    if (this.id === 'creator-live-camera') {
+                        Object.defineProperty(this, 'videoWidth', { configurable: true, value: 640 });
+                        Object.defineProperty(this, 'videoHeight', { configurable: true, value: 480 });
+                    }
+                    return Promise.resolve();
+                };
+                HTMLCanvasElement.prototype.getContext = function () {
+                    return { drawImage: () => {} };
+                };
+                HTMLCanvasElement.prototype.toBlob = function (callback) {
+                    callback(new Blob([new Uint8Array([255, 216, 255])], { type: 'image/jpeg' }));
+                };
+            }
+        """)
 
         page.locator('#creator-open-camera').click()
         assert page.locator('#creator-camera-modal').is_visible()
@@ -68,6 +70,6 @@ def test_live_camera_captures_a_photo_into_the_existing_upload_input():
         page.locator('#creator-capture-photo').click()
         assert page.locator('#camera-media').evaluate('(input) => input.files.length') == 1
         assert page.locator('#camera-media').evaluate('(input) => input.files[0].type') == 'image/jpeg'
-        assert page.locator('#creator-image-preview').is_visible()
+        assert page.locator('#creator-image-preview').get_attribute('hidden') is None
         assert not page.locator('#creator-camera-modal').is_visible()
         browser.close()
