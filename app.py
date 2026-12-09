@@ -1857,7 +1857,7 @@ def me():
     user_id = session['user_id']
     user = dict(get_user_by_id(user_id))
     section = request.args.get('section', 'posts').strip().lower()
-    if section not in {'posts', 'drafts', 'saved', 'followers', 'following'}:
+    if section not in {'posts', 'drafts', 'saved', 'followers', 'following', 'analytics'}:
         section = 'posts'
 
     counts = {
@@ -1885,6 +1885,8 @@ def me():
 
     posts = []
     people = []
+    analytics = {'likes': 0, 'comments': 0, 'reposts': 0, 'engagement': 0}
+    top_posts = []
     if section in {'posts', 'drafts', 'saved'}:
         if section == 'posts':
             where_clause = 'p.user_id = ? AND COALESCE(p.draft, 0) = 0'
@@ -1913,6 +1915,49 @@ def me():
         posts = [dict(row) for row in rows]
         for post in posts:
             post.setdefault('music_path', '')
+    elif section == 'analytics':
+        analytics = {
+            'likes': fetch_scalar(
+                '''SELECT COUNT(*) FROM likes l JOIN posts p ON p.id = l.post_id
+                   WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0''',
+                (user_id,),
+            ) or 0,
+            'comments': fetch_scalar(
+                '''SELECT COUNT(*) FROM comments c JOIN posts p ON p.id = c.post_id
+                   WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0''',
+                (user_id,),
+            ) or 0,
+            'reposts': fetch_scalar(
+                '''SELECT COUNT(*) FROM reposts r JOIN posts p ON p.id = r.post_id
+                   WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0''',
+                (user_id,),
+            ) or 0,
+        }
+        analytics['engagement'] = analytics['likes'] + analytics['comments'] + analytics['reposts']
+        top_rows = db.execute(
+            '''SELECT p.id, p.caption, p.created_at,
+                      (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
+                      (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
+                      (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
+               FROM posts p
+               WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
+               ORDER BY
+                   (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id)
+                 + (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id)
+                 + (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) DESC,
+                 p.created_at DESC, p.id DESC
+               LIMIT 5''',
+            (user_id,),
+        ).fetchall()
+        top_posts = [dict(row) for row in top_rows]
+        for post in top_posts:
+            post['engagement'] = post['like_count'] + post['comment_count'] + post['repost_count']
+        highest_engagement = max((post['engagement'] for post in top_posts), default=0)
+        for post in top_posts:
+            post['bar_percent'] = (
+                round(post['engagement'] * 100 / highest_engagement)
+                if highest_engagement else 0
+            )
     elif section == 'followers':
         people = db.execute(
             """
@@ -1958,9 +2003,8 @@ def me():
 
     return render_template(
         'me.html', user=user, section=section, counts=counts,
-        posts=posts, people=people,
+        posts=posts, people=people, analytics=analytics, top_posts=top_posts,
     )
-
 
 @app.route('/draft/<int:post_id>/edit')
 @login_required
