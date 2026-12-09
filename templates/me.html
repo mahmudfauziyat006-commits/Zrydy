@@ -8,7 +8,7 @@
     <title>Me | Zrydy</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261209-creator-studio1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261209-creator-analytics1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -79,13 +79,14 @@
             <div class="creator-studio-head">
                 <div class="creator-studio-title">
                     <p class="me-eyebrow">CREATOR STUDIO</p>
-                    <h2>{% if section == 'posts' %}Your posts{% elif section == 'drafts' %}Your drafts{% elif section == 'saved' %}Saved posts{% elif section == 'followers' %}People following you{% else %}People you follow{% endif %}</h2>
+                    <h2>{% if section == 'posts' %}Your posts{% elif section == 'drafts' %}Your drafts{% elif section == 'saved' %}Saved posts{% elif section == 'analytics' %}Creator analytics{% elif section == 'followers' %}People following you{% else %}People you follow{% endif %}</h2>
                 </div>
                 <nav class="creator-tool-dock" aria-label="Creator tools">
                     <a class="creator-tool" href="{{ url_for('create_post') }}" aria-label="Create post" data-tooltip="Create post"><span aria-hidden="true">＋</span></a>
                     <a class="creator-tool {% if section == 'drafts' %}is-active{% endif %}" href="{{ url_for('me', section='drafts') }}" aria-label="Drafts" data-tooltip="Drafts"><span aria-hidden="true">▤</span><i>{{ counts['drafts'] }}</i></a>
                     <a class="creator-tool {% if section == 'posts' %}is-active{% endif %}" href="{{ url_for('me', section='posts') }}" aria-label="Published posts" data-tooltip="Published posts"><span aria-hidden="true">▣</span></a>
                     <a class="creator-tool {% if section == 'saved' %}is-active{% endif %}" href="{{ url_for('me', section='saved') }}" aria-label="Saved posts" data-tooltip="Saved posts"><span aria-hidden="true">♡</span></a>
+                    <a class="creator-tool {% if section == 'analytics' %}is-active{% endif %}" href="{{ url_for('me', section='analytics') }}" aria-label="Creator analytics" data-tooltip="Analytics"><span aria-hidden="true">▥</span></a>
                     <a class="creator-tool" href="{{ url_for('profile') }}" aria-label="Edit profile" data-tooltip="Edit profile"><span aria-hidden="true">⚙</span></a>
                 </nav>
             </div>
@@ -144,6 +145,31 @@
                         </div>
                     {% endfor %}
                 </div>
+            {% elif section == 'analytics' %}
+                <section class="creator-analytics" aria-label="Creator analytics">
+                    <p class="creator-analytics-note">Engagement on your published posts, counted across Zrydy. Views and impressions are not included because they are not currently tracked.</p>
+                    <div class="creator-analytics-summary">
+                        <article class="creator-analytics-stat" data-metric="engagement"><span>Total interactions</span><strong>{{ analytics['engagement'] }}</strong><small>Likes + comments + reposts</small></article>
+                        <article class="creator-analytics-stat" data-metric="likes"><span>Likes</span><strong>{{ analytics['likes'] }}</strong><small>On your published posts</small></article>
+                        <article class="creator-analytics-stat" data-metric="comments"><span>Comments</span><strong>{{ analytics['comments'] }}</strong><small>On your published posts</small></article>
+                        <article class="creator-analytics-stat" data-metric="reposts"><span>Reposts</span><strong>{{ analytics['reposts'] }}</strong><small>By the community</small></article>
+                    </div>
+                    <section class="creator-analytics-posts">
+                        <div class="creator-analytics-section-heading"><div><p class="me-eyebrow">TOP CONTENT</p><h3>Your most engaging posts</h3></div><a href="{{ url_for('me', section='posts') }}">Manage posts</a></div>
+                        {% for post in top_posts %}
+                            <article class="creator-analytics-post">
+                                <div class="creator-analytics-post-heading">
+                                    <div><strong>{{ post['caption'][:110] if post['caption'] else 'Media post' }}</strong><time>{{ post['created_at'] }}</time></div>
+                                    <b>{{ post['engagement'] }} interactions</b>
+                                </div>
+                                <div class="creator-analytics-bar" role="img" aria-label="{{ post['bar_percent'] }} percent of your top post's interactions"><span style="width: {{ post['bar_percent'] }}%"></span></div>
+                                <div class="creator-analytics-breakdown"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span><a href="{{ url_for('edit_own_post', post_id=post['id']) }}" aria-label="Edit this post">Edit post</a></div>
+                            </article>
+                        {% else %}
+                            <div class="me-empty-state"><span aria-hidden="true">▥</span><h3>No engagement data yet</h3><p>Publish a post and your likes, comments, and reposts will be summarized here.</p><a class="me-create-button" href="{{ url_for('create_post') }}">Create a post</a></div>
+                        {% endfor %}
+                    </section>
+                </section>
             {% else %}
                 <div class="me-people-list">
                     {% for person in people %}

@@ -7,8 +7,8 @@
     <title>Zrydy Login</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json', v='20261005-z') }}">
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zrydy-icon.svg', v='1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261207-password-responsive') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261207-password-responsive') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261209-login-password-wide1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261209-login-password-wide1') }}">
 </head>
 <body class="zrydy-unified auth-page dark-mode">
     <div class="auth-container">
@@ -29,9 +29,10 @@
 
             <label for="password">Password</label>
             <div class="zrydy-password-field">
-                <input type="password" id="password" name="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off">
+                <input type="password" id="password" name="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="password-visibility-help">
                 <button type="button" class="zrydy-password-toggle" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
             </div>
+            <p class="password-visibility-help" id="password-visibility-help">Use Show to view what you type. Select Hide to cover it again.</p>
 
             <button type="submit">Login</button>
         </form>
@@ -44,6 +45,6 @@
             <a href="{{ url_for('faq_page') }}">FAQ</a>
         </footer>
     </div>
-    <script src="{{ url_for('static', filename='theme.js', v='20261207-password-responsive') }}"></script>
+    <script src="{{ url_for('static', filename='theme.js', v='20261209-login-password-wide1') }}"></script>
 </body>
 </html>
