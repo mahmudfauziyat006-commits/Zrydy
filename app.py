@@ -2422,6 +2422,18 @@ def forward_message(message_id):
     return redirect(url_for('conversation', user_id=recipient_id))
 
 
+
+@app.route('/post/<int:post_id>/edit')
+@login_required
+def edit_own_post(post_id):
+    post = get_db().execute(
+        'SELECT * FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 0',
+        (post_id, session['user_id']),
+    ).fetchone()
+    if not post:
+        abort(404)
+    return render_template('create_post.html', draft=None, post=post)
+
 @app.route('/post/<int:post_id>/delete', methods=['POST'])
 @login_required
 def delete_own_post(post_id):
@@ -2680,11 +2692,16 @@ def create_post():
             ).fetchone()
             if not draft:
                 abort(404)
-        return render_template('create_post.html', draft=draft)
+        return render_template('create_post.html', draft=draft, post=None)
 
     db = get_db()
     draft_id = request.form.get('draft_id', '').strip()
+    post_id = request.form.get('post_id', '').strip()
+    if draft_id and post_id:
+        abort(400)
+
     existing_draft = None
+    existing_post = None
     if draft_id:
         if not draft_id.isdigit():
             abort(400)
@@ -2694,7 +2711,25 @@ def create_post():
         ).fetchone()
         if not existing_draft:
             abort(404)
-    post_action = 'draft' if request.form.get('post_action') == 'draft' else 'publish'
+    if post_id:
+        if not post_id.isdigit():
+            abort(400)
+        existing_post = db.execute(
+            'SELECT * FROM posts WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 0',
+            (int(post_id), session['user_id']),
+        ).fetchone()
+        if not existing_post:
+            abort(404)
+
+    existing_record = existing_post or existing_draft
+    editor_url = (
+        url_for('edit_own_post', post_id=existing_post['id']) if existing_post
+        else url_for('edit_draft', post_id=existing_draft['id']) if existing_draft
+        else url_for('create_post')
+    )
+    post_action = 'publish' if existing_post else (
+        'draft' if request.form.get('post_action') == 'draft' else 'publish'
+    )
     media = request.files.get('media') or request.files.get('camera_media')
     soundtrack = request.files.get('soundtrack')
     caption = request.form.get('caption', '').strip()[:5000]
@@ -2703,15 +2738,20 @@ def create_post():
         privacy = 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
-    existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
-    existing_music_path = (existing_draft['music_path'] or '') if existing_draft and 'music_path' in existing_draft.keys() else ''
+    existing_media_path = (existing_record['media_path'] or '') if existing_record else ''
+    existing_music_path = (
+        (existing_record['music_path'] or '')
+        if existing_record and 'music_path' in existing_record.keys() else ''
+    )
     if not caption and not (media and media.filename) and not existing_media_path:
         flash('Add a caption or photo/video before saving or publishing.', 'error')
-        return redirect(url_for('create_post'))
+        return redirect(editor_url)
 
     media_path = existing_media_path
-    media_type = (existing_draft['media_type'] or 'text') if existing_draft else 'text'
+    media_type = (existing_record['media_type'] or 'text') if existing_record else 'text'
     music_path = existing_music_path
+    old_media_path = existing_media_path
+    old_music_path = existing_music_path
     saved_paths = []
     saved_remote_keys = []
 
@@ -2731,7 +2771,6 @@ def create_post():
             media.stream.seek(0)
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
-            media_path = f"{secrets.token_hex(12)}_{safe_name}"
             media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
             if media_storage.enabled:
                 saved_remote_keys.append(('public', media_path))
@@ -2742,7 +2781,6 @@ def create_post():
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
-            music_path = f"{secrets.token_hex(8)}_{safe_sound_path}"
             music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
             if media_storage.enabled:
                 saved_remote_keys.append(('public', music_path))
@@ -2757,14 +2795,14 @@ def create_post():
             columns = {row['name'] for row in db.execute('PRAGMA table_info(posts)').fetchall()}
             has_music_column = 'music_path' in columns
 
-        draft_flag = 1 if post_action == 'draft' else 0
+        draft_flag = 0 if existing_post else (1 if post_action == 'draft' else 0)
         if has_music_column:
-            if existing_draft:
+            if existing_record:
                 db.execute(
                     '''UPDATE posts SET caption = ?, media_path = ?, media_type = ?, is_living_drop = ?,
                        privacy = ?, music_path = ?, draft = ? WHERE id = ? AND user_id = ?''',
                     (caption, media_path, media_type, is_living_drop, privacy, music_path,
-                     draft_flag, existing_draft['id'], session['user_id']),
+                     draft_flag, existing_record['id'], session['user_id']),
                 )
             else:
                 db.execute(
@@ -2776,12 +2814,12 @@ def create_post():
         else:
             if music_path:
                 raise RuntimeError('The soundtrack database field is not ready yet. Please try again after the app finishes updating.')
-            if existing_draft:
+            if existing_record:
                 db.execute(
                     '''UPDATE posts SET caption = ?, media_path = ?, media_type = ?, is_living_drop = ?,
                        privacy = ?, draft = ? WHERE id = ? AND user_id = ?''',
                     (caption, media_path, media_type, is_living_drop, privacy,
-                     draft_flag, existing_draft['id'], session['user_id']),
+                     draft_flag, existing_record['id'], session['user_id']),
                 )
             else:
                 db.execute(
@@ -2805,19 +2843,35 @@ def create_post():
             except MediaStorageError:
                 app.logger.warning('Could not remove failed remote post upload: %s', key)
         flash(str(error), 'error')
-        return redirect(url_for('create_post'))
+        return redirect(editor_url)
     except Exception:
         if hasattr(db, 'rollback'):
             db.rollback()
-        app.logger.exception('Post creation failed for user_id=%s', session.get('user_id'))
+        app.logger.exception('Post creation or editing failed for user_id=%s', session.get('user_id'))
         for saved_path in saved_paths:
             try:
                 saved_path.unlink(missing_ok=True)
             except OSError:
                 app.logger.warning('Could not remove failed post upload: %s', saved_path)
-        flash('Zrydy could not publish that post. Your draft was not published; please try again or choose a smaller media file.', 'error')
-        return redirect(url_for('create_post'))
+        for scope, key in saved_remote_keys:
+            try:
+                delete_stored_media(scope, key, UPLOAD_FOLDER)
+            except MediaStorageError:
+                app.logger.warning('Could not remove failed remote post upload: %s', key)
+        flash('Zrydy could not save that post. Your existing post or draft was not changed; please try again or choose a smaller media file.', 'error')
+        return redirect(editor_url)
 
+    # Remove replaced media only after the database points to the new upload.
+    for previous, current in ((old_media_path, media_path), (old_music_path, music_path)):
+        if previous and previous != current:
+            try:
+                delete_stored_media('public', previous, UPLOAD_FOLDER)
+            except (OSError, MediaStorageError):
+                app.logger.warning('Could not remove replaced post media: %s', previous)
+
+    if existing_post:
+        flash('Post updated successfully.', 'success')
+        return redirect(url_for('me', section='posts'))
     if post_action == 'draft':
         flash('Draft saved privately.', 'success')
         return redirect(url_for('me', section='drafts'))
