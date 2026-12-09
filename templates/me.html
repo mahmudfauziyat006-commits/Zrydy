@@ -149,10 +149,10 @@
                 <section class="creator-analytics" aria-label="Creator analytics">
                     <p class="creator-analytics-note">Engagement on your published posts, counted across Zrydy. Views and impressions are not included because they are not currently tracked.</p>
                     <div class="creator-analytics-summary">
-                        <article class="creator-analytics-stat"><span>Total interactions</span><strong>{{ analytics['engagement'] }}</strong><small>Likes + comments + reposts</small></article>
-                        <article class="creator-analytics-stat"><span>Likes</span><strong>{{ analytics['likes'] }}</strong><small>On your published posts</small></article>
-                        <article class="creator-analytics-stat"><span>Comments</span><strong>{{ analytics['comments'] }}</strong><small>On your published posts</small></article>
-                        <article class="creator-analytics-stat"><span>Reposts</span><strong>{{ analytics['reposts'] }}</strong><small>By the community</small></article>
+                        <article class="creator-analytics-stat" data-metric="engagement"><span>Total interactions</span><strong>{{ analytics['engagement'] }}</strong><small>Likes + comments + reposts</small></article>
+                        <article class="creator-analytics-stat" data-metric="likes"><span>Likes</span><strong>{{ analytics['likes'] }}</strong><small>On your published posts</small></article>
+                        <article class="creator-analytics-stat" data-metric="comments"><span>Comments</span><strong>{{ analytics['comments'] }}</strong><small>On your published posts</small></article>
+                        <article class="creator-analytics-stat" data-metric="reposts"><span>Reposts</span><strong>{{ analytics['reposts'] }}</strong><small>By the community</small></article>
                     </div>
                     <section class="creator-analytics-posts">
                         <div class="creator-analytics-section-heading"><div><p class="me-eyebrow">TOP CONTENT</p><h3>Your most engaging posts</h3></div><a href="{{ url_for('me', section='posts') }}">Manage posts</a></div>
