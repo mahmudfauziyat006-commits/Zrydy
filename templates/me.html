@@ -8,7 +8,7 @@
     <title>Me | Zrydy</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-me-hub') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261206-global-neon-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261209-creator-studio1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -76,14 +76,18 @@
         </section>
 
         <section class="me-content-section">
-            <div class="me-section-heading">
-                <div>
-                    <p class="me-eyebrow">YOUR ACTIVITY</p>
+            <div class="creator-studio-head">
+                <div class="creator-studio-title">
+                    <p class="me-eyebrow">CREATOR STUDIO</p>
                     <h2>{% if section == 'posts' %}Your posts{% elif section == 'drafts' %}Your drafts{% elif section == 'saved' %}Saved posts{% elif section == 'followers' %}People following you{% else %}People you follow{% endif %}</h2>
                 </div>
-                {% if section in ['posts', 'drafts'] %}
-                    <a class="me-create-button" href="{{ url_for('create_post') }}">＋ Create post</a>
-                {% endif %}
+                <nav class="creator-tool-dock" aria-label="Creator tools">
+                    <a class="creator-tool" href="{{ url_for('create_post') }}" aria-label="Create post" data-tooltip="Create post"><span aria-hidden="true">＋</span></a>
+                    <a class="creator-tool {% if section == 'drafts' %}is-active{% endif %}" href="{{ url_for('me', section='drafts') }}" aria-label="Drafts" data-tooltip="Drafts"><span aria-hidden="true">▤</span><i>{{ counts['drafts'] }}</i></a>
+                    <a class="creator-tool {% if section == 'posts' %}is-active{% endif %}" href="{{ url_for('me', section='posts') }}" aria-label="Published posts" data-tooltip="Published posts"><span aria-hidden="true">▣</span></a>
+                    <a class="creator-tool {% if section == 'saved' %}is-active{% endif %}" href="{{ url_for('me', section='saved') }}" aria-label="Saved posts" data-tooltip="Saved posts"><span aria-hidden="true">♡</span></a>
+                    <a class="creator-tool" href="{{ url_for('profile') }}" aria-label="Edit profile" data-tooltip="Edit profile"><span aria-hidden="true">⚙</span></a>
+                </nav>
             </div>
 
             {% if section in ['posts', 'drafts', 'saved'] %}
@@ -109,19 +113,25 @@
                                 </form>
                             {% elif section == 'drafts' %}
                                 <div class="me-draft-actions">
-                                    <a class="me-secondary-action" href="{{ url_for('edit_draft', post_id=post['id']) }}">Edit draft</a>
+                                    <a class="me-secondary-action creator-icon-action" href="{{ url_for('edit_draft', post_id=post['id']) }}" aria-label="Edit draft" data-tooltip="Edit draft">✎</a>
                                     <form method="POST" action="{{ url_for('publish_draft', post_id=post['id']) }}">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="me-primary-action" type="submit">Publish</button>
+                                        <button class="me-primary-action creator-icon-action" type="submit" aria-label="Publish draft" data-tooltip="Publish draft">↑</button>
                                     </form>
                                     <form method="POST" action="{{ url_for('delete_draft', post_id=post['id']) }}" onsubmit="return confirm('Delete this draft permanently?');">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button class="me-danger-action" type="submit">Delete</button>
+                                        <button class="me-danger-action creator-icon-action" type="submit" aria-label="Delete draft" data-tooltip="Delete draft">×</button>
                                     </form>
                                 </div>
                             {% else %}
                                 <div class="me-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
-                                <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                <div class="me-draft-actions">
+                                    <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                    <form method="POST" action="{{ url_for('delete_own_post', post_id=post['id']) }}" onsubmit="return confirm('Delete this post permanently? This also removes its comments and reactions.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="me-danger-action creator-icon-action" type="submit" aria-label="Delete post" data-tooltip="Delete post">×</button>
+                                    </form>
+                                </div>
                             {% endif %}
                         </article>
                     {% else %}
