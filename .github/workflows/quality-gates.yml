@@ -65,5 +65,6 @@ jobs:
             test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
             test_discovery_integrity.py \
             test_creator_camera.py \
+            test_creator_post_edit.py \
             test_voice_note_playback.py \
             test_feed_recommendations.py
