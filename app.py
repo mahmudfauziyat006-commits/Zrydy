@@ -41,7 +41,7 @@ PRIVATE_UPLOAD_FOLDER.mkdir(exist_ok=True)
 
 
 def save_media_upload(upload, scope, local_directory):
-    """Store uploads remotely when configured, otherwise use legacy local storage."""
+    """Store uploads remotely in production; use local files only for development."""
     safe_name = secure_filename(upload.filename or 'upload')
     if not safe_name:
         raise ValueError('Choose a valid file name.')
@@ -56,6 +56,10 @@ def save_media_upload(upload, scope, local_directory):
         key = media_storage.make_key(scope, safe_name)
         media_storage.upload(scope, key, stream, upload.mimetype or 'application/octet-stream')
         return key
+    if production_mode:
+        raise ValueError(
+            'Permanent media storage is not configured. Please connect Supabase Storage before uploading photos or videos.'
+        )
     local_directory.mkdir(parents=True, exist_ok=True)
     local_name = f"{secrets.token_hex(12)}{Path(safe_name).suffix.lower()}"
     upload.save(local_directory / local_name)

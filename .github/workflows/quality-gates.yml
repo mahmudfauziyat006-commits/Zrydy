@@ -68,4 +68,5 @@ jobs:
             test_creator_post_edit.py \
             test_login_creator_analytics.py \
             test_voice_note_playback.py \
+            test_media_storage.py \
             test_feed_recommendations.py
