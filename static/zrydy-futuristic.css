@@ -853,3 +853,8 @@ body.zrydy-unified.auth-page.light-mode .auth-container .zrydy-password-toggle {
 @media(prefers-reduced-motion:reduce) {
   body.zrydy-unified .creator-analytics-bar>span {transition:none}
 }
+
+body.zrydy-unified.auth-page .auth-container .password-visibility-help {
+  margin:-4px 0 12px;color:#aaa5d6;font-size:.82rem;line-height:1.45;text-align:left
+}
+body.zrydy-unified.auth-page.light-mode .auth-container .password-visibility-help {color:#625a7d}
