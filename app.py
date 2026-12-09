@@ -2422,6 +2422,37 @@ def forward_message(message_id):
     return redirect(url_for('conversation', user_id=recipient_id))
 
 
+@app.route('/post/<int:post_id>/delete', methods=['POST'])
+@login_required
+def delete_own_post(post_id):
+    db = get_db()
+    post = db.execute(
+        '''SELECT id, media_path, music_path FROM posts
+           WHERE id = ? AND user_id = ? AND COALESCE(draft, 0) = 0''',
+        (post_id, session['user_id']),
+    ).fetchone()
+    if post is None:
+        abort(404)
+
+    db.execute('DELETE FROM saved_posts WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM likes WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM post_reactions WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM comments WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM reposts WHERE post_id = ?', (post_id,))
+    db.execute('DELETE FROM posts WHERE id = ? AND user_id = ?', (post_id, session['user_id']))
+    db.commit()
+
+    for filename in (post['media_path'], post['music_path']):
+        if filename:
+            try:
+                delete_stored_media('public', filename, UPLOAD_FOLDER)
+            except (OSError, MediaStorageError):
+                app.logger.warning('Could not remove deleted post media: %s', filename)
+
+    flash('Post deleted.', 'success')
+    return redirect(url_for('me', section='posts'))
+
+
 @app.route('/post/<int:post_id>/like', methods=['POST'])
 @login_required
 def toggle_like(post_id):
