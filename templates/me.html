@@ -121,7 +121,13 @@
                                 </div>
                             {% else %}
                                 <div class="me-post-stats"><span>{{ post['like_count'] }} likes</span><span>{{ post['comment_count'] }} comments</span><span>{{ post['repost_count'] }} reposts</span></div>
-                                <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                <div class="me-draft-actions">
+                                    <a class="me-secondary-action" href="{{ url_for('view_profile', user_id=user['id']) }}">View profile post</a>
+                                    <form method="POST" action="{{ url_for('delete_own_post', post_id=post['id']) }}" onsubmit="return confirm('Delete this post permanently? This also removes its comments and reactions.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="me-danger-action" type="submit">Delete post</button>
+                                    </form>
+                                </div>
                             {% endif %}
                         </article>
                     {% else %}
