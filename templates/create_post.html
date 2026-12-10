@@ -43,6 +43,12 @@
                 <label class="field-label" for="caption">What's on your mind?</label>
                 <textarea id="caption" name="caption" rows="6" maxlength="5000"
                           placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
+                <div class="creator-caption-tools" aria-label="Caption helpers">
+                    <button type="button" data-insert-caption="#"># Hashtag</button>
+                    <button type="button" data-insert-caption="@">@ Mention</button>
+                    <label for="creator-location">Location (optional)</label>
+                    <input id="creator-location" type="text" maxlength="100" placeholder="Add a place name">
+                </div>
 
                 <label class="field-label" for="media">Add a photo or video</label>
                 <div class="creator-media-actions">
@@ -53,7 +59,9 @@
                 <p class="muted">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
                 <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
-                    <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
+                    <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
+                    <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
+                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p><button type="button" id="creator-clear">Remove media</button>
                 </div>
                 <div id="creator-camera-modal" class="creator-camera-modal" hidden role="dialog" aria-modal="true" aria-labelledby="creator-camera-title">
                     <section class="creator-camera-panel">
@@ -77,6 +85,13 @@
                     </div>
                 {% endif %}
                 <label class="field-label" for="soundtrack">Add or replace background sound (optional audio file)</label><input id="soundtrack" type="file" name="soundtrack" accept="audio/*"><audio id="soundtrack-preview" controls hidden></audio>
+                <section class="creator-audio-recorder" aria-labelledby="creator-audio-title">
+                    <h2 id="creator-audio-title">Record a voice track</h2>
+                    <p class="muted">Record narration or a voice note and attach it as this post's audio track.</p>
+                    <div class="creator-audio-actions"><button type="button" id="creator-record-audio">Start recording</button><button type="button" id="creator-stop-audio" disabled>Stop</button><button type="button" id="creator-clear-audio" disabled>Remove recording</button></div>
+                    <p id="creator-audio-status" role="status" aria-live="polite">Microphone access is requested only when you start recording.</p>
+                    <audio id="creator-recorded-preview" controls hidden></audio>
+                </section>
                 {% if current_post and current_post['music_path'] %}<p class="muted">Current background sound is kept unless you choose a replacement:</p><audio controls preload="none" src="{{ url_for('uploaded_file', filename=current_post['music_path']) }}"></audio>{% endif %}
 
                 <label class="toggle-row">
