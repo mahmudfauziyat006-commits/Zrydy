@@ -2386,3 +2386,35 @@ body.zrydy-shell-page.light-mode .zrydy-mobile-dock .dock-theme {
   }
   body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions :is(a,button) > small {font-size:.68rem}
 }
+
+
+/* The digest filter row has side margins at phone widths, so its content
+   width must shrink with those margins instead of overflowing the viewport. */
+@media (max-width:600px) {
+  body.zrydy-shell-page .zrydy-feed-layout .digest-mode-form {
+    display:flex;
+    width:calc(100% - 16px);
+    max-width:calc(100% - 16px);
+    min-width:0;
+    margin:0 8px 12px;
+    box-sizing:border-box;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .feed-primary-tabs {
+    display:flex;
+    flex:1 1 100%;
+    width:100%;
+    min-width:0;
+    gap:5px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .feed-primary-tabs .feed-tab {
+    flex:1 1 0;
+    min-width:0;
+    padding-inline:5px;
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .feed-more-menu {
+    max-width:100%;
+    min-width:0;
+  }
+}
