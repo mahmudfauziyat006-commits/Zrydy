@@ -11,6 +11,7 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feature-pack-4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-overhaul.css', v='20261210-feed-fix1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode profile-page zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -20,7 +21,7 @@
             <a href="{{ url_for('dashboard') }}">Feed</a>
             <a href="{{ url_for('me') }}">Me</a>
             <a href="{{ url_for('messages') }}">Inbox</a>
-            <button type="button" class="theme-toggle" id="profile-theme-toggle">Light mode</button>
+            <button type="button" class="theme-toggle" id="profile-theme-toggle" data-theme-toggle>Light mode</button>
         </div>
     </nav>
     <main id="main-content" class="profile-layout">
@@ -139,22 +140,6 @@
         <a class="profile-back-link" href="{{ url_for('dashboard') }}">Back to Feed</a>
     </div>
     </main>
-    <script>
-        const profileBody = document.body;
-        const profileToggle = document.getElementById('profile-theme-toggle');
-        const savedTheme = localStorage.getItem('zrydy-theme');
-        function applyProfileTheme(theme) {
-            profileBody.classList.toggle('dark-mode', theme === 'dark');
-            profileBody.classList.toggle('light-mode', theme === 'light');
-            profileToggle.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
-        }
-        applyProfileTheme(savedTheme === 'light' ? 'light' : 'dark');
-        profileToggle.addEventListener('click', function () {
-            const nextTheme = profileBody.classList.contains('dark-mode') ? 'light' : 'dark';
-            localStorage.setItem('zrydy-theme', nextTheme);
-            applyProfileTheme(nextTheme);
-        });
-    </script>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
 </body>
 </html>
