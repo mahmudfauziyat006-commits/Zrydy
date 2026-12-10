@@ -9,7 +9,8 @@ def test_mobile_shell_is_five_item_and_fits_common_phone_widths():
 
     assert '<small>Me</small>' in base
     assert 'grid-template-columns:repeat(5,minmax(0,1fr))' in css
-    assert 'body.zrydy-shell-page .zrydy-topbar .nav-actions {display:none!important}' in css
+    assert 'body.zrydy-shell-page .zrydy-topbar .nav-actions,' in css
+    assert 'display:none!important' in css
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -35,6 +36,9 @@ def test_mobile_shell_is_five_item_and_fits_common_phone_widths():
             assert page.locator(".zrydy-mobile-dock .dock-item").count() == 5
             assert page.locator(".zrydy-mobile-dock").is_visible()
             assert page.locator(".zrydy-shell-rail").is_hidden()
+            assert page.locator(".zrydy-topbar .nav-actions").evaluate(
+                "(el) => getComputedStyle(el).display === 'none'"
+            )
             dock = page.locator(".zrydy-mobile-dock").bounding_box()
             assert dock and dock["x"] >= 0 and dock["x"] + dock["width"] <= width
             assert page.locator("body").evaluate("(el) => el.scrollWidth <= window.innerWidth")
