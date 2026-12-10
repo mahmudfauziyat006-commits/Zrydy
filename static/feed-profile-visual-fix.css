@@ -204,3 +204,15 @@ body.zrydy-shell-page>.zrydy-topbar .nav-actions>button {cursor:pointer}
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {gap:5px;padding:8px}
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button) {padding:6px 2px}
 }
+
+
+/* Keep entered Profile text legible even when browser/form defaults are stronger. */
+body.zrydy-unified.profile-page.light-mode .profile-layout .dashboard-container form input:not([type=hidden]),
+body.zrydy-unified.profile-page.light-mode .profile-layout .dashboard-container form select,
+body.zrydy-unified.profile-page.light-mode .profile-layout .dashboard-container form textarea,
+body.zrydy-unified.profile-page.light-mode .profile-layout .security-settings form input:not([type=hidden]),
+body.zrydy-unified.profile-page.light-mode .profile-layout .account-data-settings form input:not([type=hidden]) {
+  color:#29243e!important;
+  -webkit-text-fill-color:#29243e!important;
+  background-color:#fff!important;
+}
