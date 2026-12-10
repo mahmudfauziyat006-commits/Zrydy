@@ -62,6 +62,19 @@
 
                 <div class="creator-workspace-grid">
                     <aside class="creator-tools-panel" aria-label="Media and editing tools">
+                <nav class="creator-tool-launcher" aria-label="Editing tools">
+                    <button type="button" data-creator-tool="crop"><span>⌗</span> Crop</button>
+                    <button type="button" data-creator-tool="rotate"><span>↻</span> Rotate</button>
+                    <button type="button" data-creator-tool="resize"><span>⤢</span> Resize</button>
+                    <button type="button" data-creator-tool="filters"><span>◌</span> Filters</button>
+                    <button type="button" data-creator-tool="adjust"><span>☷</span> Adjust</button>
+                    <button type="button" data-creator-tool="text"><span>T</span> Text</button>
+                    <button type="button" data-creator-tool="stickers"><span>✦</span> Stickers</button>
+                    <button type="button" data-creator-tool="effects"><span>✧</span> Effects</button>
+                    <button type="button" data-creator-tool="draw"><span>✎</span> Draw</button>
+                    <button type="button" data-creator-tool="music"><span>♫</span> Music</button>
+                    <button type="button" data-creator-tool="more"><span>•••</span> More</button>
+                </nav>
                 <label class="field-label" for="media">Add a photo or video</label>
                 <div class="creator-media-actions" aria-label="Media options">
                     <div class="creator-media-choice">
@@ -90,8 +103,15 @@
 
                     </aside>
                     <section class="creator-canvas-panel" aria-label="Media preview and editor">
-                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><canvas id="creator-draw-canvas" class="creator-draw-canvas" width="1200" height="1200" aria-label="Drawing layer" hidden></canvas><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option><option value="saturate(1.5) contrast(1.08)">Pop</option><option value="sepia(.25) saturate(1.35)">Golden</option><option value="hue-rotate(18deg) saturate(1.2)">Dream</option><option value="contrast(1.25) brightness(.94)">Cinematic</option><option value="grayscale(1) contrast(1.2)">Noir</option><option value="saturate(.72) brightness(1.08)">Soft</option><option value="hue-rotate(330deg) saturate(1.25)">Rose</option></select>
+                    <label for="creator-effect">Creative effect</label><select id="creator-effect">
+                        <option value="none">No effect</option>
+                        <option value="contrast(1.25) saturate(1.4)">Neon Pop</option>
+                        <option value="sepia(.25) saturate(1.4)">Vintage Film</option>
+                        <option value="drop-shadow(0 0 10px rgba(166,85,255,.8)) saturate(1.2)">Neon Glow</option>
+                        <option value="hue-rotate(180deg) saturate(1.2)">Dream Shift</option>
+                    </select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
                     <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
@@ -103,6 +123,29 @@
                             <label for="creator-overlay-color">Text colour <input id="creator-overlay-color" type="color" value="#ffffff"></label>
                         </div>
                         <p class="muted">Drag the text on the preview to position it.</p>
+                        <div id="creator-sticker-picker" class="creator-sticker-picker" aria-label="Add a sticker">
+                            <strong>Stickers</strong>
+                            <div class="creator-sticker-options">
+                                <button type="button" data-creator-sticker="✨" aria-label="Add sparkle sticker">✨</button>
+                                <button type="button" data-creator-sticker="👑" aria-label="Add crown sticker">👑</button>
+                                <button type="button" data-creator-sticker="💜" aria-label="Add purple heart sticker">💜</button>
+                                <button type="button" data-creator-sticker="🔥" aria-label="Add fire sticker">🔥</button>
+                                <button type="button" data-creator-sticker="⭐" aria-label="Add star sticker">⭐</button>
+                                <button type="button" data-creator-sticker="🌸" aria-label="Add flower sticker">🌸</button>
+                            </div>
+                        </div>
+                        <section id="creator-drawing-tools" class="creator-drawing-tools" aria-label="Drawing controls">
+                            <h3>Draw on your photo</h3>
+                            <div class="creator-overlay-fields">
+                                <label for="creator-draw-color">Brush colour <input id="creator-draw-color" type="color" value="#ffffff"></label>
+                                <label for="creator-draw-width">Brush size <input id="creator-draw-width" type="range" min="2" max="40" value="8"></label>
+                            </div>
+                            <div class="creator-draw-actions">
+                                <button type="button" id="creator-toggle-draw" aria-pressed="false">Start drawing</button>
+                                <button type="button" id="creator-clear-drawing">Clear drawing</button>
+                            </div>
+                            <p id="creator-draw-status" class="muted" role="status" aria-live="polite">Drawing is available for photos. Your strokes are included when you publish.</p>
+                        </section>
                         <h3>Resize image</h3>
                         <div class="creator-overlay-fields">
                             <label for="creator-output-width">Width (px) <input id="creator-output-width" type="number" min="64" max="4096" step="1"></label>
@@ -217,6 +260,32 @@
                 }
             });
         });
+        const creatorToolTargets = {
+            crop: 'creator-crop', resize: 'creator-output-width', filters: 'creator-filter',
+            adjust: 'creator-brightness', text: 'creator-overlay-text',
+            stickers: 'creator-sticker-picker', effects: 'creator-effect',
+            draw: 'creator-drawing-tools', music: 'soundtrack', more: 'privacy'
+        };
+        document.querySelectorAll('[data-creator-tool]').forEach(button => {
+            button.addEventListener('click', () => {
+                const tool = button.dataset.creatorTool;
+                const target = document.getElementById(creatorToolTargets[tool]);
+                if (tool === 'rotate') {
+                    document.getElementById('creator-rotate-right').click();
+                } else if (tool === 'music') {
+                    target?.scrollIntoView({behavior:'smooth',block:'center'});
+                    target?.click();
+                } else if (tool === 'crop') {
+                    document.getElementById('creator-crop').click();
+                } else {
+                    target?.scrollIntoView({behavior:'smooth',block:'center'});
+                    if (tool === 'draw') {
+                        const toggle = document.getElementById('creator-toggle-draw');
+                        if (toggle && toggle.getAttribute('aria-pressed') !== 'true') toggle.click();
+                    }
+                }
+            });
+        });
         document.querySelectorAll('[data-template-filter]').forEach(button => {
             button.addEventListener('click', () => {
                 const filter = document.getElementById('creator-filter');
@@ -252,6 +321,7 @@
     const imagePreview = document.getElementById('creator-image-preview');
     const videoPreview = document.getElementById('creator-video-preview');
     const filterSelect = document.getElementById('creator-filter');
+    const effectSelect = document.getElementById('creator-effect');
     const soundtrackInput = document.getElementById('soundtrack');
     const soundtrackPreview = document.getElementById('soundtrack-preview');
     const cameraModal = document.getElementById('creator-camera-modal');
@@ -464,6 +534,14 @@
     const overlayColor = document.getElementById('creator-overlay-color');
     const overlayNode = document.getElementById('creator-text-overlay');
     const canvasStage = document.getElementById('creator-canvas-stage');
+    const drawCanvas = document.getElementById('creator-draw-canvas');
+    const drawContext = drawCanvas.getContext('2d');
+    const drawColor = document.getElementById('creator-draw-color');
+    const drawWidth = document.getElementById('creator-draw-width');
+    const drawToggle = document.getElementById('creator-toggle-draw');
+    const drawStatus = document.getElementById('creator-draw-status');
+    let drawMode = false;
+    let drawingPointerActive = false;
     const outputWidth = document.getElementById('creator-output-width');
     const outputHeight = document.getElementById('creator-output-height');
     const overlayStatus = document.getElementById('creator-overlay-status');
@@ -474,6 +552,7 @@
     const recoveryKey = 'zrydy:creator-recovery:v3:' + location.pathname + ':' + (editorIdentity ? editorIdentity.value : 'new');
     function editFilter() {
         return [filterSelect.value === 'none' ? '' : filterSelect.value,
+            effectSelect.value === 'none' ? '' : effectSelect.value,
             'brightness(' + brightness.value + '%)',
             'contrast(' + contrast.value + '%)',
             'saturate(' + saturation.value + '%)'].filter(Boolean).join(' ');
@@ -486,6 +565,11 @@
         overlayNode.style.top = (overlayPosition.y * 100) + '%';
         overlayNode.style.fontSize = Math.max(12, Number(overlaySize.value) || 32) + 'px';
         overlayNode.style.color = overlayColor.value;
+    }
+    function drawDrawingOverlay(context, width, height) {
+        if (drawCanvas && drawCanvas.width && drawCanvas.height) {
+            context.drawImage(drawCanvas, 0, 0, width, height);
+        }
     }
     function drawTextOverlay(context, width, height) {
         const value = overlayText.value.trim();
@@ -504,7 +588,7 @@
     function updateEditPreview() {
         imagePreview.style.filter = editFilter();
         imagePreview.style.transform = 'rotate(' + rotation + 'deg)';
-        videoPreview.style.filter = filterSelect.value;
+        videoPreview.style.filter = editFilter();
         updateOverlayPreview();
         if (editStatus) editStatus.textContent = 'Rotation ' + rotation + '° · Brightness ' + brightness.value + '% · Contrast ' + contrast.value + '% · Saturation ' + saturation.value + '%';
     }
@@ -608,6 +692,19 @@
         previewPanel.hidden = !file;
         imagePreview.hidden = true;
         videoPreview.hidden = true;
+        drawCanvas.hidden = !file || !file.type.startsWith('image/');
+        if (drawContext) {
+            drawCanvas.width = 1200;
+            drawCanvas.height = 1200;
+            drawContext.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        }
+        drawMode = false;
+        if (drawToggle) {
+            drawToggle.setAttribute('aria-pressed', 'false');
+            drawToggle.textContent = 'Start drawing';
+        }
+        canvasStage.classList.remove('drawing');
+        if (drawStatus) drawStatus.textContent = 'Drawing is available for photos. Your strokes are included when you publish.';
         imagePreview.removeAttribute('src');
         videoPreview.pause();
         videoPreview.removeAttribute('src');
@@ -743,7 +840,7 @@
         }
     });
 
-    [filterSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
+    [filterSelect, effectSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
     document.getElementById('creator-rotate-left').addEventListener('click', () => { rotation = (rotation + 270) % 360; updateEditPreview(); });
     document.getElementById('creator-rotate-right').addEventListener('click', () => { rotation = (rotation + 90) % 360; updateEditPreview(); });
 
@@ -759,6 +856,58 @@
         overlayPosition.x = Math.min(0.95, Math.max(0.05, (event.clientX - rect.left) / rect.width));
         overlayPosition.y = Math.min(0.95, Math.max(0.05, (event.clientY - rect.top) / rect.height));
         updateOverlayPreview();
+    });
+    document.querySelectorAll('[data-creator-sticker]').forEach(button => {
+        button.addEventListener('click', () => {
+            const sticker = button.dataset.creatorSticker || '';
+            overlayText.value = overlayText.value.trim()
+                ? overlayText.value.trim() + ' ' + sticker : sticker;
+            overlayText.dispatchEvent(new Event('input', {bubbles:true}));
+            overlayStatus.textContent = 'Sticker added. Drag it on the preview to position it.';
+        });
+    });
+    function setDrawMode(enabled) {
+        if (enabled && (imagePreview.hidden || drawCanvas.hidden)) {
+            drawStatus.textContent = 'Choose a photo before drawing. Drawing is not available on video yet.';
+            return;
+        }
+        drawMode = Boolean(enabled);
+        canvasStage.classList.toggle('drawing', drawMode);
+        drawToggle.setAttribute('aria-pressed', drawMode ? 'true' : 'false');
+        drawToggle.textContent = drawMode ? 'Finish drawing' : 'Start drawing';
+        drawStatus.textContent = drawMode
+            ? 'Drawing mode is on. Drag across your photo to draw.'
+            : 'Drawing saved in the preview and included when you publish.';
+    }
+    drawToggle.addEventListener('click', () => setDrawMode(!drawMode));
+    document.getElementById('creator-clear-drawing').addEventListener('click', () => {
+        if (drawContext) drawContext.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        drawStatus.textContent = 'Drawing cleared.';
+    });
+    drawCanvas.addEventListener('pointerdown', event => {
+        if (!drawMode || drawCanvas.hidden || !drawContext) return;
+        const rect = drawCanvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) * drawCanvas.width;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) * drawCanvas.height;
+        drawContext.beginPath();
+        drawContext.moveTo(x, y);
+        drawContext.strokeStyle = drawColor.value;
+        drawContext.lineWidth = Math.max(2, Number(drawWidth.value) || 8) * (drawCanvas.width / Math.max(1, rect.width));
+        drawContext.lineCap = 'round';
+        drawContext.lineJoin = 'round';
+        drawingPointerActive = true;
+        drawCanvas.setPointerCapture(event.pointerId);
+    });
+    drawCanvas.addEventListener('pointermove', event => {
+        if (!drawMode || !drawingPointerActive || !drawContext) return;
+        const rect = drawCanvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) * drawCanvas.width;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) * drawCanvas.height;
+        drawContext.lineTo(x, y);
+        drawContext.stroke();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
+        drawCanvas.addEventListener(name, () => { drawingPointerActive = false; });
     });
     document.getElementById('creator-apply-resize').addEventListener('click', async () => {
         const file = selectedFile();
@@ -779,6 +928,7 @@
             if (!context) throw new Error('Image resizing is not supported in this browser.');
             context.filter = editFilter();
             context.drawImage(bitmap, 0, 0, width, height);
+            drawDrawingOverlay(context, width, height);
             drawTextOverlay(context, width, height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
             if (!blob) throw new Error('The resized image could not be created.');
@@ -822,6 +972,7 @@
             context.translate(side / 2, side / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
+            drawDrawingOverlay(context, side, side);
             drawTextOverlay(context, side, side);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
@@ -885,6 +1036,7 @@
             context.translate(canvas.width / 2, canvas.height / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+            drawDrawingOverlay(context, canvas.width, canvas.height);
             drawTextOverlay(context, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
