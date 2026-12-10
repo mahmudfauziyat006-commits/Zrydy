@@ -36,4 +36,5 @@
     <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create">＋</button>
     <a class="dock-item{% if request.endpoint == 'messages' %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint == 'friends' %} active{% endif %}" href="{{ url_for('friends') }}"><span aria-hidden="true">♧</span><small>Friends</small></a>
+    <button class="dock-item dock-theme" type="button" data-theme-toggle aria-label="Switch color theme"><span aria-hidden="true">◐</span><small>Theme</small></button>
 </nav>
