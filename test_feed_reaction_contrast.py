@@ -2,7 +2,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from app import app, get_db, init_db
+from app import app, init_db
 
 
 def test_feed_reactions_and_profile_theme_are_readable_on_desktop_and_mobile(tmp_path):
@@ -21,15 +21,9 @@ def test_feed_reactions_and_profile_theme_are_readable_on_desktop_and_mobile(tmp
     }, follow_redirects=True)
     assert signup.status_code == 200
 
-    with app.app_context():
-        category_id = get_db().execute(
-            "SELECT id FROM categories WHERE slug = 'personal'"
-        ).fetchone()['id']
-
     created = client.post('/create-post', data={
-        'content': 'Testing the feed reaction bar contrast.',
-        'post_type': 'text',
-        'categories': [str(category_id)],
+        'caption': 'Testing the feed reaction bar contrast.',
+        'privacy': 'public',
     }, follow_redirects=True)
     assert created.status_code == 200
 
