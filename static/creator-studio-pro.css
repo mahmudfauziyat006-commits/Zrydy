@@ -1,0 +1,25 @@
+/* Zrydy Creator Studio editing controls */
+body.zrydy-shell-page .creator-edit-toolbar {
+  display:flex;flex-wrap:wrap;gap:9px;margin:12px 0;
+}
+body.zrydy-shell-page .creator-edit-toolbar button,
+body.zrydy-shell-page #creator-clear {
+  min-height:42px;padding:9px 15px;border:1px solid rgba(135,105,255,.48);
+  border-radius:12px;background:linear-gradient(135deg,rgba(67,43,151,.88),rgba(20,34,91,.92));
+  color:#f7f4ff;font-weight:700;cursor:pointer;
+}
+body.zrydy-shell-page .creator-adjustments {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0;
+}
+body.zrydy-shell-page .creator-adjustments label {
+  display:grid;gap:8px;color:#d9d5ff;font-size:.84rem;font-weight:700;
+}
+body.zrydy-shell-page .creator-adjustments input[type="range"] {
+  width:100%;min-height:26px;padding:0;accent-color:#a36bff;
+}
+body.zrydy-shell-page #creator-edit-status {font-size:.8rem;margin:8px 0 12px}
+body.zrydy-shell-page #creator-image-preview {transition:filter .12s ease,transform .12s ease}
+@media(max-width:620px) {
+  body.zrydy-shell-page .creator-adjustments {grid-template-columns:1fr}
+  body.zrydy-shell-page .creator-edit-toolbar button {flex:1 1 42%}
+}
