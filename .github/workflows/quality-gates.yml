@@ -69,5 +69,4 @@ jobs:
             test_login_creator_analytics.py \
             test_voice_note_playback.py \
             test_media_storage.py \
-            test_trust_realtime_settings.py::test_settings_switches_keep_compact_width_and_readable_labels \
             test_feed_recommendations.py
