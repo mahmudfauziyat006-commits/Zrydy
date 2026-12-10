@@ -135,6 +135,115 @@
 
     const selectedFile = () => mainInput.files[0] || cameraInput.files[0] || null;
 
+    let rotation = 0;
+    let recorder = null;
+    let recordedChunks = [];
+    let recordedAudioUrl = '';
+    let recoveryTimer = null;
+    const brightness = document.getElementById('creator-brightness');
+    const contrast = document.getElementById('creator-contrast');
+    const saturation = document.getElementById('creator-saturation');
+    const editStatus = document.getElementById('creator-edit-status');
+    const caption = document.getElementById('caption');
+    const locationInput = document.getElementById('creator-location');
+    const editorIdentity = form.querySelector('[name="post_id"], [name="draft_id"]');
+    const recoveryKey = 'zrydy:creator-recovery:v3:' + location.pathname + ':' + (editorIdentity ? editorIdentity.value : 'new');
+    function editFilter() {
+        return [filterSelect.value === 'none' ? '' : filterSelect.value,
+            'brightness(' + brightness.value + '%)',
+            'contrast(' + contrast.value + '%)',
+            'saturate(' + saturation.value + '%)'].filter(Boolean).join(' ');
+    }
+    function updateEditPreview() {
+        imagePreview.style.filter = editFilter();
+        imagePreview.style.transform = 'rotate(' + rotation + 'deg)';
+        videoPreview.style.filter = filterSelect.value;
+        if (editStatus) editStatus.textContent = 'Rotation ' + rotation + '° · Brightness ' + brightness.value + '% · Contrast ' + contrast.value + '% · Saturation ' + saturation.value + '%';
+    }
+    function persistTextDraft() {
+        clearTimeout(recoveryTimer);
+        recoveryTimer = setTimeout(() => {
+            try { sessionStorage.setItem(recoveryKey, JSON.stringify({caption: caption.value, location: locationInput.value})); } catch (_) {}
+        }, 300);
+    }
+    try {
+        const recovered = JSON.parse(sessionStorage.getItem(recoveryKey) || 'null');
+        if (recovered) {
+            if (!caption.value.trim()) caption.value = recovered.caption || '';
+            if (!locationInput.value) locationInput.value = recovered.location || '';
+        }
+    } catch (_) {}
+    [caption, locationInput].forEach(el => el.addEventListener('input', persistTextDraft));
+    document.querySelectorAll('[data-insert-caption]').forEach(button => button.addEventListener('click', () => {
+        const token = button.dataset.insertCaption;
+        const start = caption.selectionStart, end = caption.selectionEnd;
+        caption.setRangeText(token, start, end, 'end');
+        caption.focus();
+        persistTextDraft();
+    }));
+    function setSoundtrackFile(file) {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        soundtrackInput.files = transfer.files;
+        if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+        soundtrackUrl = URL.createObjectURL(file);
+        soundtrackPreview.src = soundtrackUrl;
+        soundtrackPreview.hidden = false;
+        soundtrackPreview.load();
+    }
+    const recordButton = document.getElementById('creator-record-audio');
+    const stopRecordButton = document.getElementById('creator-stop-audio');
+    const clearRecordButton = document.getElementById('creator-clear-audio');
+    const recordStatus = document.getElementById('creator-audio-status');
+    const recordedPreview = document.getElementById('creator-recorded-preview');
+    recordButton.addEventListener('click', async () => {
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            recordStatus.textContent = 'Audio recording is not supported here. Upload an audio file instead.';
+            return;
+        }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+            recorder = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+            recordedChunks = [];
+            recorder.addEventListener('dataavailable', event => { if (event.data.size) recordedChunks.push(event.data); });
+            recorder.addEventListener('stop', () => {
+                stream.getTracks().forEach(track => track.stop());
+                const type = recorder.mimeType || 'audio/webm';
+                const extension = type.includes('mp4') ? 'm4a' : 'webm';
+                const blob = new Blob(recordedChunks, {type});
+                setSoundtrackFile(new File([blob], 'zrydy-voice-track.' + extension, {type}));
+                if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+                recordedAudioUrl = URL.createObjectURL(blob);
+                recordedPreview.src = recordedAudioUrl;
+                recordedPreview.hidden = false;
+                clearRecordButton.disabled = false;
+                recordStatus.textContent = 'Recording ready. Listen before publishing.';
+            }, {once: true});
+            recorder.start();
+            recordButton.disabled = true;
+            stopRecordButton.disabled = false;
+            recordStatus.textContent = 'Recording… speak clearly, then press Stop.';
+        } catch (error) {
+            recordStatus.textContent = 'Microphone access failed. Check browser permission or upload an audio file.';
+        }
+    });
+    stopRecordButton.addEventListener('click', () => {
+        if (recorder && recorder.state !== 'inactive') recorder.stop();
+        recordButton.disabled = false;
+        stopRecordButton.disabled = true;
+    });
+    clearRecordButton.addEventListener('click', () => {
+        soundtrackInput.value = '';
+        soundtrackPreview.pause(); soundtrackPreview.removeAttribute('src'); soundtrackPreview.hidden = true;
+        recordedPreview.pause(); recordedPreview.removeAttribute('src'); recordedPreview.hidden = true;
+        if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+        if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+        soundtrackUrl = ''; recordedAudioUrl = '';
+        clearRecordButton.disabled = true;
+        recordStatus.textContent = 'Recording removed.';
+    });
+
     function setSelectedFile(file) {
         const transfer = new DataTransfer();
         transfer.items.add(file);
@@ -158,9 +267,11 @@
         if (file.type.startsWith('image/')) {
             imagePreview.src = mediaUrl;
             imagePreview.hidden = false;
+            updateEditPreview();
         } else if (file.type.startsWith('video/')) {
             videoPreview.src = mediaUrl;
             videoPreview.hidden = false;
+            updateEditPreview();
             videoPreview.load();
         }
     }
@@ -276,17 +387,15 @@
         }
     });
 
-    filterSelect.addEventListener('change', () => {
-        imagePreview.style.filter = filterSelect.value;
-        videoPreview.style.filter = filterSelect.value;
-    });
+    [filterSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
+    document.getElementById('creator-rotate-left').addEventListener('click', () => { rotation = (rotation + 270) % 360; updateEditPreview(); });
+    document.getElementById('creator-rotate-right').addEventListener('click', () => { rotation = (rotation + 90) % 360; updateEditPreview(); });
 
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
-        filterSelect.value = 'none';
-        imagePreview.style.filter = 'none';
-        videoPreview.style.filter = 'none';
+        filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
         showPreview(null);
     });
 
@@ -304,15 +413,17 @@
             canvas.height = side;
             const context = canvas.getContext('2d');
             if (!context) throw new Error('Cropping is not supported in this browser.');
-            context.filter = filterSelect.value;
-            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, side, side);
+            context.filter = editFilter();
+            context.translate(side / 2, side / 2);
+            context.rotate(rotation * Math.PI / 180);
+            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
             const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
             setSelectedFile(cropped);
             showPreview(cropped);
-            filterSelect.value = 'none';
-            imagePreview.style.filter = 'none';
+            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
         } catch (error) {
             alert(error.message || 'Could not crop this image.');
         }
@@ -339,7 +450,18 @@
             alert('Add a caption or media before publishing.');
             return;
         }
-        if (!file || !file.type.startsWith('image/') || filterSelect.value === 'none') return;
+        if (locationInput.value.trim()) {
+            const place = '📍 ' + locationInput.value.trim();
+            if (!caption.value.includes(place)) caption.value = caption.value.trim() + (caption.value.trim() ? '\n' : '') + place;
+        }
+        if (!file || !file.type.startsWith('image/')) {
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
+            return;
+        }
+        if (filterSelect.value === 'none' && brightness.value === '100' && contrast.value === '100' && saturation.value === '100' && rotation === 0) {
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
+            return;
+        }
 
         event.preventDefault();
         try {
@@ -349,14 +471,19 @@
             canvas.height = bitmap.height;
             const context = canvas.getContext('2d');
             if (!context) throw new Error('Image editing is not supported in this browser.');
-            context.filter = filterSelect.value;
-            context.drawImage(bitmap, 0, 0);
+            context.filter = editFilter();
+            canvas.width = rotation % 180 ? bitmap.height : bitmap.width;
+            canvas.height = rotation % 180 ? bitmap.width : bitmap.height;
+            context.translate(canvas.width / 2, canvas.height / 2);
+            context.rotate(rotation * Math.PI / 180);
+            context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
-            filterSelect.value = 'none';
+            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             processing = true;
             form.requestSubmit();
         } catch (error) {
