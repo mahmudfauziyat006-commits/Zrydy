@@ -151,7 +151,8 @@
     const editStatus = document.getElementById('creator-edit-status');
     const caption = document.getElementById('caption');
     const locationInput = document.getElementById('creator-location');
-    const recoveryKey = 'zrydy:creator-recovery:v2:' + location.pathname;
+    const editorIdentity = form.querySelector('[name="post_id"], [name="draft_id"]');
+    const recoveryKey = 'zrydy:creator-recovery:v2:' + location.pathname + ':' + (editorIdentity ? editorIdentity.value : 'new');
 
     function editFilter() {
         return [filterSelect.value === 'none' ? '' : filterSelect.value,
