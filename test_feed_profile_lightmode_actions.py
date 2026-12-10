@@ -92,9 +92,26 @@ def test_feed_profile_light_mode_and_post_actions_are_readable(tmp_path):
         theme_button = page.locator('.zrydy-mobile-dock .dock-theme')
         assert theme_button.is_visible()
         assert theme_button.evaluate("(el) => getComputedStyle(el).display") == 'grid'
-        assert page.evaluate(
-            'document.documentElement.scrollWidth <= window.innerWidth + 1'
-        )
+        overflow_details = page.evaluate("""() => ({
+            viewport: window.innerWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            offenders: [...document.querySelectorAll('body *')]
+                .map(el => {
+                    const rect = el.getBoundingClientRect();
+                    return {
+                        tag: el.tagName,
+                        className: String(el.className || ''),
+                        id: el.id,
+                        left: Math.round(rect.left),
+                        right: Math.round(rect.right),
+                        width: Math.round(rect.width),
+                        display: getComputedStyle(el).display
+                    };
+                })
+                .filter(el => el.width > 0 && (el.left < -1 || el.right > window.innerWidth + 1))
+                .slice(0, 20)
+        })""")
+        assert overflow_details['documentWidth'] <= overflow_details['viewport'] + 1, overflow_details
 
         profile_page = browser.new_page(viewport={'width': 1280, 'height': 900})
         profile_page.set_content(profile_html, wait_until='domcontentloaded')
