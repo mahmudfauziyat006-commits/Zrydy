@@ -1891,3 +1891,498 @@ body.zrydy-unified .settings-inline input {
 .story-creator-preview{grid-column:1/-1;display:block;max-width:180px;max-height:220px;object-fit:contain;border-radius:12px}
 .story-creator-tools button{grid-column:1/-1;min-height:42px;margin:0}
 @media(max-width:640px){.story-creator-tools{grid-template-columns:1fr}}
+
+
+/* =========================================================
+   Feed/Profile light mode, navigation and engagement actions
+   ========================================================= */
+
+/* Keep the quick navigation controls separated, readable and tappable. */
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions {
+  display:flex;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:10px;
+  min-width:0;
+  width:auto;
+  margin-left:auto;
+}
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > a,
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > button {
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  min-width:78px;
+  padding:9px 14px;
+  border:1px solid rgba(139,119,255,.34);
+  border-radius:12px;
+  background:rgba(29,31,79,.84);
+  color:#f2efff;
+  font-size:.9rem;
+  font-weight:750;
+  line-height:1.25;
+  text-align:center;
+  text-decoration:none;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > a:hover,
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > button:hover {
+  border-color:#a88aff;
+  background:rgba(105,69,220,.36);
+  color:#fff;
+}
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > button:focus-visible,
+body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions > a:focus-visible {
+  outline:3px solid #63dcff;
+  outline-offset:3px;
+}
+
+/* Feed cards use their full width; actions sit beneath the post, not in a
+   58px sidebar that squeezes Like / Comment / Save / Share labels. */
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  overflow:visible;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-main {
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions {
+  grid-column:1/-1;
+  display:grid !important;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:12px 14px 14px;
+  border:0;
+  border-top:1px solid rgba(140,118,255,.24);
+  border-radius:0 0 18px 18px;
+  background:rgba(9,13,38,.48);
+  color:#eeeaff;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > .reaction-control,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > form,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > a,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > button {
+  display:flex;
+  align-items:stretch;
+  justify-content:stretch;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > form > button,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > a,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions > button,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .reaction-toggle {
+  display:flex !important;
+  flex:1 1 auto;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  width:100%;
+  min-width:0;
+  min-height:62px;
+  margin:0;
+  padding:8px 5px;
+  border:1px solid rgba(145,124,255,.34);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(38,39,91,.9),rgba(20,25,63,.96));
+  color:#f5f2ff;
+  font:inherit;
+  text-align:center;
+  text-decoration:none;
+  cursor:pointer;
+  overflow-wrap:normal;
+  word-break:normal;
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button) > span {
+  display:block;
+  flex:0 0 auto;
+  color:#c9bbff;
+  font-size:1.28rem;
+  font-weight:850;
+  line-height:1;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button) > small {
+  display:block;
+  width:100%;
+  max-width:100%;
+  color:#e4e0fa;
+  font-size:.74rem;
+  font-weight:750;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions > form:first-of-type button > span {color:#ff8eaf}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions > a > span {color:#74dcff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions > form:nth-of-type(2) button > span {color:#bba5ff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions > form:nth-of-type(3) button > span {color:#ffcf7b}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions > button > span {color:#83ccff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button):hover {
+  border-color:rgba(182,158,255,.78);
+  background:linear-gradient(145deg,rgba(89,62,179,.55),rgba(34,53,131,.62));
+  color:#fff;
+  box-shadow:0 7px 20px rgba(88,60,194,.2);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button):focus-visible {
+  outline:3px solid #68dcff;
+  outline-offset:2px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-control {
+  position:relative;
+  min-width:0;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-toggle.selected,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions button.is-liked {
+  border-color:rgba(255,133,181,.78);
+  background:linear-gradient(145deg,rgba(120,48,112,.55),rgba(48,29,88,.94));
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-picker {
+  position:absolute;
+  z-index:30;
+  left:0;
+  bottom:calc(100% + 8px);
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  width:min(260px,80vw);
+  padding:9px;
+  border:1px solid rgba(166,140,255,.62);
+  border-radius:14px;
+  background:rgba(10,13,39,.98);
+  box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 22px rgba(111,78,255,.2);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-picker[hidden] {display:none !important}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-picker button {
+  display:grid !important;
+  flex:0 0 40px;
+  width:40px;
+  min-width:40px;
+  min-height:40px;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  font-size:1.3rem;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .comments-panel {
+  margin:10px 16px 14px;
+  border:1px solid rgba(137,116,229,.26);
+  border-radius:14px;
+  background:rgba(8,12,35,.35);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .comments-panel > summary {
+  padding:11px 13px;
+  color:#e7e2ff;
+  font-weight:800;
+  cursor:pointer;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .comments-panel form {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:10px;
+  max-width:none;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .comments-panel form input {
+  flex:1 1 180px;
+  min-width:0;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .comments-panel form button {width:auto;min-width:78px}
+
+/* Full light-mode palette: shell, header, feed cards, action bar, comments and profile. */
+body.zrydy-unified.zrydy-shell-page.light-mode {
+  color:#28233e;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(149,110,255,.14),transparent 38%),
+    radial-gradient(ellipse at 95% 12%,rgba(70,151,255,.10),transparent 32%),
+    #f3f1fb;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-shell-rail {
+  border-right:1px solid #ddd6ef;
+  background:rgba(250,249,255,.97);
+  box-shadow:8px 0 28px rgba(46,35,91,.08);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-shell-rail .zrydy-rail-brand strong {color:#282044}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav a,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav button {
+  color:#40375b;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav a span,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav button span {color:#6546b8}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav a.active,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav a:hover,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-nav button:hover {
+  border-color:#c9b9f3;
+  background:linear-gradient(100deg,#ebe4ff,#e2eaff);
+  color:#34265e;
+  box-shadow:0 6px 18px rgba(89,64,160,.10);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-premium-card {
+  border-color:#d5c9f3;
+  background:linear-gradient(145deg,#f0eaff,#e9f1ff);
+  color:#342a55;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-premium-card :is(strong,small,em,span) {color:#49376f}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-rail-more summary {color:#42385e}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-more-menu {
+  border-color:#d9d1ed;
+  background:#fff;
+  box-shadow:0 12px 30px rgba(45,34,92,.12);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-more-menu a {color:#352c50}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-shell-theme {
+  border-color:#cfc3ed;
+  background:#eee9fb;
+  color:#362b57;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode > .zrydy-topbar,
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar {
+  border-bottom:1px solid #ded8ed;
+  background:rgba(250,249,255,.93);
+  box-shadow:0 7px 24px rgba(49,37,97,.07);
+  color:#302747;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .brand {color:#44316f}
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .search-form input,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-topbar .search-form input {
+  border-color:#d8d0e9;
+  background:#fff;
+  color:#2b2541;
+  box-shadow:inset 0 1px 2px rgba(39,27,80,.04);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .search-form input::placeholder {color:#817895}
+body.zrydy-unified.zrydy-shell-page.light-mode > .zrydy-topbar .nav-actions > a,
+body.zrydy-unified.zrydy-shell-page.light-mode > .zrydy-topbar .nav-actions > button,
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .nav-actions > a,
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .nav-actions > button {
+  border-color:#d8d0e9;
+  background:linear-gradient(145deg,#fff,#f0edfa);
+  color:#41365d;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode > .zrydy-topbar .nav-actions > a:hover,
+body.zrydy-unified.zrydy-shell-page.light-mode > .zrydy-topbar .nav-actions > button:hover,
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .nav-actions > a:hover,
+body.zrydy-unified.zrydy-shell-page.light-mode > .topbar .nav-actions > button:hover {
+  border-color:#ae9be2;
+  background:#eae4ff;
+  color:#30214f;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode > main:not(.zrydy-feed-layout) {color:#302942}
+body.zrydy-unified.zrydy-shell-page.light-mode .feed-heading,
+body.zrydy-unified.zrydy-shell-page.light-mode .feed-heading h1 {color:#2d2543}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-quick-composer {
+  border-color:#ded5f1;
+  background:linear-gradient(145deg,#fff,#f4f0ff);
+  box-shadow:0 10px 30px rgba(57,42,116,.08);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .quick-composer-prompt {
+  border-color:#ddd5ed;
+  background:#f8f6ff;
+  color:#625879;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .quick-composer-actions a {
+  border-color:#d9d1ee;
+  background:#fff;
+  color:#493d66;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .stories-section {
+  border-color:#ddd5ee;
+  background:linear-gradient(145deg,#fff,#f5f2ff);
+  color:#2d2543;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .stories-section :is(h2,.story-name,.muted) {color:#4d4463}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card,
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container {
+  border-color:#ded7ed;
+  background:linear-gradient(145deg,#fff,#faf8ff);
+  color:#2b2540;
+  box-shadow:0 12px 34px rgba(51,39,100,.09);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card :is(h1,h2,h3,p,strong,small,time,label) {color:#302945}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-author a,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-author strong {color:#2e2546}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-author span,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-header time,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .recommendation-reason,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-source {color:#6e6485}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions {
+  border-top-color:#e4def0;
+  background:linear-gradient(180deg,#f7f5fc,#f1eef9);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button) {
+  border-color:#ded6f0;
+  background:linear-gradient(145deg,#fff,#f4f0ff);
+  color:#3e3458;
+  box-shadow:0 2px 7px rgba(50,38,97,.05);
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button) > span {color:#674ab0}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button) > small {color:#514568}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions :is(a,button):hover {
+  border-color:#b6a4e8;
+  background:#ebe5fb;
+  color:#2f244b;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions .reaction-toggle.selected,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .post-actions button.is-liked {
+  border-color:#e2a0bd;
+  background:#fff0f6;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .reaction-summary span {
+  border-color:#ddd3ef;
+  background:#f2edfb;
+  color:#403454;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .comments-panel {
+  border-color:#ded7ed;
+  background:#faf9ff;
+  color:#302945;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .comments-panel > summary,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .threaded-comment,
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .threaded-comment p {color:#302945}
+body.zrydy-unified.zrydy-shell-page.light-mode .zrydy-feed-layout .zrydy-post-card .comments-panel form input {
+  border-color:#d8d0e9;
+  background:#fff;
+  color:#302945;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container :is(h1,h2,h3,p,strong,label) {color:#302945}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container :is(.muted,.profile-back-link) {color:#6e6485}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container form {
+  border-color:#e2dcef;
+  background:#f9f7ff;
+  color:#302945;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container form :is(input:not([type=hidden]),select,textarea) {
+  border-color:#d8d0e9;
+  background:#fff;
+  color:#302945;
+}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container form :is(input,textarea)::placeholder {color:#847b96}
+body.zrydy-unified.zrydy-shell-page.light-mode .profile-layout .dashboard-container form button {
+  border-color:#b7a4e7;
+  background:linear-gradient(110deg,#8150d9,#4b66d8);
+  color:#fff;
+}
+
+/* Theme picker remains available on phones after the desktop rail is hidden. */
+body.zrydy-shell-page .zrydy-mobile-dock .dock-theme {
+  display:grid;
+  min-width:0;
+  width:100%;
+  min-height:48px;
+  height:52px;
+  place-items:center;
+  align-content:center;
+  gap:2px;
+  padding:3px 1px;
+  border:1px solid rgba(145,119,255,.22);
+  border-radius:12px;
+  background:transparent;
+  color:#d8d2fa;
+  cursor:pointer;
+}
+body.zrydy-shell-page .zrydy-mobile-dock .dock-theme > span {font-size:1.15rem;line-height:1}
+body.zrydy-shell-page .zrydy-mobile-dock .dock-theme > small {font-size:.64rem;line-height:1.1}
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock {
+  border-color:#d9d1ed;
+  background:rgba(250,249,255,.97);
+  box-shadow:0 -8px 25px rgba(50,38,97,.10);
+}
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock .dock-item {color:#655a80}
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock .dock-item.active {color:#402a78}
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock .dock-theme {
+  border-color:#d1c6eb;
+  background:#efeaff;
+  color:#413267;
+}
+@media (max-width:1100px) {
+  body.zrydy-unified.zrydy-shell-page .zrydy-topbar .nav-actions {gap:8px}
+  body.zrydy-unified.zrydy-shell-page .zrydy-topbar .nav-actions > :is(a,button) {min-width:70px;padding-inline:10px}
+}
+@media (max-width:760px) {
+  body.zrydy-unified.zrydy-shell-page > .zrydy-topbar .nav-actions,
+  body.zrydy-shell-page > .topbar .nav-actions {display:none !important}
+  body.zrydy-shell-page .zrydy-mobile-dock {
+    display:grid !important;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    align-items:center;
+    justify-content:stretch;
+    gap:4px;
+    left:8px;
+    right:8px;
+    bottom:calc(7px + env(safe-area-inset-bottom));
+    width:auto;
+    max-width:none;
+    height:66px;
+    padding:5px 6px;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-item {
+    display:grid;
+    flex:initial;
+    width:100%;
+    min-width:0;
+    max-width:none !important;
+    min-height:50px;
+    height:52px;
+    padding:3px 1px;
+    place-items:center;
+    align-content:center;
+    gap:2px;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-item small {
+    display:block;
+    font-size:.64rem;
+    line-height:1.1;
+    white-space:nowrap;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-create {
+    display:grid;
+    font-size:1.5rem;
+  }
+  body.zrydy-shell-page.light-mode .zrydy-shell-rail {display:none}
+}
+@media (max-width:390px) {
+  body.zrydy-shell-page .zrydy-mobile-dock {left:4px;right:4px;gap:2px;padding-inline:3px}
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-item small {font-size:.58rem}
+}
+@media (max-width:900px) {
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+  }
+}
+@media (max-width:560px) {
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions {
+    padding:10px;
+    gap:6px;
+  }
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions :is(a,button) {
+    min-height:56px;
+    padding:7px 4px;
+  }
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions :is(a,button) > small {font-size:.68rem}
+}
