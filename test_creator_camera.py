@@ -144,25 +144,6 @@ def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
     assert 'creator-studio-pro.css' in template
 
 
-def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
-    template = Path('templates/create_post.html').read_text(encoding='utf-8')
-    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
-
-    for control in (
-        'creator-rotate-left', 'creator-rotate-right', 'creator-brightness',
-        'creator-contrast', 'creator-saturation', 'creator-record-audio',
-        'creator-stop-audio', 'creator-recorded-preview', 'creator-location',
-    ):
-        assert control in template
-
-    assert 'MediaRecorder' in template
-    assert 'sessionStorage.setItem(recoveryKey' in template
-    assert 'context.rotate(rotation * Math.PI / 180)' in template
-    assert 'creator-adjustments' in editor_css
-    assert '@media(max-width:620px)' in editor_css
-    assert 'creator-studio-pro.css' in template
-
-
 def test_creator_studio_video_trim_exports_a_new_media_file():
     template = Path('templates/create_post.html').read_text(encoding='utf-8')
     editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
@@ -317,3 +298,21 @@ def test_creator_studio_reference_tools_include_stickers_effects_and_draw():
     assert 'data-creator-sticker' in template
     assert 'creator-draw-canvas' in editor_css
     assert 'pointer-events:auto' in editor_css
+
+
+
+def test_creator_studio_sticker_buttons_insert_editable_overlay_text():
+    from flask import render_template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None, post=None)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html, wait_until='domcontentloaded')
+        page.locator('[data-creator-sticker="✨"]').click()
+        assert page.locator('#creator-overlay-text').input_value() == '✨'
+        page.locator('[data-creator-sticker="👑"]').click()
+        assert page.locator('#creator-overlay-text').input_value() == '✨ 👑'
+        browser.close()
