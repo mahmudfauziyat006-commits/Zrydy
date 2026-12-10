@@ -76,9 +76,18 @@ def test_feed_reactions_and_profile_theme_are_readable_on_desktop_and_mobile(tmp
             "(el) => getComputedStyle(el).gridTemplateColumns"
         )
         assert len(mobile_columns.split()) == 3
-        assert page.evaluate(
-            'document.documentElement.scrollWidth <= window.innerWidth + 1'
-        )
+        overflow_details = page.evaluate("""() => ({
+            viewport: window.innerWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            offenders: [...document.querySelectorAll('body *')]
+                .map(el => ({tag: el.tagName, className: String(el.className || ''),
+                    id: el.id, left: Math.round(el.getBoundingClientRect().left),
+                    right: Math.round(el.getBoundingClientRect().right),
+                    width: Math.round(el.getBoundingClientRect().width)}))
+                .filter(el => el.width > 0 && (el.left < -1 || el.right > window.innerWidth + 1))
+                .slice(0, 12)
+        })""")
+        assert overflow_details['documentWidth'] <= overflow_details['viewport'] + 1, overflow_details
 
         profile_page = browser.new_page(viewport={'width': 1280, 'height': 900})
         profile_page.set_content(profile_html, wait_until='domcontentloaded')
