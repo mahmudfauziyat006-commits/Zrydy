@@ -175,3 +175,7 @@ body.zrydy-shell-page .creator-settings-panel .creator-caption-tools button {min
  body.zrydy-shell-page .creator-mode-tabs button,body.zrydy-shell-page .creator-template-list button {transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
  body.zrydy-shell-page .creator-mode-tabs button:hover,body.zrydy-shell-page .creator-template-list button:hover {transform:translateY(-2px);box-shadow:0 10px 25px rgba(115,57,255,.2)}
 }
+
+body.zrydy-shell-page #creator-preview[hidden],
+body.zrydy-shell-page #creator-video-trim[hidden],
+body.zrydy-shell-page .creator-camera-modal[hidden] {display:none!important}
