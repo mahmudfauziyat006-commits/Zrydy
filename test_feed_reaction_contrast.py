@@ -56,7 +56,7 @@ def test_feed_reactions_and_profile_theme_are_readable_on_desktop_and_mobile(tmp
         )
         assert len(desktop_columns.split()) == 6
 
-        action_buttons = actions.locator('button, a')
+        action_buttons = actions.locator('button:visible, a:visible')
         assert action_buttons.count() >= 6
         for index in range(action_buttons.count()):
             box = action_buttons.nth(index).bounding_box()
