@@ -317,6 +317,8 @@ def test_creator_studio_sticker_buttons_insert_editable_overlay_text():
             () => {
                 document.getElementById('creator-preview').hidden = false;
                 document.getElementById('creator-image-preview').hidden = false;
+                document.querySelector('.creator-overlay-tools').hidden = false;
+                document.querySelector('.creator-overlay-tools').style.display = 'block';
             }
         """)
         page.locator('[data-creator-sticker="✨"]').click()
