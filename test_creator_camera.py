@@ -208,3 +208,19 @@ def test_creator_studio_slideshow_builder_and_expanded_filters_exist():
     for preset in ('Cinematic', 'Noir', 'Golden', 'Rose'):
         assert preset in template
     assert 'creator-slideshow-tools' in editor_css
+
+
+def test_feed_profile_and_story_creator_overhaul_controls_exist():
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+    profile = Path('templates/profile.html').read_text(encoding='utf-8')
+    stylesheet = Path('static/feed-profile-overhaul.css').read_text(encoding='utf-8')
+
+    for control in ('story-filter', 'story-overlay-text', 'story-overlay-color',
+                    'story-overlay-size', 'story-apply-edits'):
+        assert control in dashboard
+    assert 'DataTransfer' in dashboard
+    assert 'data-theme-toggle' in profile
+    assert 'const profileBody' not in profile
+    assert '.zrydy-post-card .post-actions' in stylesheet
+    assert 'body.light-mode.zrydy-unified' in stylesheet
+    assert '@media(max-width:640px)' in stylesheet
