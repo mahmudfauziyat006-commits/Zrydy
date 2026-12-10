@@ -1735,3 +1735,53 @@ body.zrydy-unified .creator-studio .creator-preview label {
     min-height:32px;
   }
 }
+
+
+/* Restore the intended inline toggle and compact preview controls after
+   the Creator Studio's general field-label / form-input styling. */
+body.zrydy-unified .creator-studio label.toggle-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  width:100%;
+  max-width:100%;
+  margin:16px 0;
+  padding:13px 15px;
+  border:1px solid rgba(137,111,255,.28);
+  border-radius:13px;
+  background:rgba(10,14,40,.58);
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio label.toggle-row > span {
+  display:block;
+  flex:1 1 auto;
+  min-width:0;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio label.toggle-row input[type=checkbox],
+body.zrydy-unified .creator-studio input[type=radio],
+body.zrydy-unified .creator-studio input[type=checkbox] {
+  flex:0 0 auto;
+  width:20px;
+  min-width:20px;
+  min-height:20px;
+  height:20px;
+  margin:0;
+  padding:0;
+  accent-color:#8c53ff;
+}
+body.zrydy-unified .creator-studio .creator-preview select,
+body.zrydy-unified .creator-studio .creator-preview button {
+  display:inline-flex;
+  width:auto;
+  max-width:100%;
+  min-height:38px;
+  padding:8px 12px;
+}
+body.zrydy-unified .creator-studio .creator-preview label {
+  width:100%;
+  margin:12px 0 7px;
+}
