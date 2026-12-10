@@ -259,8 +259,10 @@ def test_creator_studio_uses_distinct_tool_canvas_and_settings_panels():
     assert 'creator-settings-panel' in template
     assert 'grid-template-areas:"tools canvas settings"' in editor_css
     assert '@media(max-width:700px)' in editor_css
+    assert '#creator-preview[hidden]' in editor_css
 
 
 def test_story_creator_accepts_camera_capture_input():
     application = Path('app.py').read_text(encoding='utf-8')
     assert "request.files.get('media') or request.files.get('camera_media')" in application
+
