@@ -70,4 +70,5 @@ jobs:
             test_voice_note_playback.py \
             test_media_storage.py \
             test_settings_layout.py \
+            test_feed_reaction_contrast.py \
             test_feed_recommendations.py
