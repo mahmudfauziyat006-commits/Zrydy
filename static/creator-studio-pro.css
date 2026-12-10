@@ -20,3 +20,13 @@ body.zrydy-shell-page #creator-audio-status,body.zrydy-shell-page #creator-edit-
 body.zrydy-shell-page #creator-image-preview {transition:filter .12s ease,transform .12s ease}
 body.zrydy-shell-page .creator-audio-actions button:disabled {opacity:.45;cursor:not-allowed}
 @media(max-width:620px) {.creator-adjustments {grid-template-columns:1fr!important}.creator-edit-toolbar button {flex:1 1 42%}.creator-caption-tools {align-items:stretch}}
+
+body.zrydy-shell-page .creator-video-trim {
+  margin:14px 0;padding:15px;border:1px solid rgba(80,151,255,.38);border-radius:15px;
+  background:linear-gradient(145deg,rgba(16,42,91,.75),rgba(9,16,43,.92));
+}
+body.zrydy-shell-page .creator-video-trim h3 {margin:0 0 6px;font-size:1rem}
+body.zrydy-shell-page .creator-trim-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+body.zrydy-shell-page .creator-trim-fields label {display:grid;gap:6px;color:#d9e6ff;font-size:.85rem}
+body.zrydy-shell-page #creator-trim-status {font-size:.82rem;color:#c1d6ff}
+@media(max-width:620px) {.creator-trim-fields {grid-template-columns:1fr}}
