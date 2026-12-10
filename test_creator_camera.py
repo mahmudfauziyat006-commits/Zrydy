@@ -190,3 +190,21 @@ def test_creator_studio_supports_draggable_text_overlay_and_image_resize():
 
     assert 'creator-canvas-stage' in editor_css
     assert 'touch-action:none' in editor_css
+
+
+
+def test_creator_studio_slideshow_builder_and_expanded_filters_exist():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+
+    for control in (
+        'creator-slideshow-files', 'creator-slide-duration',
+        'creator-slide-transition', 'creator-build-slideshow',
+        'creator-slideshow-status', 'captureStream(30)',
+        'new File([blob], \'zrydy-slideshow.webm\'',
+    ):
+        assert control in template
+
+    for preset in ('Cinematic', 'Noir', 'Golden', 'Rose'):
+        assert preset in template
+    assert 'creator-slideshow-tools' in editor_css
