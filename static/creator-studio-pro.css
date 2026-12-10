@@ -30,3 +30,18 @@ body.zrydy-shell-page .creator-trim-fields {display:grid;grid-template-columns:r
 body.zrydy-shell-page .creator-trim-fields label {display:grid;gap:6px;color:#d9e6ff;font-size:.85rem}
 body.zrydy-shell-page #creator-trim-status {font-size:.82rem;color:#c1d6ff}
 @media(max-width:620px) {.creator-trim-fields {grid-template-columns:1fr}}
+
+/* Draggable media text and responsive export controls */
+body.zrydy-shell-page .creator-media-stage {position:relative;display:grid;place-items:center;max-width:100%;overflow:hidden;border-radius:16px;background:#050914;touch-action:pan-y}
+body.zrydy-shell-page .creator-media-stage img,body.zrydy-shell-page .creator-media-stage video {display:block;max-width:100%;max-height:70vh;object-fit:contain}
+body.zrydy-shell-page .creator-text-overlay {position:absolute;z-index:3;transform:translate(-50%,-50%);max-width:92%;padding:4px 8px;border-radius:6px;font-weight:800;line-height:1.15;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;cursor:move;touch-action:none;user-select:none;text-shadow:0 2px 8px #000}
+body.zrydy-shell-page .creator-text-overlay[data-background="dark"] {background:rgba(0,0,0,.68)}
+body.zrydy-shell-page .creator-text-overlay[data-background="light"] {background:rgba(255,255,255,.82);text-shadow:none}
+body.zrydy-shell-page .creator-text-tools {margin:14px 0;padding:14px;border:1px solid rgba(135,105,255,.32);border-radius:14px;background:rgba(20,22,62,.55)}
+body.zrydy-shell-page .creator-text-tools>label,.creator-text-options label {display:grid;gap:7px;font-size:.86rem;font-weight:700}
+body.zrydy-shell-page .creator-text-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+body.zrydy-shell-page .creator-text-tools input[type="text"],body.zrydy-shell-page #creator-output-size {width:100%;min-height:44px}
+body.zrydy-shell-page .creator-text-options input[type="range"] {width:100%}
+@media(max-width:620px){body.zrydy-shell-page .creator-text-options{grid-template-columns:1fr}}
+
+body.zrydy-shell-page #creator-crop-ratio {min-height:42px;max-width:170px;padding:8px;border-radius:10px}

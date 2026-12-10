@@ -59,9 +59,9 @@
                     </div>
                 </div>
                 <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
-                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div class="creator-media-stage" id="creator-media-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div><section class="creator-text-tools" aria-label="Text overlay editor"><label for="creator-overlay-text">Text on media</label><input id="creator-overlay-text" type="text" maxlength="120" placeholder="Type text, then drag it on your media"><div class="creator-text-options"><label>Text size <input id="creator-overlay-size" type="range" min="14" max="72" value="30"></label><label>Text colour <input id="creator-overlay-color" type="color" value="#ffffff"></label><label>Text background <select id="creator-overlay-background"><option value="none">None</option><option value="dark">Dark</option><option value="light">Light</option></select></label></div><p class="muted">Drag the text on the preview to position it.</p></section>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
-                    <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
+                    <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><label for="creator-crop-ratio">Crop ratio</label><select id="creator-crop-ratio"><option value="1">Square 1:1</option><option value="0.8">Portrait 4:5</option><option value="1.7777778">Landscape 16:9</option><option value="0.5625">Story 9:16</option><option value="original">Original</option></select><button type="button" id="creator-crop">Apply crop</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
                     <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
                     <section id="creator-video-trim" class="creator-video-trim" hidden aria-label="Video trimming">
@@ -228,6 +228,59 @@
     const selectedFile = () => mainInput.files[0] || cameraInput.files[0] || null;
 
     let rotation = 0;
+    const overlayText = document.getElementById('creator-overlay-text');
+    const overlayNode = document.getElementById('creator-text-overlay');
+    const overlaySize = document.getElementById('creator-overlay-size');
+    const overlayColor = document.getElementById('creator-overlay-color');
+    const overlayBackground = document.getElementById('creator-overlay-background');
+    const mediaStage = document.getElementById('creator-media-stage');
+    let overlayPosition = { x: 0.5, y: 0.82 };
+    function updateOverlay() {
+        const value = overlayText.value.trim();
+        overlayNode.textContent = value;
+        overlayNode.hidden = !value;
+        overlayNode.style.left = (overlayPosition.x * 100) + '%';
+        overlayNode.style.top = (overlayPosition.y * 100) + '%';
+        overlayNode.style.fontSize = overlaySize.value + 'px';
+        overlayNode.style.color = overlayColor.value;
+        overlayNode.dataset.background = overlayBackground.value;
+    }
+    [overlayText, overlaySize, overlayColor, overlayBackground].forEach(control => control.addEventListener('input', updateOverlay));
+    let draggingOverlay = false;
+    overlayNode.addEventListener('pointerdown', event => {
+        draggingOverlay = true;
+        overlayNode.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+    overlayNode.addEventListener('pointermove', event => {
+        if (!draggingOverlay) return;
+        const rect = mediaStage.getBoundingClientRect();
+        overlayPosition = { x: Math.max(0.03, Math.min(0.97, (event.clientX - rect.left) / rect.width)), y: Math.max(0.05, Math.min(0.95, (event.clientY - rect.top) / rect.height)) };
+        updateOverlay();
+    });
+    ['pointerup', 'pointercancel'].forEach(name => overlayNode.addEventListener(name, () => { draggingOverlay = false; }));
+    function drawTextOverlay(context, width, height) {
+        const value = overlayText.value.trim();
+        if (!value) return;
+        const fontSize = Math.max(14, Number(overlaySize.value) * width / Math.max(1, mediaStage.clientWidth));
+        const x = overlayPosition.x * width;
+        const y = overlayPosition.y * height;
+        context.save();
+        context.font = '700 ' + fontSize + 'px system-ui, sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        const metrics = context.measureText(value);
+        const pad = fontSize * 0.35;
+        if (overlayBackground.value !== 'none') {
+            context.fillStyle = overlayBackground.value === 'dark' ? 'rgba(0,0,0,.68)' : 'rgba(255,255,255,.82)';
+            context.fillRect(x - metrics.width / 2 - pad, y - fontSize / 2 - pad, metrics.width + pad * 2, fontSize + pad * 2);
+        }
+        context.fillStyle = overlayColor.value;
+        context.shadowColor = 'rgba(0,0,0,.55)';
+        context.shadowBlur = fontSize * 0.12;
+        context.fillText(value, x, y, width * 0.9);
+        context.restore();
+    }
     let recorder = null;
     let recordedChunks = [];
     let recordedAudioUrl = '';
@@ -490,6 +543,7 @@
         mainInput.value = '';
         cameraInput.value = '';
         filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        overlayText.value = ''; overlayPosition = { x: 0.5, y: 0.82 }; updateOverlay();
         imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
         showPreview(null);
     });
@@ -502,16 +556,23 @@
         }
         try {
             const bitmap = await createImageBitmap(file);
-            const side = Math.min(bitmap.width, bitmap.height);
+            const ratioChoice = document.getElementById('creator-crop-ratio').value;
+            const targetRatio = ratioChoice === 'original' ? bitmap.width / bitmap.height : Number(ratioChoice);
+            let cropWidth = bitmap.width;
+            let cropHeight = bitmap.height;
+            if (cropWidth / cropHeight > targetRatio) cropWidth = cropHeight * targetRatio;
+            else cropHeight = cropWidth / targetRatio;
+            const outputScale = Math.min(1, 1920 / Math.max(cropWidth, cropHeight));
             const canvas = document.createElement('canvas');
-            canvas.width = side;
-            canvas.height = side;
+            canvas.width = Math.max(1, Math.round(cropWidth * outputScale));
+            canvas.height = Math.max(1, Math.round(cropHeight * outputScale));
             const context = canvas.getContext('2d');
             if (!context) throw new Error('Cropping is not supported in this browser.');
             context.filter = editFilter();
-            context.translate(side / 2, side / 2);
+            context.translate(canvas.width / 2, canvas.height / 2);
             context.rotate(rotation * Math.PI / 180);
-            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
+            context.drawImage(bitmap, (bitmap.width - cropWidth) / 2, (bitmap.height - cropHeight) / 2, cropWidth, cropHeight, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+            drawTextOverlay(context, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
             const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
@@ -572,6 +633,7 @@
             context.translate(canvas.width / 2, canvas.height / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+            drawTextOverlay(context, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
