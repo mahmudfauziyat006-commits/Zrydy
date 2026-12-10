@@ -13,6 +13,7 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-feed-polish1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-restore-feed-profile-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-visual-fix.css', v='20261210-feed-profile-fix1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -256,8 +257,8 @@
                             </div>
                         </div>
                         <form action="{{ url_for('toggle_like', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Like post"><span>♥</span><small>Like</small></button></form>
-                        <a href="#post-{{ post['id'] }}-comments" aria-label="View comments"><span>◌</span><small>{{ post['comment_count'] or 0 }}</small></a>
-                        <form action="{{ url_for('toggle_repost', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Undo repost' if post['reposted_by_me'] else 'Repost' }}"><span>↻</span><small>{{ post['repost_count'] or 0 }}</small></button></form>
+                        <a href="#post-{{ post['id'] }}-comments" aria-label="View comments"><span>◌</span><small>Comment · {{ post['comment_count'] or 0 }}</small></a>
+                        <form action="{{ url_for('toggle_repost', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Undo repost' if post['reposted_by_me'] else 'Repost' }}"><span>↻</span><small>Repost · {{ post['repost_count'] or 0 }}</small></button></form>
                         <form action="{{ url_for('toggle_saved_post', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Save post"><span>▣</span><small>Save</small></button></form>
                         <button type="button" aria-label="Share post" data-share-url="{{ request.url_root }}profile/{{ post['user_id'] }}" onclick="sharePost(this.dataset.shareUrl, 'Check out this post on Zrydy')"><span>↗</span><small>Share</small></button>
                     </aside>
