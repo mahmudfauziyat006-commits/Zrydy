@@ -73,3 +73,53 @@ def test_live_camera_captures_a_photo_into_the_existing_upload_input():
         assert page.locator('#creator-image-preview').get_attribute('hidden') is None
         assert not page.locator('#creator-camera-modal').is_visible()
         browser.close()
+
+
+def test_creator_studio_upload_controls_remain_readable_on_desktop_and_mobile():
+    from flask import render_template
+
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
+
+    assert 'creator-media-choice-label' in template
+    assert 'creator-media-choice-button' in template
+    assert '.creator-media-choice-label' in stylesheet
+    assert 'word-break:normal' in stylesheet
+    assert 'creator-layout-fix1' in template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.set_content(html, wait_until='domcontentloaded')
+        page.add_style_tag(content=stylesheet)
+
+        upload_label = page.locator('.creator-media-choice-label').first
+        label_box = upload_label.bounding_box()
+        assert label_box and label_box['width'] > 150
+        assert upload_label.evaluate("(el) => getComputedStyle(el).wordBreak") == "normal"
+
+        soundtrack_label = page.locator('label[for="soundtrack"]')
+        soundtrack_box = soundtrack_label.bounding_box()
+        creator_box = page.locator('.creator-studio').bounding_box()
+        assert soundtrack_box and creator_box
+        assert soundtrack_box['width'] >= creator_box['width'] * 0.8
+
+        toggle_row = page.locator('label.toggle-row')
+        assert toggle_row.evaluate("(el) => getComputedStyle(el).display") == "flex"
+        checkbox_width = toggle_row.locator('input[type="checkbox"]').evaluate(
+            "(el) => parseFloat(getComputedStyle(el).width)"
+        )
+        assert 16 <= checkbox_width <= 28
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(50)
+        columns = page.locator('.creator-media-actions').evaluate(
+            "(el) => getComputedStyle(el).gridTemplateColumns"
+        )
+        assert len(columns.split()) == 1
+        mobile_label_box = upload_label.bounding_box()
+        assert mobile_label_box and mobile_label_box['width'] > 200
+        browser.close()
