@@ -1891,3 +1891,47 @@ body.zrydy-unified .settings-inline input {
 .story-creator-preview{grid-column:1/-1;display:block;max-width:180px;max-height:220px;object-fit:contain;border-radius:12px}
 .story-creator-tools button{grid-column:1/-1;min-height:42px;margin:0}
 @media(max-width:640px){.story-creator-tools{grid-template-columns:1fr}}
+
+
+/* Story Creator: keep the editor usable even though the story rail uses compact tiles. */
+body.zrydy-unified .story-create {position:relative;overflow:visible}
+body.zrydy-unified .story-creator-tools {
+  box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  width:min(360px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:14px;
+  border:1px solid rgba(130,105,255,.42);border-radius:16px;
+  background:linear-gradient(145deg,#171a3d,#0b102b);color:#f4f2ff;
+  box-shadow:0 18px 48px rgba(0,0,0,.42);
+}
+body.zrydy-unified .story-creator-tools[open] {
+  position:fixed;z-index:10050;left:12px;right:12px;
+  bottom:calc(76px + env(safe-area-inset-bottom));width:auto;max-width:520px;
+  max-height:min(68vh,560px);margin:0 auto;overflow-y:auto;overscroll-behavior:contain;
+}
+body.zrydy-unified .story-creator-tools > summary {
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:36px;
+  padding:7px 10px;border:1px solid rgba(145,124,255,.32);border-radius:10px;
+  background:rgba(105,78,220,.18);color:#e9e4ff;font-size:.76rem;font-weight:800;
+  line-height:1.25;cursor:pointer;list-style:none;
+}
+body.zrydy-unified .story-creator-tools > summary::-webkit-details-marker {display:none}
+body.zrydy-unified .story-creator-tools label {min-width:0;color:#eeeaff}
+body.zrydy-unified .story-creator-tools input,
+body.zrydy-unified .story-creator-tools select {
+  box-sizing:border-box;min-width:0;min-height:40px;padding:8px 10px;
+  border:1px solid rgba(145,124,255,.34);border-radius:9px;background:#101632;color:#fff;
+}
+body.zrydy-unified .story-creator-tools input[type="color"] {padding:4px}
+body.zrydy-unified .story-creator-tools .story-creator-preview {
+  grid-column:1/-1;display:block;width:auto;max-width:100%;
+  max-height:min(34vh,260px);margin:0 auto;object-fit:contain;
+}
+body.zrydy-unified .story-creator-tools .story-creator-preview[hidden] {display:none!important}
+body.zrydy-unified .story-creator-tools button {
+  grid-column:1/-1;width:100%;min-height:44px;margin:0;
+}
+@media(max-width:640px) {
+  body.zrydy-unified .story-creator-tools {grid-template-columns:1fr}
+  body.zrydy-unified .story-creator-tools[open] {
+    left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:72vh;
+  }
+}
