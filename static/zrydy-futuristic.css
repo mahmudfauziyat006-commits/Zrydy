@@ -1881,3 +1881,13 @@ body.zrydy-unified .settings-inline input {
     grid-template-columns:auto minmax(0,1fr);
   }
 }
+
+
+/* Story creator editing controls retained independently of feed/profile layout. */
+.story-creator-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;padding:12px;border:1px solid rgba(130,105,255,.25);border-radius:14px;background:rgba(25,23,65,.55)}
+.story-creator-tools label{display:grid;gap:5px;margin:0;width:auto;color:var(--text,#f4f4ff);font-size:.8rem}
+.story-creator-tools input,.story-creator-tools select{width:100%;min-width:0;margin:0}
+.story-creator-tools .story-edit-caption{grid-column:1/-1}
+.story-creator-preview{grid-column:1/-1;display:block;max-width:180px;max-height:220px;object-fit:contain;border-radius:12px}
+.story-creator-tools button{grid-column:1/-1;min-height:42px;margin:0}
+@media(max-width:640px){.story-creator-tools{grid-template-columns:1fr}}
