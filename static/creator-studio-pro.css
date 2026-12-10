@@ -179,3 +179,28 @@ body.zrydy-shell-page .creator-settings-panel .creator-caption-tools button {min
 body.zrydy-shell-page #creator-preview[hidden],
 body.zrydy-shell-page #creator-video-trim[hidden],
 body.zrydy-shell-page .creator-camera-modal[hidden] {display:none!important}
+
+
+/* Creator Studio tool rail, sticker picker, effects and drawing layer */
+body.zrydy-shell-page .creator-tool-launcher {display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 7px}
+body.zrydy-shell-page .creator-tool-launcher button {display:flex;align-items:center;gap:12px;width:100%;min-height:39px;padding:8px 11px;border:1px solid transparent;border-radius:11px;background:transparent;color:#e5e1ff;text-align:left;font-weight:700;cursor:pointer}
+body.zrydy-shell-page .creator-tool-launcher button span {display:inline-grid;place-items:center;width:24px;color:#c38cff;font-size:1.08rem}
+body.zrydy-shell-page .creator-tool-launcher button:hover,body.zrydy-shell-page .creator-tool-launcher button:focus-visible {border-color:rgba(164,110,255,.35);background:linear-gradient(110deg,rgba(111,41,220,.32),rgba(43,57,133,.3));outline:none}
+body.zrydy-shell-page #creator-effect {width:100%;min-height:42px;padding:8px 12px;border:1px solid rgba(152,122,255,.35);border-radius:11px;background:#111632;color:#fff}
+body.zrydy-shell-page .creator-sticker-picker {display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid rgba(135,105,255,.2);border-radius:13px;background:#0b1026}
+body.zrydy-shell-page .creator-sticker-picker strong {color:#e8e0ff;font-size:.85rem}
+body.zrydy-shell-page .creator-sticker-options {display:flex;flex-wrap:wrap;gap:7px}
+body.zrydy-shell-page .creator-sticker-options button {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid rgba(135,105,255,.25);border-radius:11px;background:#191b3d;font-size:1.25rem;cursor:pointer}
+body.zrydy-shell-page .creator-drawing-tools {display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid rgba(135,105,255,.24);border-radius:13px;background:#0b1026}
+body.zrydy-shell-page .creator-drawing-tools h3 {margin:0;color:#eeeaff;font-size:.9rem}
+body.zrydy-shell-page .creator-draw-actions {display:flex;gap:8px;flex-wrap:wrap}
+body.zrydy-shell-page .creator-draw-actions button {flex:1 1 120px;min-height:39px;padding:8px 10px;border:1px solid rgba(135,105,255,.28);border-radius:10px;background:#191b3d;color:#fff;font-weight:750;cursor:pointer}
+body.zrydy-shell-page .creator-draw-canvas {position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none;pointer-events:none}
+body.zrydy-shell-page .creator-canvas-stage.drawing .creator-draw-canvas {pointer-events:auto;cursor:crosshair}
+body.zrydy-shell-page .creator-canvas-stage.drawing {touch-action:none}
+body.zrydy-shell-page .creator-text-overlay {z-index:3}
+body.zrydy-shell-page .creator-canvas-stage .creator-draw-canvas[hidden] {display:none!important}
+@media(max-width:700px) {
+ body.zrydy-shell-page .creator-tool-launcher {grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.zrydy-shell-page .creator-tool-launcher button {min-width:0;min-height:40px;font-size:.82rem}
+}
