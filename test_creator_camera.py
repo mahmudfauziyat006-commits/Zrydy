@@ -142,3 +142,22 @@ def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
     assert 'creator-adjustments' in editor_css
     assert '@media(max-width:620px)' in editor_css
     assert 'creator-studio-pro.css' in template
+
+
+def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+
+    for control in (
+        'creator-rotate-left', 'creator-rotate-right', 'creator-brightness',
+        'creator-contrast', 'creator-saturation', 'creator-record-audio',
+        'creator-stop-audio', 'creator-recorded-preview', 'creator-location',
+    ):
+        assert control in template
+
+    assert 'MediaRecorder' in template
+    assert 'sessionStorage.setItem(recoveryKey' in template
+    assert 'context.rotate(rotation * Math.PI / 180)' in template
+    assert 'creator-adjustments' in editor_css
+    assert '@media(max-width:620px)' in editor_css
+    assert 'creator-studio-pro.css' in template
