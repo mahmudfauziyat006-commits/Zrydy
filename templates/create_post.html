@@ -577,6 +577,7 @@
             if (!blob) throw new Error('The resized image could not be created.');
             const resized = new File([blob], 'zrydy-resized.jpg', {type:'image/jpeg'});
             setSelectedFile(resized);
+            overlayText.value = '';
             showPreview(resized);
             filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             overlayStatus.textContent = 'Resized image ready. Review it before publishing.';
@@ -619,6 +620,7 @@
             if (!blob) throw new Error('The cropped image could not be created.');
             const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
             setSelectedFile(cropped);
+            overlayText.value = '';
             showPreview(cropped);
             filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
@@ -680,6 +682,7 @@
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
+            overlayText.value = '';
             filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
