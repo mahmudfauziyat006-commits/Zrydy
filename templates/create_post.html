@@ -63,7 +63,13 @@
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
-                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p><button type="button" id="creator-clear">Remove media</button>
+                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
+                    <section id="creator-video-trim" class="creator-video-trim" hidden aria-label="Video trimming">
+                        <h3>Trim video</h3><p class="muted">Choose the section to keep. Zrydy will create a new video file before upload when your browser supports video recording.</p>
+                        <div class="creator-trim-fields"><label for="creator-trim-start">Start (seconds)<input id="creator-trim-start" type="number" min="0" step="0.1" value="0"></label><label for="creator-trim-end">End (seconds)<input id="creator-trim-end" type="number" min="0.1" step="0.1" value="15"></label></div>
+                        <button type="button" id="creator-apply-trim">Apply trim</button><p id="creator-trim-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <button type="button" id="creator-clear">Remove media</button>
                 </div>
                 <div id="creator-camera-modal" class="creator-camera-modal" hidden role="dialog" aria-modal="true" aria-labelledby="creator-camera-title">
                     <section class="creator-camera-panel">
