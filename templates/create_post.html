@@ -234,13 +234,20 @@
                     context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
                 };
                 if (slideTransition.value === 'fade' && index > 0) {
-                    const nextRatio = Math.min(canvas.width/image.naturalWidth,canvas.height/image.naturalHeight);
-                    const w=image.naturalWidth*nextRatio,h=image.naturalHeight*nextRatio;
-                    for (let step=0; step<=8; step++) {
-                        fit();
-                        context.save(); context.globalAlpha=step/8;
-                        context.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+                    const previous = loaded[index - 1].image;
+                    const drawFitted = (slide, alpha) => {
+                        const ratio = Math.min(canvas.width / slide.naturalWidth, canvas.height / slide.naturalHeight);
+                        const width = slide.naturalWidth * ratio, height = slide.naturalHeight * ratio;
+                        context.save();
+                        context.globalAlpha = alpha;
+                        context.drawImage(slide, (canvas.width-width)/2, (canvas.height-height)/2, width, height);
                         context.restore();
+                    };
+                    for (let step=0; step<=10; step++) {
+                        context.fillStyle = '#080b18';
+                        context.fillRect(0,0,canvas.width,canvas.height);
+                        drawFitted(previous, 1 - step/10);
+                        drawFitted(image, step/10);
                         await wait(35);
                     }
                 } else fit();
