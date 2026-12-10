@@ -302,3 +302,18 @@ def test_creator_story_tab_switches_to_story_endpoint_and_back_to_post():
         assert page.locator('#creator-publish-button').inner_text() == 'Post'
         assert page.locator('.creator-save-draft').evaluate('(el) => el.hidden') is False
         browser.close()
+
+
+
+def test_creator_studio_reference_tools_include_stickers_effects_and_draw():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+    for tool in ('crop', 'rotate', 'resize', 'filters', 'adjust', 'text',
+                 'stickers', 'effects', 'draw', 'music', 'more'):
+        assert f'data-creator-tool="{tool}"' in template
+    for control in ('creator-sticker-picker', 'creator-effect', 'creator-draw-canvas',
+                    'creator-toggle-draw', 'creator-clear-drawing', 'drawDrawingOverlay'):
+        assert control in template
+    assert 'data-creator-sticker' in template
+    assert 'creator-draw-canvas' in editor_css
+    assert 'pointer-events:auto' in editor_css
