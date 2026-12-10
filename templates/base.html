@@ -33,9 +33,7 @@
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('dashboard', feed='trending') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
-    <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create">＋</button>
-    <a class="dock-item{% if request.endpoint == 'messages' %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
-    <a class="dock-item{% if request.endpoint == 'friends' %} active{% endif %}" href="{{ url_for('friends') }}"><span aria-hidden="true">♧</span><small>Friends</small></a>
-    <a class="dock-item{% if request.endpoint == 'profile' %} active{% endif %}" href="{{ url_for('profile') }}"><span aria-hidden="true">◯</span><small>Profile</small></a>
-    <button class="dock-item dock-theme" type="button" data-theme-toggle aria-label="Change color theme"><span aria-hidden="true">◐</span><small>Theme</small></button>
+    <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create"><span aria-hidden="true">＋</span><small>Create</small></button>
+    <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
+    <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><span aria-hidden="true">◯</span><small>Me</small></a>
 </nav>
