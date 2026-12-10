@@ -55,7 +55,8 @@
         {% endwith %}
 
         <section class="card create-post-card">
-            <form method="POST" action="{{ url_for('create_post') }}" data-post-action-url="{{ url_for('create_post') }}" data-story-action-url="{{ url_for('create_story') }}" enctype="multipart/form-data">                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <form method="POST" action="{{ url_for('create_post') }}" data-post-action-url="{{ url_for('create_post') }}" data-story-action-url="{{ url_for('create_story') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% if draft %}<input type="hidden" name="draft_id" value="{{ draft['id'] }}">{% elif post %}<input type="hidden" name="post_id" value="{{ post['id'] }}">{% endif %}
                 <input type="hidden" name="post_action" id="post-action" value="publish">
 
@@ -169,7 +170,6 @@
                     {% if not post %}<button type="submit" class="creator-save-draft" data-post-action="draft">{{ 'Save draft changes' if draft else 'Save as draft' }}</button>{% endif %}
                     <button type="submit" id="creator-publish-button" class="creator-publish-button" data-post-action="publish">{% if post %}Save changes{% elif draft %}Publish now{% else %}Publish post{% endif %}</button>
                 </div>
-            <
                 </div>
             </form>        </section>
     </main>
@@ -239,6 +239,7 @@
                 publishButton.textContent = 'Publishing audio…';
             }
         });
+        setMode('photo');
     })();
     </script>ipt>
 
