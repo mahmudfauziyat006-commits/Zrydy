@@ -188,3 +188,12 @@ def test_creator_studio_draggable_text_overlay_is_burned_into_image_export():
         assert control in template
     assert 'creator-media-stage' in editor_css
     assert 'touch-action:none' in editor_css
+
+
+def test_creator_studio_supports_multiple_image_crop_aspect_ratios():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    for option in ('value="1"', 'value="0.8"', 'value="1.7777778"', 'value="0.5625"', 'value="original"'):
+        assert option in template
+    assert 'creator-crop-ratio' in template
+    assert 'const targetRatio' in template
+    assert '1920 / Math.max(cropWidth, cropHeight)' in template
