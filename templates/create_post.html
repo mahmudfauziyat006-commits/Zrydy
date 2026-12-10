@@ -302,7 +302,7 @@
     try {
         const recovered = JSON.parse(sessionStorage.getItem(recoveryKey) || 'null');
         if (recovered && !caption.value.trim() && recovered.caption) caption.value = recovered.caption;
-        if (recovered && recovered.privacy && !form.querySelector('[name="post_id"]')) privacy.value = recovered.privacy;
+        if (recovered && recovered.privacy && !form.querySelector('[name="post_id"], [name="draft_id"]')) privacy.value = recovered.privacy;
         if (recovered && livingDrop && typeof recovered.livingDrop === 'boolean') livingDrop.checked = recovered.livingDrop;
     } catch (_) { /* Storage may be disabled; the editor remains usable. */ }
     let recoveryTimer;
