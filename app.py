@@ -1644,7 +1644,7 @@ def dashboard():
 @login_required
 def create_story():
     caption = request.form.get('caption', '').strip()[:500]
-    media = request.files.get('media')
+    media = request.files.get('media') or request.files.get('camera_media')
     media_path = ''
     media_type = 'text'
     if media and media.filename:
