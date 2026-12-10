@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-camera-studio-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-creator-layout-fix1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='creator-studio-pro.css', v='20261210-editor-v3') }}">
+    <meta name="theme-color" content="#08091b">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -29,6 +30,24 @@
             <a class="outline-link" href="{{ url_for('me', section='posts') if post else (url_for('me', section='drafts') if draft else url_for('dashboard')) }}">Back</a>
         </header>
 
+        <nav class="creator-mode-tabs" aria-label="Choose content type">
+            <button type="button" class="active" data-creator-mode="photo"><span>▧</span> Photo</button>
+            <button type="button" data-creator-mode="video"><span>▷</span> Video</button>
+            <button type="button" data-creator-mode="story"><span>◉</span> Story</button>
+            <button type="button" data-creator-mode="slideshow"><span>▣</span> Slideshow</button>
+            <button type="button" data-creator-mode="audio"><span>♫</span> Audio</button>
+        </nav>
+        <section class="creator-template-shelf" aria-label="Creator templates">
+            <div class="creator-template-heading"><div><strong>Start with a look</strong><small>Choose a style, then customise it in the editor.</small></div><span>SEE ALL →</span></div>
+            <div class="creator-template-list">
+                <button type="button" data-template-filter="contrast(1.15) saturate(1.2)"><span class="template-swatch royal">✦</span><b>Royal Vibes</b></button>
+                <button type="button" data-template-filter="sepia(.25) saturate(1.35)"><span class="template-swatch summer">☀</span><b>Summer Mood</b></button>
+                <button type="button" data-template-filter="saturate(1.5) contrast(1.08)"><span class="template-swatch good">♡</span><b>Good Vibes</b></button>
+                <button type="button" data-template-filter="grayscale(1) contrast(1.2)"><span class="template-swatch mono">✧</span><b>Minimal</b></button>
+                <button type="button" data-template-filter="hue-rotate(330deg) saturate(1.25)"><span class="template-swatch love">♥</span><b>Love</b></button>
+                <button type="button" data-template-filter="contrast(1.25) brightness(.94)"><span class="template-swatch city">▥</span><b>City Lights</b></button>
+            </div>
+        </section>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <p class="flash {{ category }}" role="status">{{ message }}</p>
@@ -145,6 +164,34 @@
         </section>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script>
+    (function () {
+        const media = document.getElementById('media');
+        const soundtrack = document.getElementById('soundtrack');
+        const slideshow = document.getElementById('creator-slideshow-tools');
+        document.querySelectorAll('[data-creator-mode]').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('[data-creator-mode]').forEach(item => item.classList.toggle('active', item === button));
+                const mode = button.dataset.creatorMode;
+                if (mode === 'photo') { media.accept = 'image/*'; media.click(); }
+                if (mode === 'video') { media.accept = 'video/*'; media.click(); }
+                if (mode === 'story') { media.accept = 'image/*,video/*'; document.getElementById('creator-media-help').textContent = 'Choose a photo or video for your story. Story publishing uses the current publish controls.'; media.click(); }
+                if (mode === 'slideshow') { slideshow.scrollIntoView({behavior:'smooth',block:'center'}); document.getElementById('creator-slideshow-files').click(); }
+                if (mode === 'audio') { soundtrack.scrollIntoView({behavior:'smooth',block:'center'}); soundtrack.click(); }
+            });
+        });
+        document.querySelectorAll('[data-template-filter]').forEach(button => {
+            button.addEventListener('click', () => {
+                const filter = document.getElementById('creator-filter');
+                filter.value = button.dataset.templateFilter;
+                filter.dispatchEvent(new Event('input', {bubbles:true}));
+                document.querySelectorAll('[data-template-filter]').forEach(item => item.classList.toggle('selected', item === button));
+                document.getElementById('creator-preview').scrollIntoView({behavior:'smooth',block:'center'});
+            });
+        });
+    })();
+    </script>
+
 <script>
 (function () {
     const form = document.querySelector('.create-post-card form');
