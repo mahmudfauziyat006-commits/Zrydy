@@ -1881,3 +1881,366 @@ body.zrydy-unified .settings-inline input {
     grid-template-columns:auto minmax(0,1fr);
   }
 }
+
+
+/* =========================================================
+   Feed engagement controls + readable Feed/Profile themes
+   ========================================================= */
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions {
+  position:relative;
+  display:grid !important;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:14px 0 0;
+  padding:12px 0 0;
+  border:0;
+  border-top:1px solid rgba(151,128,255,.24);
+  border-radius:0;
+  background:transparent;
+  color:#f0edff;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > .reaction-control,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > form,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > a,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > button {
+  display:flex;
+  align-items:stretch;
+  justify-content:stretch;
+  width:auto !important;
+  min-width:0;
+  max-width:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > form > button,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > a,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > button,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle {
+  display:flex !important;
+  flex:1 1 auto;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  width:100% !important;
+  min-width:0;
+  min-height:62px;
+  height:100%;
+  padding:8px 5px;
+  border:1px solid rgba(151,128,255,.30);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(38,39,91,.86),rgba(22,27,67,.94));
+  color:#f4f1ff;
+  text-align:center;
+  text-decoration:none;
+  font:inherit;
+  cursor:pointer;
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) > span,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle > span {
+  display:block;
+  flex:0 0 auto;
+  font-size:1.22rem;
+  font-weight:850;
+  line-height:1;
+  color:#dcd4ff;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) > small,
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle > small {
+  display:block;
+  max-width:100%;
+  color:#e0dcf8;
+  font-size:.74rem;
+  font-weight:750;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > form:nth-of-type(1) button > span {color:#ff8cae}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > a > span {color:#70d9ff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > form:nth-of-type(2) button > span {color:#baa2ff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > form:nth-of-type(3) button > span {color:#ffd27d}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions > button > span {color:#8ecbff}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button):hover {
+  border-color:rgba(177,151,255,.72);
+  background:linear-gradient(145deg,rgba(91,62,181,.48),rgba(37,56,135,.52));
+  color:#fff;
+  box-shadow:0 7px 20px rgba(88,60,194,.20);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button):focus-visible {
+  outline:3px solid #74dcff;
+  outline-offset:2px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-control {
+  position:relative;
+  min-width:0;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle.selected {
+  border-color:rgba(255,127,178,.76);
+  background:linear-gradient(145deg,rgba(118,49,113,.62),rgba(47,30,91,.92));
+  box-shadow:inset 0 0 0 1px rgba(255,136,188,.15),0 0 18px rgba(255,89,158,.10);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-picker {
+  position:absolute;
+  z-index:40;
+  top:auto;
+  right:auto;
+  left:0;
+  bottom:calc(100% + 9px);
+  display:grid;
+  grid-template-columns:repeat(4,42px);
+  gap:5px;
+  width:max-content;
+  max-width:min(92vw,205px);
+  padding:9px;
+  border:1px solid rgba(166,140,255,.62);
+  border-radius:14px;
+  background:rgba(10,13,39,.98);
+  box-shadow:0 16px 38px rgba(0,0,0,.42),0 0 22px rgba(111,78,255,.20);
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-picker[hidden] {
+  display:none !important;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-picker button {
+  display:grid !important;
+  place-items:center;
+  width:42px !important;
+  min-width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  font-size:1.35rem;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .reaction-summary {
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:9px 0;
+  padding:0;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .reaction-summary span {
+  padding:5px 9px;
+  border:1px solid rgba(144,121,255,.30);
+  border-radius:999px;
+  background:rgba(75,61,143,.25);
+  color:#f0edff;
+  font-size:.78rem;
+  font-weight:700;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel {
+  margin-top:12px;
+  border:1px solid rgba(137,116,229,.26);
+  border-radius:14px;
+  background:rgba(8,12,35,.40);
+  color:#f0edff;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel > summary {
+  padding:11px 13px;
+  color:#e7e2ff;
+  font-weight:800;
+  cursor:pointer;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel form {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:10px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel form input {
+  flex:1 1 180px;
+  min-width:0;
+  min-height:44px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel form button {
+  width:auto;
+  min-width:75px;
+  min-height:44px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .threaded-comment {
+  padding:10px 13px;
+  border-top:1px solid rgba(137,116,229,.16);
+  color:#f0edff;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .threaded-comment p {color:inherit}
+
+/* Feed text and profile details in dark mode */
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card,
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-main {
+  color:#f4f2ff;
+}
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-author strong,
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-caption {
+  color:#f8f6ff;
+}
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-author span,
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-header time {
+  color:#c2bddf;
+}
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .recommendation-reason,
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-source,
+body.zrydy-unified.dark-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-hashtags {
+  color:#d3cef0;
+}
+
+/* High-contrast light mode on the feed, reactions and comments */
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card {
+  border-color:#ddd6f1;
+  background:linear-gradient(145deg,#fff,#f8f6ff);
+  color:#28243d;
+  box-shadow:0 12px 34px rgba(50,39,100,.10);
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-author strong,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-caption,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .threaded-comment {
+  color:#25213b;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-author span,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-header time,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .recommendation-reason,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-source {
+  color:#625b7b;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions {
+  border-top-color:#ded7ee;
+  background:transparent;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) {
+  border-color:#ded6f2;
+  background:linear-gradient(145deg,#fff,#f0edff);
+  color:#302849;
+  box-shadow:0 2px 8px rgba(54,42,103,.06);
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) > small,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle > small {
+  color:#453b61;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button):hover {
+  border-color:#a995e3;
+  background:#e9e2ff;
+  color:#241b45;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions .reaction-toggle.selected {
+  border-color:#df8aa9;
+  background:#fff0f5;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .reaction-summary span {
+  border-color:#d8cdef;
+  background:#f0ecfa;
+  color:#33294d;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel {
+  border-color:#ded7ee;
+  background:#fbfaff;
+  color:#28243d;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel > summary,
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .threaded-comment p {
+  color:#302849;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel form input {
+  border-color:#d7d0e9;
+  background:#fff;
+  color:#28243d;
+}
+
+/* Profile page receives deliberate dark/light foreground and form colors */
+body.zrydy-unified.dark-mode.profile-page .profile-layout .dashboard-container {
+  color:#f3f0ff;
+}
+body.zrydy-unified.dark-mode.profile-page .profile-layout .dashboard-container :is(h1,h2,h3,p,strong,label) {
+  color:#f3f0ff;
+}
+body.zrydy-unified.dark-mode.profile-page .profile-layout .dashboard-container :is(.muted,.profile-back-link) {
+  color:#c4bfdc;
+}
+body.zrydy-unified.dark-mode.profile-page .profile-layout .dashboard-container form {
+  padding:17px;
+  border:1px solid rgba(137,116,229,.24);
+  border-radius:15px;
+  background:rgba(8,12,35,.44);
+}
+body.zrydy-unified.dark-mode.profile-page .profile-layout .dashboard-container form :is(input:not([type=hidden]),select,textarea) {
+  width:100%;
+  min-height:48px;
+  border:1px solid rgba(137,116,229,.34);
+  border-radius:11px;
+  background:#0b1030;
+  color:#f8f6ff;
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container {
+  border-color:#ddd6f1;
+  background:linear-gradient(145deg,#fff,#f6f3ff);
+  color:#28243d;
+  box-shadow:0 14px 38px rgba(50,39,100,.10);
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container :is(h1,h2,h3,p,strong,label) {
+  color:#27223c;
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container :is(.muted,.profile-back-link) {
+  color:#625b7b;
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container form,
+body.zrydy-unified.light-mode.profile-page .profile-layout .security-settings,
+body.zrydy-unified.light-mode.profile-page .profile-layout .account-data-settings {
+  border-color:#ded7ee;
+  background:#faf9ff;
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container form :is(input:not([type=hidden]),select,textarea) {
+  width:100%;
+  min-height:48px;
+  border:1px solid #d6cfe9;
+  border-radius:11px;
+  background:#fff;
+  color:#28243d;
+}
+body.zrydy-unified.light-mode.profile-page .profile-layout .dashboard-container form :is(input,select,textarea)::placeholder {
+  color:#77708d;
+}
+body.zrydy-unified.profile-page .profile-layout .dashboard-container form > label {
+  display:block;
+  width:100%;
+  margin:13px 0 6px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified.profile-page .profile-layout .dashboard-container form button {
+  min-height:46px;
+  padding:10px 18px;
+  border:1px solid rgba(148,119,255,.42);
+  border-radius:12px;
+  background:linear-gradient(110deg,#843cff,#365af2);
+  color:#fff;
+  font-weight:800;
+}
+@media (max-width:900px) {
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px;
+  }
+}
+@media (max-width:520px) {
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:6px;
+    padding-top:10px;
+  }
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) {
+    min-height:56px;
+    padding:7px 3px;
+  }
+  body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-card .post-actions :is(a,button) > small {
+    font-size:.70rem;
+  }
+}
