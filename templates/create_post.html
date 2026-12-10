@@ -936,7 +936,7 @@
             setSelectedFile(resized);
             overlayText.value = '';
             showPreview(resized);
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             overlayStatus.textContent = 'Resized image ready. Review it before publishing.';
         } catch (error) {
             overlayStatus.textContent = error.message || 'Could not resize this image.';
@@ -946,7 +946,7 @@
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
-        filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
         overlayText.value = ''; overlayPosition.x = .5; overlayPosition.y = .5;
         outputWidth.value = ''; outputHeight.value = '';
         imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
@@ -980,7 +980,7 @@
             setSelectedFile(cropped);
             overlayText.value = '';
             showPreview(cropped);
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
         } catch (error) {
             alert(error.message || 'Could not crop this image.');
@@ -1043,7 +1043,7 @@
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
             overlayText.value = '';
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             processing = true;
