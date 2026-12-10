@@ -266,3 +266,39 @@ def test_story_creator_accepts_camera_capture_input():
     application = Path('app.py').read_text(encoding='utf-8')
     assert "request.files.get('media') or request.files.get('camera_media')" in application
 
+
+
+
+def test_creator_story_tab_switches_to_story_endpoint_and_back_to_post():
+    from flask import render_template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None, post=None)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html, wait_until='domcontentloaded')
+        page.evaluate("""
+            () => {
+                HTMLInputElement.prototype.click = function () {
+                    this.dataset.mockedClick = 'true';
+                };
+            }
+        """)
+
+        story_tab = page.locator('[data-creator-mode="story"]')
+        story_tab.click()
+        form = page.locator('.create-post-card form')
+        assert form.get_attribute('action') == '/stories/create'
+        assert page.locator('#caption').get_attribute('maxlength') == '500'
+        assert page.locator('#creator-publish-button').inner_text() == 'Share to Story'
+        assert page.locator('.creator-save-draft').evaluate('(el) => el.hidden') is True
+        assert page.locator('#media').get_attribute('accept') == 'image/*,video/*'
+
+        page.locator('[data-creator-mode="photo"]').click()
+        assert form.get_attribute('action') == '/create-post'
+        assert page.locator('#caption').get_attribute('maxlength') == '5000'
+        assert page.locator('#creator-publish-button').inner_text() == 'Post'
+        assert page.locator('.creator-save-draft').evaluate('(el) => el.hidden') is False
+        browser.close()
