@@ -113,19 +113,19 @@ body.zrydy-shell-page .template-swatch.love {background:linear-gradient(145deg,#
 body.zrydy-shell-page .template-swatch.city {background:linear-gradient(145deg,#071b50,#3564ff 55%,#f2a0d7)}
 body.zrydy-shell-page .creator-template-list b {display:block;overflow:hidden;margin:7px 2px 2px;font-size:.78rem;text-overflow:ellipsis;white-space:nowrap}
 body.zrydy-shell-page .create-post-card {padding:18px;border:1px solid rgba(143,113,255,.2);border-radius:23px;background:linear-gradient(145deg,rgba(14,16,42,.98),rgba(8,11,29,.98));box-shadow:0 22px 60px rgba(0,0,0,.28)}
-body.zrydy-shell-page .create-post-card form {display:grid;grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(245px,290px);grid-template-areas:"tools canvas settings" "footer footer footer";align-items:start;gap:16px}
+body.zrydy-shell-page .create-post-card form {display:grid;grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(245px,290px);grid-template-areas:none;grid-auto-rows:minmax(min-content,auto);align-items:start;gap:16px}
 body.zrydy-shell-page .create-post-card form>[type=hidden] {display:none}
 body.zrydy-shell-page .create-post-card form>.field-label[for=media],
 body.zrydy-shell-page .creator-media-actions,
 body.zrydy-shell-page #creator-media-help,
-body.zrydy-shell-page .creator-slideshow-tools {grid-column:1;grid-area:tools}
+body.zrydy-shell-page .creator-slideshow-tools {grid-column:1;grid-row:auto}
 body.zrydy-shell-page .create-post-card form>.field-label[for=media] {margin:0 0 -8px;padding:14px 14px 0;border:1px solid rgba(133,106,255,.22);border-bottom:0;border-radius:17px 17px 0 0;background:#10132d}
 body.zrydy-shell-page .creator-media-actions {margin:0;padding:0 14px 10px;border:1px solid rgba(133,106,255,.22);border-top:0;border-bottom:0;background:#10132d;display:grid;gap:9px}
 body.zrydy-shell-page .creator-media-choice-label,body.zrydy-shell-page .creator-media-choice-button {display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(140,119,225,.18);border-radius:12px;background:#191b3d;color:#eeeaff;font-weight:700}
 body.zrydy-shell-page .creator-media-file {width:100%;max-width:100%;margin-top:6px;color:#c9c5e6;font-size:.75rem}
 body.zrydy-shell-page #creator-media-help {margin:0;padding:0 14px 14px;border:1px solid rgba(133,106,255,.22);border-top:0;border-radius:0 0 17px 17px;background:#10132d;font-size:.76rem;color:#aaa8d0}
-body.zrydy-shell-page .creator-slideshow-tools {margin:0;grid-column:1;grid-area:tools}
-body.zrydy-shell-page #creator-preview,body.zrydy-shell-page .me-current-draft-media {grid-area:canvas;grid-column:2;min-width:0;margin:0;padding:12px;border:1px solid rgba(166,82,255,.48);border-radius:18px;background:#080b20;box-shadow:0 0 24px rgba(110,57,255,.12)}
+body.zrydy-shell-page .creator-slideshow-tools {margin:0;grid-column:1;grid-row:auto}
+body.zrydy-shell-page #creator-preview,body.zrydy-shell-page .me-current-draft-media {grid-column:2;grid-row:1 / span 24;min-width:0;margin:0;padding:12px;border:1px solid rgba(166,82,255,.48);border-radius:18px;background:#080b20;box-shadow:0 0 24px rgba(110,57,255,.12)}
 body.zrydy-shell-page #creator-preview>p:first-child {margin:0 0 10px;color:#d9d1ff;font-weight:800}
 body.zrydy-shell-page .creator-canvas-stage {min-height:420px;border:2px solid #974dff;border-radius:15px;background:radial-gradient(circle at 50% 35%,#151c58,#07091a 72%)}
 body.zrydy-shell-page .creator-canvas-stage img,body.zrydy-shell-page .creator-canvas-stage video {max-height:66vh;width:100%;object-fit:contain}
@@ -143,7 +143,7 @@ body.zrydy-shell-page #soundtrack-preview,
 body.zrydy-shell-page .creator-audio-recorder,
 body.zrydy-shell-page .toggle-row,
 body.zrydy-shell-page .create-post-card form>.field-label[for=privacy],
-body.zrydy-shell-page #privacy {grid-column:3;grid-area:settings}
+body.zrydy-shell-page #privacy {grid-column:3;grid-row:auto}
 body.zrydy-shell-page .create-post-card form>.field-label[for=caption] {margin:0;padding:13px 14px 0;border:1px solid rgba(133,106,255,.2);border-bottom:0;border-radius:15px 15px 0 0;background:#10132d}
 body.zrydy-shell-page #caption {width:100%;min-height:145px;margin:0;padding:12px 14px;border:1px solid rgba(133,106,255,.2);border-top:0;border-bottom:0;border-radius:0;background:#10132d;color:#fff;resize:vertical}
 body.zrydy-shell-page .creator-caption-tools {margin:0;padding:0 14px 14px;border:1px solid rgba(133,106,255,.2);border-top:0;border-radius:0 0 15px 15px;background:#10132d}
@@ -154,7 +154,7 @@ body.zrydy-shell-page .creator-audio-recorder {margin:0;border-radius:15px}
 body.zrydy-shell-page .toggle-row {margin:0;padding:13px;border:1px solid rgba(133,106,255,.2);border-radius:14px;background:#10132d}
 body.zrydy-shell-page .create-post-card form>.field-label[for=privacy] {margin:0;padding:0;color:#ddd8f4}
 body.zrydy-shell-page #privacy {width:100%;min-height:43px;padding:9px 12px;border:1px solid rgba(133,106,255,.28);border-radius:11px;background:#111632;color:#fff}
-body.zrydy-shell-page .creator-submit-row {grid-area:footer;display:flex;justify-content:flex-end;gap:12px;margin:0;padding-top:16px;border-top:1px solid rgba(135,105,255,.2)}
+body.zrydy-shell-page .creator-submit-row {grid-column:1 / -1;display:flex;justify-content:flex-end;gap:12px;margin:0;padding-top:16px;border-top:1px solid rgba(135,105,255,.2)}
 body.zrydy-shell-page .creator-submit-row button {min-width:180px;min-height:48px;border:0;border-radius:14px;background:linear-gradient(110deg,#9c19f5,#455aff);color:#fff;font-weight:850;box-shadow:0 8px 22px rgba(96,55,255,.25)}
 body.zrydy-shell-page .creator-submit-row .creator-save-draft {background:#191b3c;border:1px solid rgba(147,124,255,.32)}
 body.zrydy-shell-page .creator-submit-row .outline-link {display:flex;align-items:center;padding:0 18px;border-radius:13px}
@@ -176,7 +176,7 @@ body.zrydy-shell-page .creator-studio-heading .outline-link {white-space:nowrap}
  body.zrydy-shell-page .creator-template-list {display:flex;overflow-x:auto;padding-bottom:5px}
  body.zrydy-shell-page .creator-template-list button {flex:0 0 118px}
  body.zrydy-shell-page .create-post-card {padding:11px}
- body.zrydy-shell-page .create-post-card form {grid-template-columns:minmax(0,1fr);grid-template-areas:"tools" "canvas" "settings" "footer";gap:12px}
+ body.zrydy-shell-page .create-post-card form {grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:12px}
  body.zrydy-shell-page .create-post-card form>* {grid-column:1!important}
  body.zrydy-shell-page .creator-canvas-stage {min-height:250px}
  body.zrydy-shell-page .creator-submit-row {flex-wrap:wrap}
@@ -185,4 +185,17 @@ body.zrydy-shell-page .creator-studio-heading .outline-link {white-space:nowrap}
 @media(prefers-reduced-motion:no-preference) {
  body.zrydy-shell-page .creator-mode-tabs button,body.zrydy-shell-page .creator-template-list button {transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
  body.zrydy-shell-page .creator-mode-tabs button:hover,body.zrydy-shell-page .creator-template-list button:hover {transform:translateY(-2px);box-shadow:0 10px 25px rgba(115,57,255,.2)}
+}
+
+body.zrydy-shell-page .create-post-card form>.field-label[for=media],
+body.zrydy-shell-page .creator-media-actions,
+body.zrydy-shell-page #creator-media-help,
+body.zrydy-shell-page .creator-slideshow-tools {grid-row:auto}
+body.zrydy-shell-page #creator-preview[hidden] {display:none!important}
+@media(max-width:1120px) {
+ body.zrydy-shell-page #creator-preview,body.zrydy-shell-page .me-current-draft-media {grid-column:2;grid-row:1 / span 20}
+ body.zrydy-shell-page .create-post-card form>.field-label[for=caption],body.zrydy-shell-page #caption,body.zrydy-shell-page .creator-caption-tools,body.zrydy-shell-page .create-post-card form>.field-label[for=soundtrack],body.zrydy-shell-page #soundtrack,body.zrydy-shell-page #soundtrack-preview,body.zrydy-shell-page .creator-audio-recorder,body.zrydy-shell-page .toggle-row,body.zrydy-shell-page .create-post-card form>.field-label[for=privacy],body.zrydy-shell-page #privacy {grid-column:1 / -1}
+}
+@media(max-width:700px) {
+ body.zrydy-shell-page #creator-preview,body.zrydy-shell-page .me-current-draft-media {grid-column:1;grid-row:auto}
 }
