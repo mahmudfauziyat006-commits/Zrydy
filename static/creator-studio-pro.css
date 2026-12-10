@@ -30,3 +30,56 @@ body.zrydy-shell-page .creator-trim-fields {display:grid;grid-template-columns:r
 body.zrydy-shell-page .creator-trim-fields label {display:grid;gap:6px;color:#d9e6ff;font-size:.85rem}
 body.zrydy-shell-page #creator-trim-status {font-size:.82rem;color:#c1d6ff}
 @media(max-width:620px) {.creator-trim-fields {grid-template-columns:1fr}}
+
+
+/* Draggable image text and output sizing controls */
+body.zrydy-shell-page .creator-canvas-stage {
+  position:relative;display:grid;place-items:center;width:100%;min-height:180px;
+  overflow:hidden;border-radius:16px;background:rgba(5,8,25,.72);
+}
+body.zrydy-shell-page .creator-canvas-stage img,
+body.zrydy-shell-page .creator-canvas-stage video {display:block;max-width:100%;max-height:70vh;object-fit:contain}
+body.zrydy-shell-page .creator-text-overlay {
+  position:absolute;z-index:2;max-width:90%;padding:4px 8px;transform:translate(-50%,-50%);
+  font-weight:800;line-height:1.15;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;
+  text-shadow:0 2px 8px rgba(0,0,0,.9);cursor:move;touch-action:none;user-select:none;
+}
+body.zrydy-shell-page .creator-overlay-tools {
+  display:grid;gap:10px;margin:16px 0;padding:16px;border:1px solid rgba(135,105,255,.32);
+  border-radius:16px;background:linear-gradient(145deg,rgba(24,22,66,.72),rgba(8,14,39,.82));
+}
+body.zrydy-shell-page .creator-overlay-tools h3 {margin:4px 0;color:#eeeaff;font-size:.98rem}
+body.zrydy-shell-page .creator-overlay-tools label {display:grid;gap:6px;color:#d9d5ff;font-size:.85rem}
+body.zrydy-shell-page .creator-overlay-tools input[type=text],
+body.zrydy-shell-page .creator-overlay-tools input[type=number] {width:100%;min-width:0;min-height:42px;padding:9px 12px;border:1px solid rgba(135,105,255,.4);border-radius:10px;background:#10132d;color:#fff}
+body.zrydy-shell-page .creator-overlay-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.zrydy-shell-page .creator-overlay-fields input[type=range] {width:100%}
+body.zrydy-shell-page .creator-overlay-fields input[type=color] {width:100%;min-height:40px}
+@media(max-width:620px) {
+  body.zrydy-shell-page .creator-overlay-fields {grid-template-columns:1fr}
+  body.zrydy-shell-page .creator-canvas-stage {min-height:140px}
+}
+
+
+/* Slideshow builder and expanded filter controls */
+body.zrydy-shell-page .creator-slideshow-tools {
+  display:grid;gap:12px;margin:18px 0;padding:17px;
+  border:1px solid rgba(73,151,255,.38);border-radius:17px;
+  background:linear-gradient(145deg,rgba(14,43,91,.72),rgba(12,16,48,.92));
+}
+body.zrydy-shell-page .creator-slideshow-tools h2 {margin:0;font-size:1.08rem;color:#f0f4ff}
+body.zrydy-shell-page .creator-slideshow-tools label {display:grid;gap:7px;color:#dce8ff;font-size:.88rem;font-weight:650}
+body.zrydy-shell-page .creator-slideshow-tools input[type=file],
+body.zrydy-shell-page .creator-slideshow-tools select {
+  width:100%;min-width:0;min-height:42px;padding:9px 12px;
+  border:1px solid rgba(110,158,255,.42);border-radius:11px;
+  background:#101a38;color:#f7f8ff;
+}
+body.zrydy-shell-page .creator-slideshow-settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.zrydy-shell-page .creator-slideshow-tools button {
+  min-height:46px;padding:11px 16px;border:1px solid rgba(125,161,255,.55);
+  border-radius:12px;background:linear-gradient(120deg,#2854bd,#6539c9);
+  color:#fff;font-weight:750;cursor:pointer;
+}
+body.zrydy-shell-page .creator-slideshow-tools button:disabled {opacity:.55;cursor:wait}
+@media(max-width:620px) {.creator-slideshow-settings {grid-template-columns:1fr!important}}

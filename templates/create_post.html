@@ -59,11 +59,39 @@
                     </div>
                 </div>
                 <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
-                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
-                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
+                <section class="creator-slideshow-tools" aria-label="Slideshow creator">
+                    <h2>Create a slideshow</h2>
+                    <p class="muted">Choose multiple photos to turn them into one video. You can attach background sound below.</p>
+                    <label for="creator-slideshow-files">Choose photos</label>
+                    <input id="creator-slideshow-files" type="file" accept="image/*" multiple>
+                    <div class="creator-slideshow-settings">
+                        <label for="creator-slide-duration">Seconds per photo <select id="creator-slide-duration"><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select></label>
+                        <label for="creator-slide-transition">Transition <select id="creator-slide-transition"><option value="fade">Fade</option><option value="cut">Cut</option></select></label>
+                    </div>
+                    <button type="button" id="creator-build-slideshow">Create slideshow video</button>
+                    <p id="creator-slideshow-status" class="muted" role="status" aria-live="polite">Select at least two photos. The slideshow will replace the current media selection.</p>
+                </section>
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
+                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option><option value="saturate(1.5) contrast(1.08)">Pop</option><option value="sepia(.25) saturate(1.35)">Golden</option><option value="hue-rotate(18deg) saturate(1.2)">Dream</option><option value="contrast(1.25) brightness(.94)">Cinematic</option><option value="grayscale(1) contrast(1.2)">Noir</option><option value="saturate(.72) brightness(1.08)">Soft</option><option value="hue-rotate(330deg) saturate(1.25)">Rose</option></select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
                     <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
+                    <section class="creator-overlay-tools" aria-label="Text and image sizing">
+                        <h3>Add text to your image</h3>
+                        <label for="creator-overlay-text">Text</label><input id="creator-overlay-text" type="text" maxlength="120" placeholder="Type a caption to place on the image">
+                        <div class="creator-overlay-fields">
+                            <label for="creator-overlay-size">Text size <input id="creator-overlay-size" type="range" min="12" max="96" value="32"></label>
+                            <label for="creator-overlay-color">Text colour <input id="creator-overlay-color" type="color" value="#ffffff"></label>
+                        </div>
+                        <p class="muted">Drag the text on the preview to position it.</p>
+                        <h3>Resize image</h3>
+                        <div class="creator-overlay-fields">
+                            <label for="creator-output-width">Width (px) <input id="creator-output-width" type="number" min="64" max="4096" step="1"></label>
+                            <label for="creator-output-height">Height (px) <input id="creator-output-height" type="number" min="64" max="4096" step="1"></label>
+                        </div>
+                        <button type="button" id="creator-apply-resize">Apply resize</button>
+                        <p id="creator-overlay-status" class="muted" role="status" aria-live="polite">Text and resize changes are applied to the image before upload.</p>
+                    </section>
                     <section id="creator-video-trim" class="creator-video-trim" hidden aria-label="Video trimming">
                         <h3>Trim video</h3><p class="muted">Choose the section to keep. Zrydy will create a new video file before upload when your browser supports video recording.</p>
                         <div class="creator-trim-fields"><label for="creator-trim-start">Start (seconds)<input id="creator-trim-start" type="number" min="0" step="0.1" value="0"></label><label for="creator-trim-end">End (seconds)<input id="creator-trim-end" type="number" min="0.1" step="0.1" value="15"></label></div>
@@ -146,6 +174,103 @@
     const trimEnd = document.getElementById('creator-trim-end');
     const trimButton = document.getElementById('creator-apply-trim');
     const trimStatus = document.getElementById('creator-trim-status');
+    const slideshowInput = document.getElementById('creator-slideshow-files');
+    const slideshowButton = document.getElementById('creator-build-slideshow');
+    const slideshowStatus = document.getElementById('creator-slideshow-status');
+    const slideDuration = document.getElementById('creator-slide-duration');
+    const slideTransition = document.getElementById('creator-slide-transition');
+
+    function loadSlideImage(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => resolve({image, url});
+            image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('One of the selected photos could not be loaded.')); };
+            image.src = url;
+        });
+    }
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    slideshowButton.addEventListener('click', async () => {
+        const files = Array.from(slideshowInput.files || []).filter(file => file.type.startsWith('image/'));
+        if (files.length < 2) {
+            slideshowStatus.textContent = 'Choose at least two image files to create a slideshow.';
+            return;
+        }
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+            slideshowStatus.textContent = 'Slideshow video creation is not supported in this browser. Try a recent version of Chrome or Edge.';
+            return;
+        }
+        slideshowButton.disabled = true;
+        slideshowStatus.textContent = 'Preparing your photos…';
+        let loaded = [];
+        let stream = null;
+        try {
+            loaded = await Promise.all(files.map(loadSlideImage));
+            const canvas = document.createElement('canvas');
+            const first = loaded[0].image;
+            const scale = Math.min(1, 1920 / Math.max(first.naturalWidth, first.naturalHeight));
+            canvas.width = Math.max(2, Math.round(first.naturalWidth * scale / 2) * 2);
+            canvas.height = Math.max(2, Math.round(first.naturalHeight * scale / 2) * 2);
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Canvas rendering is unavailable in this browser.');
+            stream = canvas.captureStream(30);
+            const mime = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+            const recorder = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+            const chunks = [];
+            recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data); });
+            const finished = new Promise((resolve, reject) => {
+                recorder.addEventListener('stop', () => resolve(), {once:true});
+                recorder.addEventListener('error', () => reject(new Error('The slideshow recording failed.')), {once:true});
+            });
+            recorder.start(250);
+            const seconds = Math.max(2, Math.min(5, Number(slideDuration.value) || 3));
+            for (let index = 0; index < loaded.length; index++) {
+                const image = loaded[index].image;
+                const fit = () => {
+                    const ratio = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+                    const width = image.naturalWidth * ratio, height = image.naturalHeight * ratio;
+                    context.fillStyle = '#080b18';
+                    context.fillRect(0,0,canvas.width,canvas.height);
+                    context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+                };
+                if (slideTransition.value === 'fade' && index > 0) {
+                    const previous = loaded[index - 1].image;
+                    const drawFitted = (slide, alpha) => {
+                        const ratio = Math.min(canvas.width / slide.naturalWidth, canvas.height / slide.naturalHeight);
+                        const width = slide.naturalWidth * ratio, height = slide.naturalHeight * ratio;
+                        context.save();
+                        context.globalAlpha = alpha;
+                        context.drawImage(slide, (canvas.width-width)/2, (canvas.height-height)/2, width, height);
+                        context.restore();
+                    };
+                    for (let step=0; step<=10; step++) {
+                        context.fillStyle = '#080b18';
+                        context.fillRect(0,0,canvas.width,canvas.height);
+                        drawFitted(previous, 1 - step/10);
+                        drawFitted(image, step/10);
+                        await wait(35);
+                    }
+                } else fit();
+                const hold = seconds * 1000 - (slideTransition.value === 'fade' && index > 0 ? 315 : 0);
+                await wait(Math.max(500,hold));
+                slideshowStatus.textContent = 'Creating slideshow: photo ' + (index+1) + ' of ' + loaded.length + '…';
+            }
+            recorder.stop();
+            await finished;
+            const blob = new Blob(chunks,{type:recorder.mimeType || 'video/webm'});
+            if (!blob.size) throw new Error('The slideshow video is empty. Please try again.');
+            const videoFile = new File([blob], 'zrydy-slideshow.webm',{type:blob.type || 'video/webm'});
+            setSelectedFile(videoFile);
+            showPreview(videoFile);
+            slideshowStatus.textContent = 'Slideshow video ready. Add or reuse a soundtrack below, then preview and publish.';
+        } catch (error) {
+            slideshowStatus.textContent = error.message || 'Could not create the slideshow.';
+        } finally {
+            if (stream) stream.getTracks().forEach(track => track.stop());
+            loaded.forEach(item => URL.revokeObjectURL(item.url));
+            slideshowButton.disabled = false;
+        }
+    });
 
     videoPreview.addEventListener('loadedmetadata', () => {
         if (!Number.isFinite(videoPreview.duration)) return;
@@ -236,6 +361,15 @@
     const contrast = document.getElementById('creator-contrast');
     const saturation = document.getElementById('creator-saturation');
     const editStatus = document.getElementById('creator-edit-status');
+    const overlayText = document.getElementById('creator-overlay-text');
+    const overlaySize = document.getElementById('creator-overlay-size');
+    const overlayColor = document.getElementById('creator-overlay-color');
+    const overlayNode = document.getElementById('creator-text-overlay');
+    const canvasStage = document.getElementById('creator-canvas-stage');
+    const outputWidth = document.getElementById('creator-output-width');
+    const outputHeight = document.getElementById('creator-output-height');
+    const overlayStatus = document.getElementById('creator-overlay-status');
+    const overlayPosition = {x: 0.5, y: 0.5};
     const caption = document.getElementById('caption');
     const locationInput = document.getElementById('creator-location');
     const editorIdentity = form.querySelector('[name="post_id"], [name="draft_id"]');
@@ -246,10 +380,34 @@
             'contrast(' + contrast.value + '%)',
             'saturate(' + saturation.value + '%)'].filter(Boolean).join(' ');
     }
+    function updateOverlayPreview() {
+        const value = overlayText.value.trim();
+        overlayNode.textContent = value;
+        overlayNode.hidden = !value || imagePreview.hidden;
+        overlayNode.style.left = (overlayPosition.x * 100) + '%';
+        overlayNode.style.top = (overlayPosition.y * 100) + '%';
+        overlayNode.style.fontSize = Math.max(12, Number(overlaySize.value) || 32) + 'px';
+        overlayNode.style.color = overlayColor.value;
+    }
+    function drawTextOverlay(context, width, height) {
+        const value = overlayText.value.trim();
+        if (!value) return;
+        const fontSize = Math.max(12, Number(overlaySize.value) || 32) * (width / Math.max(1, canvasStage.clientWidth));
+        context.save();
+        context.font = '700 ' + fontSize + 'px Arial, sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillStyle = overlayColor.value;
+        context.shadowColor = 'rgba(0,0,0,.8)';
+        context.shadowBlur = Math.max(2, fontSize * .12);
+        context.fillText(value, overlayPosition.x * width, overlayPosition.y * height, width * .9);
+        context.restore();
+    }
     function updateEditPreview() {
         imagePreview.style.filter = editFilter();
         imagePreview.style.transform = 'rotate(' + rotation + 'deg)';
         videoPreview.style.filter = filterSelect.value;
+        updateOverlayPreview();
         if (editStatus) editStatus.textContent = 'Rotation ' + rotation + '° · Brightness ' + brightness.value + '% · Contrast ' + contrast.value + '% · Saturation ' + saturation.value + '%';
     }
     function persistTextDraft() {
@@ -360,6 +518,11 @@
             trimPanel.hidden = true;
             imagePreview.src = mediaUrl;
             imagePreview.hidden = false;
+            imagePreview.addEventListener('load', () => {
+                if (!outputWidth.value) outputWidth.value = imagePreview.naturalWidth;
+                if (!outputHeight.value) outputHeight.value = imagePreview.naturalHeight;
+                updateEditPreview();
+            }, {once: true});
             updateEditPreview();
         } else if (file.type.startsWith('video/')) {
             trimPanel.hidden = false;
@@ -486,11 +649,60 @@
     document.getElementById('creator-rotate-left').addEventListener('click', () => { rotation = (rotation + 270) % 360; updateEditPreview(); });
     document.getElementById('creator-rotate-right').addEventListener('click', () => { rotation = (rotation + 90) % 360; updateEditPreview(); });
 
+    [overlayText, overlaySize, overlayColor].forEach(control => control.addEventListener('input', updateOverlayPreview));
+    overlayNode.addEventListener('pointerdown', event => {
+        if (overlayNode.hidden) return;
+        event.preventDefault();
+        overlayNode.setPointerCapture(event.pointerId);
+    });
+    overlayNode.addEventListener('pointermove', event => {
+        if (!overlayNode.hasPointerCapture(event.pointerId)) return;
+        const rect = canvasStage.getBoundingClientRect();
+        overlayPosition.x = Math.min(0.95, Math.max(0.05, (event.clientX - rect.left) / rect.width));
+        overlayPosition.y = Math.min(0.95, Math.max(0.05, (event.clientY - rect.top) / rect.height));
+        updateOverlayPreview();
+    });
+    document.getElementById('creator-apply-resize').addEventListener('click', async () => {
+        const file = selectedFile();
+        const width = Number(outputWidth.value), height = Number(outputHeight.value);
+        if (!file || !file.type.startsWith('image/')) {
+            overlayStatus.textContent = 'Choose an image before resizing.';
+            return;
+        }
+        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 64 || height < 64 || width > 4096 || height > 4096) {
+            overlayStatus.textContent = 'Enter width and height between 64 and 4096 pixels.';
+            return;
+        }
+        try {
+            const bitmap = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Image resizing is not supported in this browser.');
+            context.filter = editFilter();
+            context.drawImage(bitmap, 0, 0, width, height);
+            drawTextOverlay(context, width, height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
+            if (!blob) throw new Error('The resized image could not be created.');
+            const resized = new File([blob], 'zrydy-resized.jpg', {type:'image/jpeg'});
+            setSelectedFile(resized);
+            overlayText.value = '';
+            showPreview(resized);
+            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            overlayStatus.textContent = 'Resized image ready. Review it before publishing.';
+        } catch (error) {
+            overlayStatus.textContent = error.message || 'Could not resize this image.';
+        }
+    });
+
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
         filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        overlayText.value = ''; overlayPosition.x = .5; overlayPosition.y = .5;
+        outputWidth.value = ''; outputHeight.value = '';
         imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
+        updateOverlayPreview();
         showPreview(null);
     });
 
@@ -512,10 +724,12 @@
             context.translate(side / 2, side / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
+            drawTextOverlay(context, side, side);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
             const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
             setSelectedFile(cropped);
+            overlayText.value = '';
             showPreview(cropped);
             filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
@@ -553,7 +767,7 @@
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             return;
         }
-        if (filterSelect.value === 'none' && brightness.value === '100' && contrast.value === '100' && saturation.value === '100' && rotation === 0) {
+        if (filterSelect.value === 'none' && brightness.value === '100' && contrast.value === '100' && saturation.value === '100' && rotation === 0 && !overlayText.value.trim()) {
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             return;
         }
@@ -572,10 +786,12 @@
             context.translate(canvas.width / 2, canvas.height / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+            drawTextOverlay(context, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
+            overlayText.value = '';
             filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}

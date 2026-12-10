@@ -174,3 +174,53 @@ def test_creator_studio_video_trim_exports_a_new_media_file():
     assert 'captureStream' in template
     assert 'new File([blob], \'zrydy-trimmed.webm\'' in template
     assert 'creator-video-trim' in editor_css
+
+
+
+def test_creator_studio_supports_draggable_text_overlay_and_image_resize():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+
+    for control in (
+        'creator-overlay-text', 'creator-overlay-size', 'creator-overlay-color',
+        'creator-text-overlay', 'creator-output-width', 'creator-output-height',
+        'creator-apply-resize', 'setPointerCapture', 'drawTextOverlay',
+    ):
+        assert control in template
+
+    assert 'creator-canvas-stage' in editor_css
+    assert 'touch-action:none' in editor_css
+
+
+
+def test_creator_studio_slideshow_builder_and_expanded_filters_exist():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+
+    for control in (
+        'creator-slideshow-files', 'creator-slide-duration',
+        'creator-slide-transition', 'creator-build-slideshow',
+        'creator-slideshow-status', 'captureStream(30)',
+        'new File([blob], \'zrydy-slideshow.webm\'',
+    ):
+        assert control in template
+
+    for preset in ('Cinematic', 'Noir', 'Golden', 'Rose'):
+        assert preset in template
+    assert 'creator-slideshow-tools' in editor_css
+
+
+def test_feed_profile_and_story_creator_overhaul_controls_exist():
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+    profile = Path('templates/profile.html').read_text(encoding='utf-8')
+    stylesheet = Path('static/feed-profile-overhaul.css').read_text(encoding='utf-8')
+
+    for control in ('story-filter', 'story-overlay-text', 'story-overlay-color',
+                    'story-overlay-size', 'story-apply-edits'):
+        assert control in dashboard
+    assert 'DataTransfer' in dashboard
+    assert 'data-theme-toggle' in profile
+    assert 'const profileBody' not in profile
+    assert '.zrydy-post-card .post-actions' in stylesheet
+    assert 'body.light-mode.zrydy-unified' in stylesheet
+    assert '@media(max-width:640px)' in stylesheet

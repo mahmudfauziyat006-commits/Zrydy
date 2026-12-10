@@ -13,6 +13,7 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-feed-polish1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-overhaul.css', v='20261210-feed-fix1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "base.html" %}
@@ -96,7 +97,25 @@
                             <label class="story-add-avatar" for="story-media" aria-label="Add a story">+</label>
                             <input id="story-media" class="hidden-input" type="file" name="media" accept="image/*,video/mp4,video/webm,video/quicktime">
                             <input class="story-caption-input" type="text" name="caption" maxlength="500" placeholder="A quick story...">
-                            <button type="submit">Share</button>
+                            <details class="story-creator-tools">
+                                <summary>Open Story Creator tools</summary>
+                                <label>Filter
+                                    <select id="story-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.25)">Vivid</option><option value="sepia(.55) saturate(1.15)">Warm</option><option value="grayscale(1)">Mono</option><option value="brightness(1.12) saturate(.85)">Soft</option><option value="hue-rotate(18deg) saturate(1.2)">Dream</option></select>
+                                </label>
+                                <label>Text overlay
+                                    <input id="story-overlay-text" type="text" maxlength="80" placeholder="Add text to your story">
+                                </label>
+                                <label>Text colour
+                                    <input id="story-overlay-color" type="color" value="#ffffff">
+                                </label>
+                                <label>Text size
+                                    <select id="story-overlay-size"><option value="24">Small</option><option value="36" selected>Medium</option><option value="48">Large</option></select>
+                                </label>
+                                <img id="story-creator-preview" class="story-creator-preview" alt="Edited story preview" hidden>
+                                <button type="button" id="story-apply-edits">Apply edits to photo</button>
+                                <small class="muted">Photo filters and text are baked into the image before publishing. Video stories can still be uploaded with their original file.</small>
+                            </details>
+                            <button type="submit">Share story</button>
                         </form>
                     {% else %}
                         <a class="story-add-avatar" href="{{ url_for('login') }}" aria-label="Log in to add a story">+</a>
@@ -638,6 +657,86 @@
         storyViewer.querySelector('.story-close').addEventListener('click', closeStoryViewer);
         storyViewer.addEventListener('click', event => { if (event.target === storyViewer) closeStoryViewer(); });
         document.addEventListener('keydown', event => { if (event.key === 'Escape' && !storyViewer.hidden) closeStoryViewer(); });
+        // Story Creator: apply a filter and draggable-position-independent text overlay to photo stories.
+        const storyMediaInput = document.getElementById('story-media');
+        const storyFilter = document.getElementById('story-filter');
+        const storyOverlayText = document.getElementById('story-overlay-text');
+        const storyOverlayColor = document.getElementById('story-overlay-color');
+        const storyOverlaySize = document.getElementById('story-overlay-size');
+        const storyPreview = document.getElementById('story-creator-preview');
+        const storyApply = document.getElementById('story-apply-edits');
+        let storyEditedBlob = null;
+        if (storyMediaInput) {
+            storyMediaInput.addEventListener('change', () => {
+                storyEditedBlob = null;
+                const file = storyMediaInput.files && storyMediaInput.files[0];
+                if (!file || !file.type.startsWith('image/')) {
+                    storyPreview.hidden = true;
+                    return;
+                }
+                const url = URL.createObjectURL(file);
+                storyPreview.src = url;
+                storyPreview.hidden = false;
+            });
+        }
+        if (storyApply) storyApply.addEventListener('click', async () => {
+            const file = storyMediaInput && storyMediaInput.files && storyMediaInput.files[0];
+            if (!file || !file.type.startsWith('image/')) {
+                showToast('Choose a photo first. Video files are uploaded unchanged.');
+                return;
+            }
+            const image = new Image();
+            const sourceUrl = URL.createObjectURL(file);
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 1800 / Math.max(image.naturalWidth, image.naturalHeight));
+                canvas.width = Math.round(image.naturalWidth * scale);
+                canvas.height = Math.round(image.naturalHeight * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.filter = storyFilter.value || 'none';
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                ctx.filter = 'none';
+                const overlay = (storyOverlayText.value || '').trim();
+                if (overlay) {
+                    const size = Number(storyOverlaySize.value) * scale;
+                    ctx.font = '800 ' + size + 'px system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.lineWidth = Math.max(3, size * .12);
+                    ctx.strokeStyle = 'rgba(0,0,0,.72)';
+                    ctx.fillStyle = storyOverlayColor.value || '#ffffff';
+                    const words = overlay.split(/\s+/);
+                    const lines = [];
+                    let line = '';
+                    words.forEach(word => {
+                        const candidate = line ? line + ' ' + word : word;
+                        if (ctx.measureText(candidate).width > canvas.width * .86 && line) { lines.push(line); line = word; }
+                        else line = candidate;
+                    });
+                    if (line) lines.push(line);
+                    const lineHeight = size * 1.2;
+                    const startY = canvas.height * .78 - ((lines.length - 1) * lineHeight / 2);
+                    lines.forEach((value, index) => {
+                        ctx.strokeText(value, canvas.width / 2, startY + index * lineHeight, canvas.width * .9);
+                        ctx.fillText(value, canvas.width / 2, startY + index * lineHeight, canvas.width * .9);
+                    });
+                }
+                canvas.toBlob(blob => {
+                    if (!blob) { showToast('Could not apply story edits.'); return; }
+                    storyEditedBlob = blob;
+                    const editedFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '-zrydy-story.jpg', {type:'image/jpeg'});
+                    const transfer = new DataTransfer();
+                    transfer.items.add(editedFile);
+                    storyMediaInput.files = transfer.files;
+                    storyPreview.src = URL.createObjectURL(blob);
+                    storyPreview.hidden = false;
+                    showToast('Story photo edits applied.');
+                    URL.revokeObjectURL(sourceUrl);
+                }, 'image/jpeg', .92);
+            };
+            image.onerror = () => { URL.revokeObjectURL(sourceUrl); showToast('Could not open that photo.'); };
+            image.src = sourceUrl;
+        });
         document.querySelector('.story-create')?.addEventListener('submit', event => {
             const input = document.getElementById('story-media');
             if (!input.files.length && !event.currentTarget.querySelector('[name="caption"]').value.trim()) {
