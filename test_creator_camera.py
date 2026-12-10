@@ -311,6 +311,14 @@ def test_creator_studio_sticker_buttons_insert_editable_overlay_text():
         browser = playwright.chromium.launch(headless=True)
         page = browser.new_page()
         page.set_content(html, wait_until='domcontentloaded')
+        # The sticker panel is inside the media editor and is hidden until a
+        # creator selects an image. Simulate that editor-ready state here.
+        page.evaluate("""
+            () => {
+                document.getElementById('creator-preview').hidden = false;
+                document.getElementById('creator-image-preview').hidden = false;
+            }
+        """)
         page.locator('[data-creator-sticker="✨"]').click()
         assert page.locator('#creator-overlay-text').input_value() == '✨'
         page.locator('[data-creator-sticker="👑"]').click()
