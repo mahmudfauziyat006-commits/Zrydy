@@ -72,4 +72,5 @@ jobs:
             test_settings_layout.py \
             test_restore_feed_profile_styles.py \
             test_feed_profile_visuals.py \
+            test_mobile_responsive_overhaul.py \
             test_feed_recommendations.py

@@ -46,10 +46,10 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         assert required in feed_html
 
     assert 'feed-profile-visual-fix.css' in profile_html
-    assert 'dock-theme' in feed_html
-    assert 'dock-theme' in profile_html
-    assert '<small>Profile</small>' in feed_html
-    assert '<small>Theme</small>' in profile_html
+    assert 'dock-theme' not in feed_html
+    assert 'dock-theme' not in profile_html
+    assert '<small>Me</small>' in feed_html
+    assert '<small>Inbox</small>' in profile_html
 
     base_stylesheet = Path('static/style.css').read_text(encoding='utf-8')
     futuristic_stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
@@ -101,8 +101,9 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
             "(el) => getComputedStyle(el).gridTemplateColumns"
         )
         assert len(mobile_columns.split()) == 3
-        assert page.locator('.zrydy-mobile-dock .dock-theme').is_visible()
-        assert page.locator('.zrydy-mobile-dock a[href="/profile"]').is_visible()
+        assert page.locator('.zrydy-mobile-dock .dock-item').count() == 5
+        assert page.locator('.zrydy-mobile-dock a[href="/me"]').is_visible()
+        assert page.locator('.zrydy-mobile-dock a[href="/messages"]').is_visible()
 
         profile_page = browser.new_page(viewport={'width': 1280, 'height': 900})
         profile_page.set_content(profile_html, wait_until='domcontentloaded')
@@ -120,5 +121,5 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         )
         assert profile_heading_color == 'rgb(41, 36, 62)'
         assert profile_input_color == 'rgb(41, 36, 62)'
-        assert profile_page.locator('.zrydy-mobile-dock .dock-theme').count() == 1
+        assert profile_page.locator('.zrydy-mobile-dock .dock-item').count() == 5
         browser.close()
