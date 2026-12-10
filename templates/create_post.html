@@ -6,6 +6,7 @@
     <title>{% if post %}Edit post{% elif draft %}Edit draft{% else %}Create a post{% endif %} | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-camera-studio-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-creator-layout-fix1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='creator-studio-pro.css', v='20261210-editor-v3') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -43,6 +44,7 @@
                 <label class="field-label" for="caption">What's on your mind?</label>
                 <textarea id="caption" name="caption" rows="6" maxlength="5000"
                           placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
+                <div class="creator-caption-tools" aria-label="Caption helpers"><button type="button" data-insert-caption="#"># Hashtag</button><button type="button" data-insert-caption="@">@ Mention</button><label for="creator-location">Location (optional)</label><input id="creator-location" type="text" maxlength="100" placeholder="Add a place name"></div>
 
                 <label class="field-label" for="media">Add a photo or video</label>
                 <div class="creator-media-actions" aria-label="Media options">
@@ -59,7 +61,9 @@
                 <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
                 <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
-                    <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
+                    <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
+                    <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
+                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p><button type="button" id="creator-clear">Remove media</button>
                 </div>
                 <div id="creator-camera-modal" class="creator-camera-modal" hidden role="dialog" aria-modal="true" aria-labelledby="creator-camera-title">
                     <section class="creator-camera-panel">
@@ -83,6 +87,7 @@
                     </div>
                 {% endif %}
                 <label class="field-label" for="soundtrack">Add or replace background sound (optional audio file)</label><input id="soundtrack" type="file" name="soundtrack" accept="audio/*"><audio id="soundtrack-preview" controls hidden></audio>
+                <section class="creator-audio-recorder" aria-labelledby="creator-audio-title"><h2 id="creator-audio-title">Record a voice track</h2><p class="muted">Record narration or a voice note and attach it as this post's audio track.</p><div class="creator-audio-actions"><button type="button" id="creator-record-audio">Start recording</button><button type="button" id="creator-stop-audio" disabled>Stop</button><button type="button" id="creator-clear-audio" disabled>Remove recording</button></div><p id="creator-audio-status" role="status" aria-live="polite">Microphone access is requested only when you start recording.</p><audio id="creator-recorded-preview" controls hidden></audio></section>
                 {% if current_post and current_post['music_path'] %}<p class="muted">Current background sound is kept unless you choose a replacement:</p><audio controls preload="none" src="{{ url_for('uploaded_file', filename=current_post['music_path']) }}"></audio>{% endif %}
 
                 <label class="toggle-row">
@@ -130,6 +135,115 @@
 
     const selectedFile = () => mainInput.files[0] || cameraInput.files[0] || null;
 
+    let rotation = 0;
+    let recorder = null;
+    let recordedChunks = [];
+    let recordedAudioUrl = '';
+    let recoveryTimer = null;
+    const brightness = document.getElementById('creator-brightness');
+    const contrast = document.getElementById('creator-contrast');
+    const saturation = document.getElementById('creator-saturation');
+    const editStatus = document.getElementById('creator-edit-status');
+    const caption = document.getElementById('caption');
+    const locationInput = document.getElementById('creator-location');
+    const editorIdentity = form.querySelector('[name="post_id"], [name="draft_id"]');
+    const recoveryKey = 'zrydy:creator-recovery:v3:' + location.pathname + ':' + (editorIdentity ? editorIdentity.value : 'new');
+    function editFilter() {
+        return [filterSelect.value === 'none' ? '' : filterSelect.value,
+            'brightness(' + brightness.value + '%)',
+            'contrast(' + contrast.value + '%)',
+            'saturate(' + saturation.value + '%)'].filter(Boolean).join(' ');
+    }
+    function updateEditPreview() {
+        imagePreview.style.filter = editFilter();
+        imagePreview.style.transform = 'rotate(' + rotation + 'deg)';
+        videoPreview.style.filter = filterSelect.value;
+        if (editStatus) editStatus.textContent = 'Rotation ' + rotation + '° · Brightness ' + brightness.value + '% · Contrast ' + contrast.value + '% · Saturation ' + saturation.value + '%';
+    }
+    function persistTextDraft() {
+        clearTimeout(recoveryTimer);
+        recoveryTimer = setTimeout(() => {
+            try { sessionStorage.setItem(recoveryKey, JSON.stringify({caption: caption.value, location: locationInput.value})); } catch (_) {}
+        }, 300);
+    }
+    try {
+        const recovered = JSON.parse(sessionStorage.getItem(recoveryKey) || 'null');
+        if (recovered) {
+            if (!caption.value.trim()) caption.value = recovered.caption || '';
+            if (!locationInput.value) locationInput.value = recovered.location || '';
+        }
+    } catch (_) {}
+    [caption, locationInput].forEach(el => el.addEventListener('input', persistTextDraft));
+    document.querySelectorAll('[data-insert-caption]').forEach(button => button.addEventListener('click', () => {
+        const token = button.dataset.insertCaption;
+        const start = caption.selectionStart, end = caption.selectionEnd;
+        caption.setRangeText(token, start, end, 'end');
+        caption.focus();
+        persistTextDraft();
+    }));
+    function setSoundtrackFile(file) {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        soundtrackInput.files = transfer.files;
+        if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+        soundtrackUrl = URL.createObjectURL(file);
+        soundtrackPreview.src = soundtrackUrl;
+        soundtrackPreview.hidden = false;
+        soundtrackPreview.load();
+    }
+    const recordButton = document.getElementById('creator-record-audio');
+    const stopRecordButton = document.getElementById('creator-stop-audio');
+    const clearRecordButton = document.getElementById('creator-clear-audio');
+    const recordStatus = document.getElementById('creator-audio-status');
+    const recordedPreview = document.getElementById('creator-recorded-preview');
+    recordButton.addEventListener('click', async () => {
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+            recordStatus.textContent = 'Audio recording is not supported here. Upload an audio file instead.';
+            return;
+        }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type));
+            recorder = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+            recordedChunks = [];
+            recorder.addEventListener('dataavailable', event => { if (event.data.size) recordedChunks.push(event.data); });
+            recorder.addEventListener('stop', () => {
+                stream.getTracks().forEach(track => track.stop());
+                const type = recorder.mimeType || 'audio/webm';
+                const extension = type.includes('mp4') ? 'm4a' : 'webm';
+                const blob = new Blob(recordedChunks, {type});
+                setSoundtrackFile(new File([blob], 'zrydy-voice-track.' + extension, {type}));
+                if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+                recordedAudioUrl = URL.createObjectURL(blob);
+                recordedPreview.src = recordedAudioUrl;
+                recordedPreview.hidden = false;
+                clearRecordButton.disabled = false;
+                recordStatus.textContent = 'Recording ready. Listen before publishing.';
+            }, {once: true});
+            recorder.start();
+            recordButton.disabled = true;
+            stopRecordButton.disabled = false;
+            recordStatus.textContent = 'Recording… speak clearly, then press Stop.';
+        } catch (error) {
+            recordStatus.textContent = 'Microphone access failed. Check browser permission or upload an audio file.';
+        }
+    });
+    stopRecordButton.addEventListener('click', () => {
+        if (recorder && recorder.state !== 'inactive') recorder.stop();
+        recordButton.disabled = false;
+        stopRecordButton.disabled = true;
+    });
+    clearRecordButton.addEventListener('click', () => {
+        soundtrackInput.value = '';
+        soundtrackPreview.pause(); soundtrackPreview.removeAttribute('src'); soundtrackPreview.hidden = true;
+        recordedPreview.pause(); recordedPreview.removeAttribute('src'); recordedPreview.hidden = true;
+        if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+        if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+        soundtrackUrl = ''; recordedAudioUrl = '';
+        clearRecordButton.disabled = true;
+        recordStatus.textContent = 'Recording removed.';
+    });
+
     function setSelectedFile(file) {
         const transfer = new DataTransfer();
         transfer.items.add(file);
@@ -153,9 +267,11 @@
         if (file.type.startsWith('image/')) {
             imagePreview.src = mediaUrl;
             imagePreview.hidden = false;
+            updateEditPreview();
         } else if (file.type.startsWith('video/')) {
             videoPreview.src = mediaUrl;
             videoPreview.hidden = false;
+            updateEditPreview();
             videoPreview.load();
         }
     }
@@ -271,17 +387,15 @@
         }
     });
 
-    filterSelect.addEventListener('change', () => {
-        imagePreview.style.filter = filterSelect.value;
-        videoPreview.style.filter = filterSelect.value;
-    });
+    [filterSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
+    document.getElementById('creator-rotate-left').addEventListener('click', () => { rotation = (rotation + 270) % 360; updateEditPreview(); });
+    document.getElementById('creator-rotate-right').addEventListener('click', () => { rotation = (rotation + 90) % 360; updateEditPreview(); });
 
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
-        filterSelect.value = 'none';
-        imagePreview.style.filter = 'none';
-        videoPreview.style.filter = 'none';
+        filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
         showPreview(null);
     });
 
@@ -299,15 +413,17 @@
             canvas.height = side;
             const context = canvas.getContext('2d');
             if (!context) throw new Error('Cropping is not supported in this browser.');
-            context.filter = filterSelect.value;
-            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, side, side);
+            context.filter = editFilter();
+            context.translate(side / 2, side / 2);
+            context.rotate(rotation * Math.PI / 180);
+            context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
             const cropped = new File([blob], 'zrydy-cropped.jpg', { type: 'image/jpeg' });
             setSelectedFile(cropped);
             showPreview(cropped);
-            filterSelect.value = 'none';
-            imagePreview.style.filter = 'none';
+            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
         } catch (error) {
             alert(error.message || 'Could not crop this image.');
         }
@@ -334,7 +450,18 @@
             alert('Add a caption or media before publishing.');
             return;
         }
-        if (!file || !file.type.startsWith('image/') || filterSelect.value === 'none') return;
+        if (locationInput.value.trim()) {
+            const place = '📍 ' + locationInput.value.trim();
+            if (!caption.value.includes(place)) caption.value = caption.value.trim() + (caption.value.trim() ? '\n' : '') + place;
+        }
+        if (!file || !file.type.startsWith('image/')) {
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
+            return;
+        }
+        if (filterSelect.value === 'none' && brightness.value === '100' && contrast.value === '100' && saturation.value === '100' && rotation === 0) {
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
+            return;
+        }
 
         event.preventDefault();
         try {
@@ -344,14 +471,19 @@
             canvas.height = bitmap.height;
             const context = canvas.getContext('2d');
             if (!context) throw new Error('Image editing is not supported in this browser.');
-            context.filter = filterSelect.value;
-            context.drawImage(bitmap, 0, 0);
+            context.filter = editFilter();
+            canvas.width = rotation % 180 ? bitmap.height : bitmap.width;
+            canvas.height = rotation % 180 ? bitmap.width : bitmap.height;
+            context.translate(canvas.width / 2, canvas.height / 2);
+            context.rotate(rotation * Math.PI / 180);
+            context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
-            filterSelect.value = 'none';
+            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
+            try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             processing = true;
             form.requestSubmit();
         } catch (error) {

@@ -1,0 +1,22 @@
+/* Zrydy Creator Studio pro controls */
+body.zrydy-shell-page .creator-edit-toolbar,
+body.zrydy-shell-page .creator-audio-actions,
+body.zrydy-shell-page .creator-caption-tools {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+body.zrydy-shell-page .creator-edit-toolbar button,
+body.zrydy-shell-page .creator-audio-actions button,
+body.zrydy-shell-page .creator-caption-tools button {
+ min-height:42px;padding:9px 14px;border:1px solid rgba(135,105,255,.48);border-radius:12px;
+ background:linear-gradient(135deg,rgba(67,43,151,.88),rgba(20,34,91,.92));color:#f7f4ff;font-weight:700;cursor:pointer
+}
+body.zrydy-shell-page .creator-adjustments {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+body.zrydy-shell-page .creator-adjustments label {display:grid;gap:8px;color:#d9d5ff;font-size:.84rem;font-weight:700}
+body.zrydy-shell-page .creator-adjustments input[type=range] {width:100%;min-height:26px;padding:0;accent-color:#a36bff}
+body.zrydy-shell-page .creator-caption-tools label {color:#d9d5ff;font-size:.85rem}
+body.zrydy-shell-page .creator-caption-tools input {flex:1 1 180px;min-width:0}
+body.zrydy-shell-page .creator-audio-recorder {margin:16px 0;padding:16px;border:1px solid rgba(135,105,255,.32);border-radius:16px;background:linear-gradient(145deg,rgba(24,22,66,.82),rgba(8,14,39,.9))}
+body.zrydy-shell-page .creator-audio-recorder h2 {font-size:1.05rem;margin:0 0 6px}
+body.zrydy-shell-page .creator-audio-recorder audio {display:block;width:100%;margin-top:12px}
+body.zrydy-shell-page #creator-audio-status,body.zrydy-shell-page #creator-edit-status {font-size:.82rem;margin:8px 0;color:#bcb6e9}
+body.zrydy-shell-page #creator-image-preview {transition:filter .12s ease,transform .12s ease}
+body.zrydy-shell-page .creator-audio-actions button:disabled {opacity:.45;cursor:not-allowed}
+@media(max-width:620px) {.creator-adjustments {grid-template-columns:1fr!important}.creator-edit-toolbar button {flex:1 1 42%}.creator-caption-tools {align-items:stretch}}
