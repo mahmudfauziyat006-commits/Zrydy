@@ -59,8 +59,20 @@
                     </div>
                 </div>
                 <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
+                <section class="creator-slideshow-tools" aria-label="Slideshow creator">
+                    <h2>Create a slideshow</h2>
+                    <p class="muted">Choose multiple photos to turn them into one video. You can attach background sound below.</p>
+                    <label for="creator-slideshow-files">Choose photos</label>
+                    <input id="creator-slideshow-files" type="file" accept="image/*" multiple>
+                    <div class="creator-slideshow-settings">
+                        <label for="creator-slide-duration">Seconds per photo <select id="creator-slide-duration"><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select></label>
+                        <label for="creator-slide-transition">Transition <select id="creator-slide-transition"><option value="fade">Fade</option><option value="cut">Cut</option></select></label>
+                    </div>
+                    <button type="button" id="creator-build-slideshow">Create slideshow video</button>
+                    <p id="creator-slideshow-status" class="muted" role="status" aria-live="polite">Select at least two photos. The slideshow will replace the current media selection.</p>
+                </section>
                 <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
-                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
+                    <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option><option value="saturate(1.5) contrast(1.08)">Pop</option><option value="sepia(.25) saturate(1.35)">Golden</option><option value="hue-rotate(18deg) saturate(1.2)">Dream</option><option value="contrast(1.25) brightness(.94)">Cinematic</option><option value="grayscale(1) contrast(1.2)">Noir</option><option value="saturate(.72) brightness(1.08)">Soft</option><option value="hue-rotate(330deg) saturate(1.25)">Rose</option></select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
                     <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
@@ -162,6 +174,96 @@
     const trimEnd = document.getElementById('creator-trim-end');
     const trimButton = document.getElementById('creator-apply-trim');
     const trimStatus = document.getElementById('creator-trim-status');
+    const slideshowInput = document.getElementById('creator-slideshow-files');
+    const slideshowButton = document.getElementById('creator-build-slideshow');
+    const slideshowStatus = document.getElementById('creator-slideshow-status');
+    const slideDuration = document.getElementById('creator-slide-duration');
+    const slideTransition = document.getElementById('creator-slide-transition');
+
+    function loadSlideImage(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => resolve({image, url});
+            image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('One of the selected photos could not be loaded.')); };
+            image.src = url;
+        });
+    }
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    slideshowButton.addEventListener('click', async () => {
+        const files = Array.from(slideshowInput.files || []).filter(file => file.type.startsWith('image/'));
+        if (files.length < 2) {
+            slideshowStatus.textContent = 'Choose at least two image files to create a slideshow.';
+            return;
+        }
+        if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+            slideshowStatus.textContent = 'Slideshow video creation is not supported in this browser. Try a recent version of Chrome or Edge.';
+            return;
+        }
+        slideshowButton.disabled = true;
+        slideshowStatus.textContent = 'Preparing your photos…';
+        let loaded = [];
+        let stream = null;
+        try {
+            loaded = await Promise.all(files.map(loadSlideImage));
+            const canvas = document.createElement('canvas');
+            const first = loaded[0].image;
+            const scale = Math.min(1, 1920 / Math.max(first.naturalWidth, first.naturalHeight));
+            canvas.width = Math.max(2, Math.round(first.naturalWidth * scale / 2) * 2);
+            canvas.height = Math.max(2, Math.round(first.naturalHeight * scale / 2) * 2);
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Canvas rendering is unavailable in this browser.');
+            stream = canvas.captureStream(30);
+            const mime = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+            const recorder = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+            const chunks = [];
+            recorder.addEventListener('dataavailable', event => { if (event.data.size) chunks.push(event.data); });
+            const finished = new Promise((resolve, reject) => {
+                recorder.addEventListener('stop', () => resolve(), {once:true});
+                recorder.addEventListener('error', () => reject(new Error('The slideshow recording failed.')), {once:true});
+            });
+            recorder.start(250);
+            const seconds = Math.max(2, Math.min(5, Number(slideDuration.value) || 3));
+            for (let index = 0; index < loaded.length; index++) {
+                const image = loaded[index].image;
+                const fit = () => {
+                    const ratio = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+                    const width = image.naturalWidth * ratio, height = image.naturalHeight * ratio;
+                    context.fillStyle = '#080b18';
+                    context.fillRect(0,0,canvas.width,canvas.height);
+                    context.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+                };
+                if (slideTransition.value === 'fade' && index > 0) {
+                    const nextRatio = Math.min(canvas.width/image.naturalWidth,canvas.height/image.naturalHeight);
+                    const w=image.naturalWidth*nextRatio,h=image.naturalHeight*nextRatio;
+                    for (let step=0; step<=8; step++) {
+                        fit();
+                        context.save(); context.globalAlpha=step/8;
+                        context.drawImage(image,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+                        context.restore();
+                        await wait(35);
+                    }
+                } else fit();
+                const hold = seconds * 1000 - (slideTransition.value === 'fade' && index > 0 ? 315 : 0);
+                await wait(Math.max(500,hold));
+                slideshowStatus.textContent = 'Creating slideshow: photo ' + (index+1) + ' of ' + loaded.length + '…';
+            }
+            recorder.stop();
+            await finished;
+            const blob = new Blob(chunks,{type:recorder.mimeType || 'video/webm'});
+            if (!blob.size) throw new Error('The slideshow video is empty. Please try again.');
+            const videoFile = new File([blob], 'zrydy-slideshow.webm',{type:blob.type || 'video/webm'});
+            setSelectedFile(videoFile);
+            showPreview(videoFile);
+            slideshowStatus.textContent = 'Slideshow video ready. Add or reuse a soundtrack below, then preview and publish.';
+        } catch (error) {
+            slideshowStatus.textContent = error.message || 'Could not create the slideshow.';
+        } finally {
+            if (stream) stream.getTracks().forEach(track => track.stop());
+            loaded.forEach(item => URL.revokeObjectURL(item.url));
+            slideshowButton.disabled = false;
+        }
+    });
 
     videoPreview.addEventListener('loadedmetadata', () => {
         if (!Number.isFinite(videoPreview.duration)) return;
