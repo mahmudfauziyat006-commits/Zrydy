@@ -858,3 +858,114 @@ body.zrydy-unified.auth-page .auth-container .password-visibility-help {
   margin:-4px 0 12px;color:#aaa5d6;font-size:.82rem;line-height:1.45;text-align:left
 }
 body.zrydy-unified.auth-page.light-mode .auth-container .password-visibility-help {color:#625a7d}
+
+
+/* App-wide layout collision guard: keep flexible children shrinkable and
+   let crowded toolbars wrap instead of drawing over adjacent content. */
+body.zrydy-unified,
+body.zrydy-shell-page {
+  max-width:100%;
+  overflow-x:clip;
+}
+body.zrydy-unified *,
+body.zrydy-shell-page * {
+  box-sizing:border-box;
+}
+body.zrydy-unified :is(main,section,article,aside,header,footer,nav,form),
+body.zrydy-shell-page :is(main,section,article,aside,header,footer,nav,form) {
+  min-width:0;
+}
+body.zrydy-unified :is(h1,h2,h3,h4,p,a,strong,small,span,label,button),
+body.zrydy-shell-page :is(h1,h2,h3,h4,p,a,strong,small,span,label,button) {
+  overflow-wrap:anywhere;
+}
+body.zrydy-unified :is(img,video,iframe,canvas,svg),
+body.zrydy-shell-page :is(img,video,iframe,canvas,svg) {
+  max-width:100%;
+}
+body.zrydy-shell-page .topbar,
+body.zrydy-unified .zrydy-topbar {
+  min-width:0;
+  max-width:100%;
+}
+body.zrydy-shell-page .topbar :is(.nav-actions,.search-form),
+body.zrydy-unified .zrydy-topbar :is(.nav-actions,.search-form) {
+  min-width:0;
+  max-width:100%;
+}
+body.zrydy-shell-page :is(.friends-heading,.friends-section,.friends-page,
+  .creator-studio-head,.creator-analytics-section-heading,.creator-analytics-post-heading,
+  .me-draft-actions,.creator-tool-dock) {
+  min-width:0;
+  flex-wrap:wrap;
+}
+body.zrydy-shell-page :is(.friends-grid,.me-people-list,.creator-analytics-summary,
+  .creator-analytics-posts,.me-post-grid,.me-posts-grid) {
+  min-width:0;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+}
+body.zrydy-shell-page :is(input,select,textarea,button) {
+  max-width:100%;
+}
+body.zrydy-shell-page :is(.post-card,.me-post-card,.friends-section,.friends-heading,
+  .creator-analytics-stat,.creator-analytics-posts) {
+  min-width:0;
+  max-width:100%;
+}
+body.zrydy-shell-page :is(.post-card,.me-post-card) :is(img,video) {
+  display:block;
+  height:auto;
+  object-fit:contain;
+}
+body.zrydy-shell-page .zrydy-mobile-dock {
+  z-index:1000;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body.zrydy-shell-page :is(.zrydy-rail-more,.zrydy-more-menu,[data-tooltip]) {
+  z-index:1100;
+}
+@media (min-width:761px) and (max-width:1100px) {
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:calc(100% - 104px);
+    max-width:none;
+    margin:20px 12px 50px 92px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:calc(100% - 104px);
+    max-width:none;
+    margin:14px 12px 40px 92px;
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media (max-width:760px) {
+  body.zrydy-shell-page,
+  body.zrydy-unified {width:100%;max-width:100%;overflow-x:clip}
+  body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
+    width:100%;max-width:100%;margin:14px 0 42px;padding-inline:12px;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:100%;max-width:100%;margin:10px 0 104px;padding-inline:0;
+  }
+  body.zrydy-shell-page .topbar,
+  body.zrydy-unified .zrydy-topbar {
+    width:100%;max-width:100%;padding-inline:12px;gap:8px;
+  }
+  body.zrydy-shell-page :is(.friends-heading,.friends-section) {padding:15px}
+  body.zrydy-shell-page :is(.friends-search,.me-draft-actions,.creator-tool-dock) {
+    width:100%;max-width:100%;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock {
+    left:0;right:0;bottom:0;width:100%;max-width:100%;
+    display:flex;justify-content:space-around;gap:4px;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-item {
+    flex:1 1 0;min-width:0;max-width:20%;padding-inline:2px;
+  }
+}
+@media (max-width:380px) {
+  body.zrydy-shell-page :is(.creator-studio-head,.creator-analytics-posts,
+    .friends-heading,.friends-section) {padding:12px}
+  body.zrydy-shell-page .zrydy-mobile-dock .dock-item small {
+    font-size:10px;
+  }
+}
