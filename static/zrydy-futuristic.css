@@ -1576,3 +1576,162 @@ body.zrydy-unified .zrydy-mobile-dock .dock-create {
 @media(prefers-reduced-motion:reduce) {
   body.zrydy-unified * {scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Creator Studio media controls: isolate wide text actions from compact icon tools. */
+body.zrydy-unified .creator-studio .field-label {
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin:16px 0 8px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio .creator-media-actions {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:stretch;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  margin:12px 0;
+}
+body.zrydy-unified .creator-studio .creator-media-choice {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:9px;
+  min-width:0;
+  padding:12px;
+  border:1px solid rgba(137,111,255,.30);
+  border-radius:14px;
+  background:rgba(9,13,38,.58);
+}
+body.zrydy-unified .creator-studio .creator-media-choice-label {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:9px;
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  margin:0;
+  padding:0;
+  color:#eeeaff;
+  font-weight:750;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:normal;
+  cursor:pointer;
+}
+body.zrydy-unified .creator-studio .creator-media-choice-label span,
+body.zrydy-unified .creator-studio .creator-media-choice-button span {
+  flex:0 0 auto;
+  color:#c6b7ff;
+  font-size:1.2rem;
+}
+body.zrydy-unified .creator-studio .creator-media-file {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:42px;
+  height:auto;
+  margin:0;
+  padding:6px;
+  border:1px solid rgba(137,111,255,.28);
+  border-radius:10px;
+  background:rgba(4,8,27,.88);
+  color:#eeecff;
+  font-size:.82rem;
+  line-height:1.35;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio .creator-media-file::file-selector-button {
+  max-width:100%;
+  margin:0 9px 0 0;
+  padding:8px 10px;
+  border:0;
+  border-radius:8px;
+  background:linear-gradient(110deg,#793cff,#3158e9);
+  color:#fff;
+  font:inherit;
+  font-weight:750;
+  cursor:pointer;
+}
+body.zrydy-unified .creator-studio .creator-media-file:focus-visible,
+body.zrydy-unified .creator-studio .creator-media-choice-label:focus-visible {
+  outline:3px solid #6edcff;
+  outline-offset:3px;
+}
+body.zrydy-unified .creator-studio .creator-media-choice-button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  min-height:100%;
+  margin:0;
+  padding:14px;
+  border:1px solid rgba(137,111,255,.42);
+  border-radius:14px;
+  background:linear-gradient(140deg,rgba(75,45,167,.86),rgba(29,43,112,.92));
+  color:#fff;
+  font-size:.96rem;
+  font-weight:800;
+  line-height:1.4;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio .creator-media-choice-button:hover {
+  border-color:#b49aff;
+  box-shadow:0 8px 24px rgba(96,60,220,.22);
+}
+body.zrydy-unified .creator-studio #soundtrack {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:48px;
+  height:auto;
+  margin:0 0 12px;
+  padding:7px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+body.zrydy-unified .creator-studio .creator-preview label {
+  display:block;
+  width:100%;
+  margin:12px 0 7px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+@media (max-width:900px) {
+  body.zrydy-unified .creator-studio .creator-media-actions {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body.zrydy-unified .creator-studio .creator-media-choice-button {
+    min-height:110px;
+  }
+}
+@media (max-width:560px) {
+  body.zrydy-unified .creator-studio .creator-media-actions {
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+  }
+  body.zrydy-unified .creator-studio .creator-media-choice-button {
+    min-height:52px;
+  }
+  body.zrydy-unified .creator-studio .creator-media-choice {
+    padding:11px;
+  }
+  body.zrydy-unified .creator-studio .creator-media-choice-label {
+    min-height:32px;
+  }
+}
