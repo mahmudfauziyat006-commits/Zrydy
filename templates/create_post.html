@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% if post %}Edit post{% elif draft %}Edit draft{% else %}Create a post{% endif %} | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-camera-studio-v1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-creator-layout-fix1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -45,12 +45,18 @@
                           placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
 
                 <label class="field-label" for="media">Add a photo or video</label>
-                <div class="creator-media-actions">
-                    <label class="creator-tool" for="media">＋ Upload media</label><input id="media" type="file" name="media" accept="image/*,video/*">
-                    <button type="button" class="creator-tool" id="creator-open-camera">▣ Open camera</button>
-                    <label class="creator-tool" for="camera-media">Use phone camera</label><input id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment">
+                <div class="creator-media-actions" aria-label="Media options">
+                    <div class="creator-media-choice">
+                        <label class="creator-media-choice-label" for="media"><span aria-hidden="true">▧</span> Upload photo or video</label>
+                        <input class="creator-media-file" id="media" type="file" name="media" accept="image/*,video/*" aria-describedby="creator-media-help">
+                    </div>
+                    <button type="button" class="creator-media-choice-button" id="creator-open-camera"><span aria-hidden="true">◎</span> Take a photo</button>
+                    <div class="creator-media-choice">
+                        <label class="creator-media-choice-label" for="camera-media"><span aria-hidden="true">▣</span> Use phone camera</label>
+                        <input class="creator-media-file" id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment" aria-describedby="creator-media-help">
+                    </div>
                 </div>
-                <p class="muted">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
+                <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
                 <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
                     <button type="button" id="creator-crop">Crop square</button><button type="button" id="creator-clear">Remove media</button>
