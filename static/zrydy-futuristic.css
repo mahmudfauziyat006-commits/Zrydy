@@ -2244,3 +2244,31 @@ body.zrydy-unified.profile-page .profile-layout .dashboard-container form button
     font-size:.70rem;
   }
 }
+
+
+/* Feed posts use the full central column: the legacy 64px action sidebar
+   must not constrain the redesigned six-action engagement bar. */
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) !important;
+  width:100%;
+  max-width:100%;
+  gap:16px;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card {
+  display:block !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card > .post-main {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+body.zrydy-unified.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card > .post-main > .post-actions {
+  width:100%;
+  min-width:0;
+}
