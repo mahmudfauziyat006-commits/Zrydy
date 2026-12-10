@@ -43,3 +43,5 @@ body.zrydy-shell-page .creator-text-options {display:grid;grid-template-columns:
 body.zrydy-shell-page .creator-text-tools input[type="text"],body.zrydy-shell-page #creator-output-size {width:100%;min-height:44px}
 body.zrydy-shell-page .creator-text-options input[type="range"] {width:100%}
 @media(max-width:620px){body.zrydy-shell-page .creator-text-options{grid-template-columns:1fr}}
+
+body.zrydy-shell-page #creator-crop-ratio {min-height:42px;max-width:170px;padding:8px;border-radius:10px}
