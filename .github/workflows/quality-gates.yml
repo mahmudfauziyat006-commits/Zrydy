@@ -71,4 +71,5 @@ jobs:
             test_media_storage.py \
             test_settings_layout.py \
             test_restore_feed_profile_styles.py \
+            test_feed_profile_visuals.py \
             test_feed_recommendations.py
