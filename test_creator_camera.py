@@ -85,7 +85,7 @@ def test_creator_studio_upload_controls_remain_readable_on_desktop_and_mobile():
     assert 'creator-media-choice-button' in template
     assert '.creator-media-choice-label' in stylesheet
     assert 'word-break:normal' in stylesheet
-    assert 'creator-layout-fix1' in template
+    assert 'grid-template-columns:minmax(0,1fr);' in stylesheet
 
     with app.test_request_context('/create-post'):
         html = render_template('create_post.html', draft=None)
