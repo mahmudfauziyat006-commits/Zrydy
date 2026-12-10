@@ -63,7 +63,13 @@
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option></select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
-                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p><button type="button" id="creator-clear">Remove media</button>
+                    <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
+                    <section id="creator-video-trim" class="creator-video-trim" hidden aria-label="Video trimming">
+                        <h3>Trim video</h3><p class="muted">Choose the section to keep. Zrydy will create a new video file before upload when your browser supports video recording.</p>
+                        <div class="creator-trim-fields"><label for="creator-trim-start">Start (seconds)<input id="creator-trim-start" type="number" min="0" step="0.1" value="0"></label><label for="creator-trim-end">End (seconds)<input id="creator-trim-end" type="number" min="0.1" step="0.1" value="15"></label></div>
+                        <button type="button" id="creator-apply-trim">Apply trim</button><p id="creator-trim-status" role="status" aria-live="polite"></p>
+                    </section>
+                    <button type="button" id="creator-clear">Remove media</button>
                 </div>
                 <div id="creator-camera-modal" class="creator-camera-modal" hidden role="dialog" aria-modal="true" aria-labelledby="creator-camera-title">
                     <section class="creator-camera-panel">
@@ -132,6 +138,92 @@
     let cameraStream = null;
     let cameraFacing = 'environment';
     let processing = false;
+    let videoRecorder = null;
+    let videoRecordingStream = null;
+    let videoChunks = [];
+    const trimPanel = document.getElementById('creator-video-trim');
+    const trimStart = document.getElementById('creator-trim-start');
+    const trimEnd = document.getElementById('creator-trim-end');
+    const trimButton = document.getElementById('creator-apply-trim');
+    const trimStatus = document.getElementById('creator-trim-status');
+
+    videoPreview.addEventListener('loadedmetadata', () => {
+        if (!Number.isFinite(videoPreview.duration)) return;
+        trimStart.max = Math.max(0, videoPreview.duration - 0.1);
+        trimEnd.max = videoPreview.duration;
+        trimStart.value = '0';
+        trimEnd.value = String(Math.min(videoPreview.duration, 30));
+    });
+    trimButton.addEventListener('click', async () => {
+        const file = selectedFile();
+        if (!file || !file.type.startsWith('video/')) {
+            trimStatus.textContent = 'Choose a video first.';
+            return;
+        }
+        const start = Number(trimStart.value);
+        const end = Number(trimEnd.value);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > videoPreview.duration) {
+            trimStatus.textContent = 'Choose a valid start and end within the video duration.';
+            return;
+        }
+        const capture = videoPreview.captureStream || videoPreview.mozCaptureStream;
+        if (!capture || !window.MediaRecorder) {
+            trimStatus.textContent = 'This browser cannot export trimmed video. You can still upload the original video.';
+            return;
+        }
+        trimButton.disabled = true;
+        trimStatus.textContent = 'Preparing video…';
+        try {
+            videoPreview.pause();
+            if (videoPreview.currentTime !== start) {
+                await new Promise((resolve, reject) => {
+                    const done = () => { videoPreview.removeEventListener('seeked', done); resolve(); };
+                    videoPreview.addEventListener('seeked', done, {once: true});
+                    videoPreview.currentTime = start;
+                    setTimeout(() => { videoPreview.removeEventListener('seeked', done); reject(new Error('Video seek timed out.')); }, 5000);
+                });
+            }
+            videoRecordingStream = capture.call(videoPreview);
+            const mime = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+            videoRecorder = new MediaRecorder(videoRecordingStream, mime ? {mimeType: mime} : undefined);
+            videoChunks = [];
+            videoRecorder.addEventListener('dataavailable', event => { if (event.data.size) videoChunks.push(event.data); });
+            videoRecorder.addEventListener('stop', () => {
+                videoRecordingStream.getTracks().forEach(track => track.stop());
+                const blob = new Blob(videoChunks, {type: videoRecorder.mimeType || 'video/webm'});
+                if (!blob.size) {
+                    trimStatus.textContent = 'The trimmed clip could not be created. Upload the original video instead.';
+                    trimButton.disabled = false;
+                    return;
+                }
+                const trimmed = new File([blob], 'zrydy-trimmed.webm', {type: blob.type || 'video/webm'});
+                setSelectedFile(trimmed);
+                showPreview(trimmed);
+                trimStatus.textContent = 'Trimmed clip ready. Review it before publishing.';
+                trimButton.disabled = false;
+            }, {once: true});
+            videoRecorder.start(250);
+            trimStatus.textContent = 'Recording selected section…';
+            await videoPreview.play();
+            const finishTrim = () => {
+                if (videoPreview.currentTime >= end && videoRecorder && videoRecorder.state !== 'inactive') {
+                    videoPreview.pause();
+                    videoPreview.removeEventListener('timeupdate', finishTrim);
+                    videoRecorder.stop();
+                }
+            };
+            videoPreview.addEventListener('timeupdate', finishTrim);
+            videoPreview.addEventListener('error', () => {
+                if (videoRecorder && videoRecorder.state !== 'inactive') videoRecorder.stop();
+                trimStatus.textContent = 'Video playback failed while trimming.';
+                trimButton.disabled = false;
+            }, {once: true});
+        } catch (error) {
+            if (videoRecordingStream) videoRecordingStream.getTracks().forEach(track => track.stop());
+            trimStatus.textContent = error.message || 'Could not trim this video in your browser.';
+            trimButton.disabled = false;
+        }
+    });
 
     const selectedFile = () => mainInput.files[0] || cameraInput.files[0] || null;
 
@@ -265,10 +357,13 @@
         videoPreview.removeAttribute('src');
         if (!file) return;
         if (file.type.startsWith('image/')) {
+            trimPanel.hidden = true;
             imagePreview.src = mediaUrl;
             imagePreview.hidden = false;
             updateEditPreview();
         } else if (file.type.startsWith('video/')) {
+            trimPanel.hidden = false;
+            trimStatus.textContent = 'Set the clip start and end, then apply trim.';
             videoPreview.src = mediaUrl;
             videoPreview.hidden = false;
             updateEditPreview();

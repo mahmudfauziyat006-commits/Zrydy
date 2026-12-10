@@ -161,3 +161,16 @@ def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
     assert 'creator-adjustments' in editor_css
     assert '@media(max-width:620px)' in editor_css
     assert 'creator-studio-pro.css' in template
+
+
+def test_creator_studio_video_trim_exports_a_new_media_file():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+
+    assert 'creator-video-trim' in template
+    assert 'creator-trim-start' in template
+    assert 'creator-trim-end' in template
+    assert 'creator-apply-trim' in template
+    assert 'captureStream' in template
+    assert 'new File([blob], \'zrydy-trimmed.webm\'' in template
+    assert 'creator-video-trim' in editor_css
