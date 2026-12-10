@@ -107,6 +107,13 @@ def test_creator_studio_upload_controls_remain_readable_on_desktop_and_mobile():
         assert soundtrack_box and creator_box
         assert soundtrack_box['width'] >= creator_box['width'] * 0.8
 
+        toggle_row = page.locator('label.toggle-row')
+        assert toggle_row.evaluate("(el) => getComputedStyle(el).display") == "flex"
+        checkbox_width = toggle_row.locator('input[type="checkbox"]').evaluate(
+            "(el) => parseFloat(getComputedStyle(el).width)"
+        )
+        assert 16 <= checkbox_width <= 28
+
         page.set_viewport_size({"width": 390, "height": 844})
         page.wait_for_timeout(50)
         columns = page.locator('.creator-media-actions').evaluate(
