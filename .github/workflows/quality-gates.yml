@@ -74,4 +74,5 @@ jobs:
             test_restore_feed_profile_styles.py \
             test_feed_profile_visuals.py \
             test_feed_recommendations.py \
-            test_username_change_notifications.py \\\n  test_scroll_usability.py
+            test_username_change_notifications.py \
+            test_scroll_usability.py
