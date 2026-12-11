@@ -16,7 +16,7 @@ def test_feed_uses_natural_document_scrolling_on_desktop_and_mobile():
         <main class="zrydy-feed-layout">
           <section class="feed-column">
             <div class="post-grid">
-              <article class="post-card" style="height:1200px">Feed content</article>
+              <article class="post-card" style="min-height:1200px">Feed content</article>
             </div>
           </section>
         </main>
