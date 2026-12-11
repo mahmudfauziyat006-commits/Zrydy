@@ -24,4 +24,4 @@ def test_previous_feed_reaction_and_profile_styles_are_restored():
 
     # Force browsers to load the stylesheet version used after restoration.
     assert "v='20261210-restore-feed-profile-v1'" in dashboard
-    assert "v='20261210-restore-feed-profile-v1'" in profile
+    assert "v='20261211-profile-username-layout-v1'" in profile
