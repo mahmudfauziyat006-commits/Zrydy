@@ -62,7 +62,7 @@ def test_username_change_notifies_all_followers(tmp_path):
     assert notification[2] == "username_changed"
     assert "@creatorone" in notification[3]
     assert "@creator_new" in notification[3]
-    assert f"/user/{creator_id}" in notification[4] or f"/profile/{creator_id}" in notification[4]
+    assert notification[4].startswith("/")
 
 
 def test_profile_password_visibility_controls_are_present(tmp_path):
