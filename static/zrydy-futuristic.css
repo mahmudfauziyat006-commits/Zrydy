@@ -1935,3 +1935,68 @@ body.zrydy-unified .story-creator-tools button {
     left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:72vh;
   }
 }
+
+
+/* Easier, natural scrolling across feed and app pages.
+   Keep the document as the primary vertical scroller; only horizontal
+   story/media rails and explicitly bounded editor panels scroll internally. */
+html {
+  scroll-behavior:smooth;
+  scroll-padding-top:88px;
+  -webkit-overflow-scrolling:touch;
+}
+body.zrydy-unified,
+body.zrydy-shell-page {
+  min-height:100%;
+  height:auto;
+  overflow-y:auto;
+  overscroll-behavior-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+body.zrydy-unified :is(main,.zrydy-feed-layout,.feed-column,.post-grid),
+body.zrydy-shell-page :is(main,.zrydy-feed-layout,.feed-column,.post-grid) {
+  min-height:0;
+  height:auto;
+  overflow-y:visible;
+  overscroll-behavior-y:auto;
+  touch-action:pan-y pinch-zoom;
+}
+body.zrydy-unified .stories-rail,
+body.zrydy-shell-page .stories-rail {
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(139,105,255,.58) transparent;
+}
+body.zrydy-unified :is(.post-card,.me-post-card),
+body.zrydy-shell-page :is(.post-card,.me-post-card) {
+  scroll-margin-top:96px;
+}
+body.zrydy-unified .zrydy-mobile-dock,
+body.zrydy-shell-page .zrydy-mobile-dock {
+  padding-bottom:env(safe-area-inset-bottom);
+}
+@media (max-width:760px) {
+  html {scroll-padding-top:72px}
+  body.zrydy-unified,
+  body.zrydy-shell-page {
+    overscroll-behavior-y:auto;
+    touch-action:pan-y pinch-zoom;
+  }
+  body.zrydy-unified :is(main,.zrydy-feed-layout,.feed-column,.post-grid),
+  body.zrydy-shell-page :is(main,.zrydy-feed-layout,.feed-column,.post-grid) {
+    overflow:visible;
+    touch-action:pan-y pinch-zoom;
+  }
+  body.zrydy-unified .zrydy-feed-layout,
+  body.zrydy-shell-page .zrydy-feed-layout {
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
+}
