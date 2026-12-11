@@ -66,6 +66,7 @@ jobs:
             test_discovery_integrity.py \
             test_creator_camera.py \
             test_creator_post_edit.py \
+            test_story_creator_tools.py \
             test_login_creator_analytics.py \
             test_voice_note_playback.py \
             test_media_storage.py \
