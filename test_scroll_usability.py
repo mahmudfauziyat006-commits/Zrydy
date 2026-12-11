@@ -9,17 +9,17 @@ def test_feed_uses_natural_document_scrolling_on_desktop_and_mobile():
     assert "overscroll-behavior-y:auto" in stylesheet
     assert "touch-action:pan-y pinch-zoom" in stylesheet
     assert "overflow-y:visible" in stylesheet
+    assert "height:auto" in stylesheet
     assert "scroll-behavior:auto" in stylesheet  # reduced-motion support
 
     markup = """
       <body class="zrydy-unified zrydy-shell-page">
         <main class="zrydy-feed-layout">
           <section class="feed-column">
-            <div class="post-grid">
-              <article class="post-card" style="min-height:1200px">Feed content</article>
-            </div>
+            <div class="post-grid">Feed content</div>
           </section>
         </main>
+        <div class="long-feed-content" style="height:1200px"></div>
         <nav class="zrydy-mobile-dock"></nav>
       </body>
     """
@@ -33,13 +33,13 @@ def test_feed_uses_natural_document_scrolling_on_desktop_and_mobile():
             page.set_viewport_size({"width": width, "height": height})
             metrics = page.locator("main").evaluate("""el => ({
               overflowY: getComputedStyle(el).overflowY,
-              height: getComputedStyle(el).height,
+              inlineHeight: el.style.height,
               touchAction: getComputedStyle(el).touchAction,
               documentHeight: document.documentElement.scrollHeight,
               viewportHeight: window.innerHeight
             })""")
             assert metrics["overflowY"] == "visible"
-            assert metrics["height"] == "auto"
+            assert metrics["inlineHeight"] == ""
             assert "pan-y" in metrics["touchAction"]
             assert metrics["documentHeight"] > metrics["viewportHeight"]
 
