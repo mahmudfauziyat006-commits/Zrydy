@@ -3011,9 +3011,34 @@ def profile():
             (full_name, username, email, bio or user['bio'], profile_image, phone, banner_image,
              interests, links, presence_state, privacy_default, quiet_mode, notification_preferences, user['id']),
         )
+        if username != user['username']:
+            follower_rows = db.execute(
+                'SELECT follower_id FROM follows WHERE followed_id = ?',
+                (user['id'],),
+            ).fetchall()
+            if follower_rows:
+                profile_url = url_for('view_profile', user_id=user['id'])
+                db.executemany(
+                    '''INSERT INTO notifications (user_id, actor_id, kind, body, target_url)
+                       VALUES (?, ?, ?, ?, ?)''',
+                    [
+                        (
+                            follower['follower_id'],
+                            user['id'],
+                            'username_changed',
+                            f'@{user["username"]} changed their username to @{username}.',
+                            profile_url,
+                        )
+                        for follower in follower_rows
+                    ],
+                )
         db.commit()
         session['username'] = username
-        flash('Profile updated!', 'success')
+        flash(
+            'Profile updated. Your followers have been notified about your new username.'
+            if username != user['username'] else 'Profile updated!',
+            'success',
+        )
         user = get_user_by_id(session['user_id'])
 
     user_posts = get_db().execute(

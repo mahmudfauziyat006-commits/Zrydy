@@ -1935,3 +1935,228 @@ body.zrydy-unified .story-creator-tools button {
     left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));max-height:72vh;
   }
 }
+
+
+/* Easier, natural scrolling across feed and app pages.
+   Keep the document as the primary vertical scroller; only horizontal
+   story/media rails and explicitly bounded editor panels scroll internally. */
+html {
+  scroll-behavior:smooth;
+  scroll-padding-top:88px;
+  -webkit-overflow-scrolling:touch;
+}
+body.zrydy-unified,
+body.zrydy-shell-page {
+  min-height:100%;
+  height:auto;
+  overflow-y:auto;
+  overscroll-behavior-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+body.zrydy-unified :is(main,.zrydy-feed-layout,.feed-column,.post-grid),
+body.zrydy-shell-page :is(main,.zrydy-feed-layout,.feed-column,.post-grid) {
+  min-height:0;
+  height:auto;
+  overflow-y:visible;
+  overscroll-behavior-y:auto;
+  touch-action:pan-y pinch-zoom;
+}
+body.zrydy-unified .stories-rail,
+body.zrydy-shell-page .stories-rail {
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(139,105,255,.58) transparent;
+}
+body.zrydy-unified :is(.post-card,.me-post-card),
+body.zrydy-shell-page :is(.post-card,.me-post-card) {
+  scroll-margin-top:96px;
+}
+body.zrydy-unified .zrydy-mobile-dock,
+body.zrydy-shell-page .zrydy-mobile-dock {
+  padding-bottom:env(safe-area-inset-bottom);
+}
+@media (max-width:760px) {
+  html {scroll-padding-top:72px}
+  body.zrydy-unified,
+  body.zrydy-shell-page {
+    overscroll-behavior-y:auto;
+    touch-action:pan-y pinch-zoom;
+  }
+  body.zrydy-unified :is(main,.zrydy-feed-layout,.feed-column,.post-grid),
+  body.zrydy-shell-page :is(main,.zrydy-feed-layout,.feed-column,.post-grid) {
+    overflow:visible;
+    touch-action:pan-y pinch-zoom;
+  }
+  body.zrydy-unified .zrydy-feed-layout,
+  body.zrydy-shell-page .zrydy-feed-layout {
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html {scroll-behavior:auto}
+}
+
+
+/* Username profile, password controls, and story/create collision fixes. */
+body.zrydy-unified .stories-section {
+  position:relative;
+  z-index:1;
+  min-width:0;
+  max-width:100%;
+  overflow:visible;
+  margin-bottom:18px;
+}
+body.zrydy-unified .stories-rail {
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  padding:8px 4px 14px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+}
+body.zrydy-unified .stories-rail > .story-create {
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex:0 0 116px;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:8px;
+  width:116px;
+  min-width:116px;
+  max-width:116px;
+  margin:0;
+  padding:10px;
+  overflow:visible;
+  border:1px solid rgba(137,111,255,.30);
+  border-radius:16px;
+  background:rgba(12,16,45,.94);
+}
+body.zrydy-unified .stories-rail > .story-item {
+  position:relative;
+  flex:0 0 88px;
+  width:88px;
+  min-width:88px;
+  max-width:88px;
+  margin:0;
+}
+body.zrydy-unified .stories-rail .story-add-avatar {
+  display:grid;
+  flex:0 0 auto;
+  place-items:center;
+  width:64px;
+  height:64px;
+  min-width:64px;
+  align-self:center;
+  margin:0 auto;
+}
+body.zrydy-unified .stories-rail .story-caption-input {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:36px;
+  margin:0;
+  padding:7px;
+  font-size:12px;
+}
+body.zrydy-unified .stories-rail .story-creator-tools {
+  position:relative;
+  z-index:4;
+  width:100%;
+  min-width:0;
+  margin:0;
+}
+body.zrydy-unified .stories-rail .story-creator-tools[open] {
+  position:absolute;
+  top:100%;
+  left:0;
+  width:min(290px,calc(100vw - 36px));
+  max-height:min(60vh,480px);
+  overflow-y:auto;
+  padding:14px;
+  border:1px solid var(--zr-line-strong);
+  border-radius:14px;
+  background:#10142f;
+  box-shadow:var(--zr-shadow);
+}
+body.zrydy-unified .stories-rail .story-create > button[type="submit"] {
+  position:relative;
+  z-index:2;
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:38px;
+  margin:0;
+  padding:7px 8px;
+  font-size:12px;
+  white-space:normal;
+}
+body.zrydy-unified .profile-layout .security-settings .zrydy-password-field,
+body.zrydy-unified .profile-layout .account-data-settings .zrydy-password-field {
+  position:relative;
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  margin:0 0 14px;
+}
+body.zrydy-unified .profile-layout .zrydy-password-field input {
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  min-height:56px;
+  height:56px;
+  box-sizing:border-box;
+  padding:12px 88px 12px 14px;
+  font-size:16px;
+}
+body.zrydy-unified .profile-layout .zrydy-password-field .zrydy-password-toggle {
+  position:absolute;
+  top:50%;
+  right:7px;
+  z-index:2;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:64px;
+  min-height:38px;
+  max-width:76px;
+  margin:0;
+  padding:5px 9px;
+  transform:translateY(-50%);
+  border:1px solid var(--zr-line-strong);
+  border-radius:9px;
+  background:#29205c;
+  color:#fff;
+  font-size:13px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+body.zrydy-unified.light-mode .profile-layout .zrydy-password-field .zrydy-password-toggle {
+  background:#eee9ff;
+  color:#392378;
+}
+@media(max-width:760px) {
+  body.zrydy-unified .stories-section {margin-bottom:22px}
+  body.zrydy-unified .stories-rail {gap:9px;padding-inline:8px}
+  body.zrydy-unified .stories-rail > .story-create {flex-basis:108px;width:108px;min-width:108px;max-width:108px}
+  body.zrydy-unified .stories-rail > .story-item {flex-basis:82px;width:82px;min-width:82px;max-width:82px}
+  body.zrydy-unified .stories-rail .story-creator-tools[open] {left:0}
+  body.zrydy-unified .zrydy-feed-layout {padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  body.zrydy-unified .profile-layout .zrydy-password-field input {padding-right:84px}
+}
