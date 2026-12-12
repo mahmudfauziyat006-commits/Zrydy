@@ -30,6 +30,30 @@
     <button class="zrydy-shell-theme" type="button" data-theme-toggle aria-label="Change color theme">Light mode</button>
     <small class="zrydy-rail-version">Zrydy · Build a better connected world</small>
 </aside>
+<details class="zrydy-mobile-feature-menu" aria-label="All Zrydy features">
+    <summary aria-label="Open all Zrydy features"><span aria-hidden="true">☰</span><small>Menu</small></summary>
+    <nav class="zrydy-mobile-feature-panel" aria-label="All platform features">
+        <a href="{{ url_for('dashboard') }}">Home</a>
+        <a href="{{ url_for('dashboard', feed='trending') }}">Explore</a>
+        <a href="{{ url_for('dashboard') }}#stories">Stories</a>
+        <a href="{{ url_for('create_post') }}">Create</a>
+        <a href="{{ url_for('messages') }}">Messages</a>
+        <a href="{{ url_for('messages') }}#notifications">Notifications</a>
+        <a href="{{ url_for('friends') }}">Friends</a>
+        <a href="{{ url_for('me') }}">Profile</a>
+        <a href="{{ url_for('settings_page') }}">Settings</a>
+        <a href="{{ url_for('premium') }}">Go Premium</a>
+        <a href="{{ url_for('live') }}">Go Live</a>
+        <a href="{{ url_for('help_page') }}">Help Centre</a>
+        <a href="{{ url_for('about') }}">About Zrydy</a>
+        {% if session.get('is_admin') %}<a class="admin-menu-link" href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
+        <button type="button" data-theme-toggle>Change theme</button>
+        <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Log out</button>
+        </form>
+    </nav>
+</details>
 <style id="zrydy-mobile-dock-layout">
 @media (max-width: 760px) {
   body.zrydy-shell-page .zrydy-mobile-dock {
@@ -50,6 +74,138 @@
     justify-content: center;
     gap: 2px;
   }
+}
+
+/* Complete mobile feature access and touch-first layouts. */
+@media (max-width: 760px) {
+  body.zrydy-shell-page .zrydy-mobile-feature-menu {
+    display:block;position:fixed;top:calc(68px + env(safe-area-inset-top));right:10px;
+    z-index:12000;font:inherit;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary {
+    display:flex;align-items:center;justify-content:center;gap:6px;min-width:64px;min-height:40px;
+    padding:7px 11px;border:1px solid rgba(150,128,255,.45);border-radius:12px;
+    background:rgba(12,15,43,.96);color:#f3efff;font-weight:800;list-style:none;
+    box-shadow:0 6px 20px rgba(0,0,0,.22);cursor:pointer;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary::-webkit-details-marker {display:none}
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary span {font-size:1.1rem;line-height:1}
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary small {font-size:.72rem}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel {
+    display:none;position:absolute;top:calc(100% + 8px);right:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+    width:min(340px,calc(100vw - 20px));max-height:min(72dvh,620px);overflow:auto;
+    padding:11px;border:1px solid rgba(150,128,255,.48);border-radius:16px;
+    background:rgba(10,13,37,.98);color:#f4f1ff;
+    box-shadow:0 18px 48px rgba(0,0,0,.42);overscroll-behavior:contain;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel {display:grid}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>a,
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>button,
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>form {
+    display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;
+    margin:0;padding:8px 7px;border:1px solid rgba(139,120,255,.25);border-radius:10px;
+    background:rgba(46,43,103,.55);color:#f2efff;text-align:center;text-decoration:none;
+    font-size:.8rem;font-weight:750;line-height:1.25;overflow-wrap:anywhere;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>form {grid-column:1/-1;padding:0;border:0;background:transparent}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>form button {width:100%;min-height:42px;border:1px solid rgba(139,120,255,.25);border-radius:10px;background:rgba(46,43,103,.55);color:#f2efff}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel .admin-menu-link {border-color:rgba(64,221,176,.52);background:rgba(25,134,105,.20)}
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-menu>summary {background:#fff;color:#302849;border-color:#d9d0ec}
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel {background:rgba(255,255,255,.99);color:#302849;border-color:#d9d0ec}
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel>a,
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel>button,
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel>form button {background:#f6f2ff;color:#302849;border-color:#ded5f0}
+
+  /* Put Like, Comment, Repost, Save, Share and Reactions beside every feed post. */
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {
+    display:grid!important;grid-template-columns:minmax(0,1fr) 62px!important;
+    grid-template-rows:minmax(0,1fr);align-items:stretch;min-width:0;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-main {
+    grid-column:1!important;grid-row:1!important;min-width:0;width:100%;max-width:100%;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {
+    grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
+    align-items:stretch;justify-content:center;gap:6px;width:62px;min-width:62px;max-width:62px;
+    min-height:100%;margin:0;padding:8px 5px;border:0;border-left:1px solid rgba(132,108,255,.22);
+    border-radius:0;background:rgba(17,19,52,.72);
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions> a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control {
+    display:flex;flex:0 0 auto;width:100%;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:transparent;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(form>button,a,button.reaction-toggle) {
+    display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    box-sizing:border-box;width:100%!important;min-width:0;min-height:46px;padding:5px 2px;
+    border:1px solid rgba(145,124,255,.24);border-radius:10px;background:rgba(43,39,99,.60);
+    color:#f5f2ff;text-align:center;text-decoration:none;line-height:1.15;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>span {font-size:1.05rem;line-height:1}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small {
+    display:block;max-width:100%;font-size:8px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions .reaction-picker {
+    top:0;right:calc(100% + 6px);left:auto;bottom:auto;width:min(190px,68vw);
+  }
+
+  /* Keep password fields and their Show buttons side by side without overlay. */
+  body.zrydy-unified.profile-page .profile-layout .security-settings .zrydy-password-field,
+  body.zrydy-unified.profile-page .profile-layout .account-data-settings .zrydy-password-field {
+    position:static!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+    align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0 0 14px;
+  }
+  body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>input {
+    position:static!important;display:block;box-sizing:border-box;width:100%!important;min-width:0;
+    max-width:100%;height:48px;min-height:48px;margin:0;padding:10px 11px!important;font-size:16px;
+  }
+  body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>.zrydy-password-toggle {
+    position:static!important;inset:auto!important;transform:none!important;display:inline-flex;
+    align-self:stretch;align-items:center;justify-content:center;box-sizing:border-box;
+    width:auto;min-width:68px;max-width:none;height:48px;min-height:48px;margin:0;padding:7px 10px;
+    white-space:nowrap;line-height:1.1;
+  }
+  body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) form>button[type=submit] {width:100%;min-height:46px}
+
+  /* Keep every Admin panel, filter, account action and audit row usable on phones. */
+  body.zrydy-unified.admin-page .admin-workspace {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:14px;box-sizing:border-box;
+    width:100%;max-width:100%;min-width:0;margin:12px 0 calc(110px + env(safe-area-inset-bottom));
+    padding:0 10px;
+  }
+  body.zrydy-unified.admin-page .admin-heading {display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;min-width:0}
+  body.zrydy-unified.admin-page .admin-heading>div {flex:1 1 100%;min-width:0}
+  body.zrydy-unified.admin-page .admin-heading h1 {font-size:clamp(1.45rem,7vw,2rem);overflow-wrap:anywhere}
+  body.zrydy-unified.admin-page .admin-live-indicator {max-width:100%;font-size:.75rem}
+  body.zrydy-unified.admin-page .admin-section {box-sizing:border-box;width:100%;min-width:0;padding:12px;border-radius:14px}
+  body.zrydy-unified.admin-page .admin-section-heading {display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px;min-width:0}
+  body.zrydy-unified.admin-page .admin-section-heading>div {min-width:0;flex:1 1 100%}
+  body.zrydy-unified.admin-page .admin-toolbar {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;min-width:0}
+  body.zrydy-unified.admin-page .admin-toolbar :is(input,select) {box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px}
+  body.zrydy-unified.admin-page .admin-report-row,
+  body.zrydy-unified.admin-page .admin-user-row {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;box-sizing:border-box;width:100%;min-width:0;padding:12px}
+  body.zrydy-unified.admin-page .admin-report-info,
+  body.zrydy-unified.admin-page .admin-user-row>div {min-width:0;overflow-wrap:anywhere}
+  body.zrydy-unified.admin-page .admin-report-row :is(p,small,blockquote),
+  body.zrydy-unified.admin-page .admin-user-row :is(strong,small,a) {overflow-wrap:anywhere;word-break:break-word}
+  body.zrydy-unified.admin-page .admin-actions {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:7px;width:100%;min-width:0;
+  }
+  body.zrydy-unified.admin-page .admin-actions form {display:flex;min-width:0;margin:0}
+  body.zrydy-unified.admin-page .admin-actions button {width:100%;min-width:0;min-height:42px;padding:8px 6px;font-size:.78rem;white-space:normal;overflow-wrap:anywhere}
+  body.zrydy-unified.admin-page .admin-user-meta,
+  body.zrydy-unified.admin-page .admin-protected,
+  body.zrydy-unified.admin-page .admin-view-link {justify-self:start;max-width:100%;overflow-wrap:anywhere}
+  body.zrydy-unified.admin-page .admin-audit-list {display:grid;gap:8px;min-width:0}
+  body.zrydy-unified.admin-page :is(.admin-audit-list,.admin-report-list,.admin-user-list) * {min-width:0}
+  body.zrydy-unified.admin-page {overflow-x:hidden}
+}
+@media (max-width:380px) {
+  body.zrydy-unified.admin-page .admin-actions {grid-template-columns:minmax(0,1fr)}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {grid-template-columns:minmax(0,1fr) 56px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {width:56px;min-width:56px;max-width:56px;padding-inline:4px}
 }
 </style>
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
