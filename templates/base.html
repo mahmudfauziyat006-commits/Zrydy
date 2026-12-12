@@ -95,6 +95,12 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
  
 /* Complete mobile feature access and touch-first layouts. */
 @media (max-width: 760px) {
+  html {width:100%;max-width:100%;overflow-x:hidden}
+  body.zrydy-shell-page {width:100%;max-width:100%;overflow-x:hidden}
+  body.zrydy-shell-page .zrydy-mobile-dock {box-sizing:border-box!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {
+    box-sizing:border-box;width:calc(100% - 18px)!important;margin-inline:9px!important;
+  }
   body.zrydy-shell-page .zrydy-mobile-feature-menu {
     display:block;position:fixed;top:calc(68px + env(safe-area-inset-top));right:10px;
     z-index:12000;font:inherit;
