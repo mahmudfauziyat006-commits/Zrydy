@@ -6,7 +6,8 @@
     <title>{% if post %}Edit post{% elif draft %}Edit draft{% else %}Create a post{% endif %} | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-camera-studio-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-creator-layout-fix1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='creator-studio-pro.css', v='20261210-editor-v3') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='creator-studio-pro.css', v='20261210-creator-studio-redesign-v2') }}">
+    <meta name="theme-color" content="#08091b">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
@@ -29,6 +30,24 @@
             <a class="outline-link" href="{{ url_for('me', section='posts') if post else (url_for('me', section='drafts') if draft else url_for('dashboard')) }}">Back</a>
         </header>
 
+        <nav class="creator-mode-tabs" aria-label="Choose content type">
+            <button type="button" class="active" data-creator-mode="photo"><span>▧</span> Photo</button>
+            <button type="button" data-creator-mode="video"><span>▷</span> Video</button>
+            <button type="button" data-creator-mode="story"><span>◉</span> Story</button>
+            <button type="button" data-creator-mode="slideshow"><span>▣</span> Slideshow</button>
+            <button type="button" data-creator-mode="audio"><span>♫</span> Audio</button>
+        </nav>
+        <section class="creator-template-shelf" aria-label="Creator templates">
+            <div class="creator-template-heading"><div><strong>Start with a look</strong><small>Choose a style, then customise it in the editor.</small></div><span>SEE ALL →</span></div>
+            <div class="creator-template-list">
+                <button type="button" data-template-filter="contrast(1.15) saturate(1.2)"><span class="template-swatch royal">✦</span><b>Royal Vibes</b></button>
+                <button type="button" data-template-filter="sepia(.25) saturate(1.35)"><span class="template-swatch summer">☀</span><b>Summer Mood</b></button>
+                <button type="button" data-template-filter="saturate(1.5) contrast(1.08)"><span class="template-swatch good">♡</span><b>Good Vibes</b></button>
+                <button type="button" data-template-filter="grayscale(1) contrast(1.2)"><span class="template-swatch mono">✧</span><b>Minimal</b></button>
+                <button type="button" data-template-filter="hue-rotate(330deg) saturate(1.25)"><span class="template-swatch love">♥</span><b>Love</b></button>
+                <button type="button" data-template-filter="contrast(1.25) brightness(.94)"><span class="template-swatch city">▥</span><b>City Lights</b></button>
+            </div>
+        </section>
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
                 <p class="flash {{ category }}" role="status">{{ message }}</p>
@@ -36,16 +55,26 @@
         {% endwith %}
 
         <section class="card create-post-card">
-            <form method="POST" action="{{ url_for('create_post') }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ url_for('create_post') }}" data-post-action-url="{{ url_for('create_post') }}" data-story-action-url="{{ url_for('create_story') }}" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% if draft %}<input type="hidden" name="draft_id" value="{{ draft['id'] }}">{% elif post %}<input type="hidden" name="post_id" value="{{ post['id'] }}">{% endif %}
                 <input type="hidden" name="post_action" id="post-action" value="publish">
 
-                <label class="field-label" for="caption">What's on your mind?</label>
-                <textarea id="caption" name="caption" rows="6" maxlength="5000"
-                          placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
-                <div class="creator-caption-tools" aria-label="Caption helpers"><button type="button" data-insert-caption="#"># Hashtag</button><button type="button" data-insert-caption="@">@ Mention</button><label for="creator-location">Location (optional)</label><input id="creator-location" type="text" maxlength="100" placeholder="Add a place name"></div>
-
+                <div class="creator-workspace-grid">
+                    <aside class="creator-tools-panel" aria-label="Media and editing tools">
+                <nav class="creator-tool-launcher" aria-label="Editing tools">
+                    <button type="button" data-creator-tool="crop"><span>⌗</span> Crop</button>
+                    <button type="button" data-creator-tool="rotate"><span>↻</span> Rotate</button>
+                    <button type="button" data-creator-tool="resize"><span>⤢</span> Resize</button>
+                    <button type="button" data-creator-tool="filters"><span>◌</span> Filters</button>
+                    <button type="button" data-creator-tool="adjust"><span>☷</span> Adjust</button>
+                    <button type="button" data-creator-tool="text"><span>T</span> Text</button>
+                    <button type="button" data-creator-tool="stickers"><span>✦</span> Stickers</button>
+                    <button type="button" data-creator-tool="effects"><span>✧</span> Effects</button>
+                    <button type="button" data-creator-tool="draw"><span>✎</span> Draw</button>
+                    <button type="button" data-creator-tool="music"><span>♫</span> Music</button>
+                    <button type="button" data-creator-tool="more"><span>•••</span> More</button>
+                </nav>
                 <label class="field-label" for="media">Add a photo or video</label>
                 <div class="creator-media-actions" aria-label="Media options">
                     <div class="creator-media-choice">
@@ -59,7 +88,7 @@
                     </div>
                 </div>
                 <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
-                <section class="creator-slideshow-tools" aria-label="Slideshow creator">
+                <section id="creator-slideshow-tools" class="creator-slideshow-tools" aria-label="Slideshow creator">
                     <h2>Create a slideshow</h2>
                     <p class="muted">Choose multiple photos to turn them into one video. You can attach background sound below.</p>
                     <label for="creator-slideshow-files">Choose photos</label>
@@ -71,8 +100,18 @@
                     <button type="button" id="creator-build-slideshow">Create slideshow video</button>
                     <p id="creator-slideshow-status" class="muted" role="status" aria-live="polite">Select at least two photos. The slideshow will replace the current media selection.</p>
                 </section>
-                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
+
+                    </aside>
+                    <section class="creator-canvas-panel" aria-label="Media preview and editor">
+                <div id="creator-preview" class="creator-preview" hidden><p>Preview your post</p><div id="creator-canvas-stage" class="creator-canvas-stage"><img id="creator-image-preview" alt="Selected image preview" hidden><video id="creator-video-preview" controls playsinline hidden></video><canvas id="creator-draw-canvas" class="creator-draw-canvas" width="1200" height="1200" aria-label="Drawing layer" hidden></canvas><div id="creator-text-overlay" class="creator-text-overlay" hidden></div></div>
                     <label for="creator-filter">Look</label><select id="creator-filter"><option value="none">Original</option><option value="contrast(1.15) saturate(1.2)">Vivid</option><option value="grayscale(1)">Mono</option><option value="sepia(.65)">Warm</option><option value="brightness(1.12)">Bright</option><option value="saturate(1.5) contrast(1.08)">Pop</option><option value="sepia(.25) saturate(1.35)">Golden</option><option value="hue-rotate(18deg) saturate(1.2)">Dream</option><option value="contrast(1.25) brightness(.94)">Cinematic</option><option value="grayscale(1) contrast(1.2)">Noir</option><option value="saturate(.72) brightness(1.08)">Soft</option><option value="hue-rotate(330deg) saturate(1.25)">Rose</option></select>
+                    <label for="creator-effect">Creative effect</label><select id="creator-effect">
+                        <option value="none">No effect</option>
+                        <option value="contrast(1.25) saturate(1.4)">Neon Pop</option>
+                        <option value="sepia(.25) saturate(1.4)">Vintage Film</option>
+                        <option value="drop-shadow(0 0 10px rgba(166,85,255,.8)) saturate(1.2)">Neon Glow</option>
+                        <option value="hue-rotate(180deg) saturate(1.2)">Dream Shift</option>
+                    </select>
                     <div class="creator-edit-toolbar"><button type="button" id="creator-rotate-left">↶ Rotate</button><button type="button" id="creator-rotate-right">↷ Rotate</button><button type="button" id="creator-crop">Crop square</button></div>
                     <div class="creator-adjustments"><label for="creator-brightness">Brightness <input id="creator-brightness" type="range" min="50" max="150" value="100"></label><label for="creator-contrast">Contrast <input id="creator-contrast" type="range" min="50" max="150" value="100"></label><label for="creator-saturation">Saturation <input id="creator-saturation" type="range" min="0" max="200" value="100"></label></div>
                     <p id="creator-edit-status" class="muted" role="status" aria-live="polite">Edits are applied to the uploaded image when you publish.</p>
@@ -84,6 +123,29 @@
                             <label for="creator-overlay-color">Text colour <input id="creator-overlay-color" type="color" value="#ffffff"></label>
                         </div>
                         <p class="muted">Drag the text on the preview to position it.</p>
+                        <div id="creator-sticker-picker" class="creator-sticker-picker" aria-label="Add a sticker">
+                            <strong>Stickers</strong>
+                            <div class="creator-sticker-options">
+                                <button type="button" data-creator-sticker="✨" aria-label="Add sparkle sticker">✨</button>
+                                <button type="button" data-creator-sticker="👑" aria-label="Add crown sticker">👑</button>
+                                <button type="button" data-creator-sticker="💜" aria-label="Add purple heart sticker">💜</button>
+                                <button type="button" data-creator-sticker="🔥" aria-label="Add fire sticker">🔥</button>
+                                <button type="button" data-creator-sticker="⭐" aria-label="Add star sticker">⭐</button>
+                                <button type="button" data-creator-sticker="🌸" aria-label="Add flower sticker">🌸</button>
+                            </div>
+                        </div>
+                        <section id="creator-drawing-tools" class="creator-drawing-tools" aria-label="Drawing controls">
+                            <h3>Draw on your photo</h3>
+                            <div class="creator-overlay-fields">
+                                <label for="creator-draw-color">Brush colour <input id="creator-draw-color" type="color" value="#ffffff"></label>
+                                <label for="creator-draw-width">Brush size <input id="creator-draw-width" type="range" min="2" max="40" value="8"></label>
+                            </div>
+                            <div class="creator-draw-actions">
+                                <button type="button" id="creator-toggle-draw" aria-pressed="false">Start drawing</button>
+                                <button type="button" id="creator-clear-drawing">Clear drawing</button>
+                            </div>
+                            <p id="creator-draw-status" class="muted" role="status" aria-live="polite">Drawing is available for photos. Your strokes are included when you publish.</p>
+                        </section>
                         <h3>Resize image</h3>
                         <div class="creator-overlay-fields">
                             <label for="creator-output-width">Width (px) <input id="creator-output-width" type="number" min="64" max="4096" step="1"></label>
@@ -120,6 +182,14 @@
                     {% elif current_post['media_type'] == 'video' %}<video controls playsinline src="{{ url_for('uploaded_file', filename=current_post['media_path']) }}"></video>{% endif %}
                     </div>
                 {% endif %}
+
+                    </section>
+                    <aside class="creator-settings-panel" aria-label="Post and story settings">
+                <label class="field-label" for="caption">What's on your mind?</label>
+                <textarea id="caption" name="caption" rows="6" maxlength="5000"
+                          placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
+                <div class="creator-caption-tools" aria-label="Caption helpers"><button type="button" data-insert-caption="#"># Hashtag</button><button type="button" data-insert-caption="@">@ Mention</button><label for="creator-location">Location (optional)</label><input id="creator-location" type="text" maxlength="100" placeholder="Add a place name"></div>
+
                 <label class="field-label" for="soundtrack">Add or replace background sound (optional audio file)</label><input id="soundtrack" type="file" name="soundtrack" accept="audio/*"><audio id="soundtrack-preview" controls hidden></audio>
                 <section class="creator-audio-recorder" aria-labelledby="creator-audio-title"><h2 id="creator-audio-title">Record a voice track</h2><p class="muted">Record narration or a voice note and attach it as this post's audio track.</p><div class="creator-audio-actions"><button type="button" id="creator-record-audio">Start recording</button><button type="button" id="creator-stop-audio" disabled>Stop</button><button type="button" id="creator-clear-audio" disabled>Remove recording</button></div><p id="creator-audio-status" role="status" aria-live="polite">Microphone access is requested only when you start recording.</p><audio id="creator-recorded-preview" controls hidden></audio></section>
                 {% if current_post and current_post['music_path'] %}<p class="muted">Current background sound is kept unless you choose a replacement:</p><audio controls preload="none" src="{{ url_for('uploaded_file', filename=current_post['music_path']) }}"></audio>{% endif %}
@@ -136,15 +206,112 @@
                     <option value="private" {% if current_post and current_post['privacy'] == 'private' %}selected{% endif %}>Only me</option>
                 </select>
 
+
+                    </aside>
                 <div class="creator-submit-row">
                     <a class="outline-link" href="{{ url_for('me', section='posts') if post else (url_for('me', section='drafts') if draft else url_for('dashboard')) }}">Cancel</a>
                     {% if not post %}<button type="submit" class="creator-save-draft" data-post-action="draft">{{ 'Save draft changes' if draft else 'Save as draft' }}</button>{% endif %}
-                    <button type="submit" class="creator-publish-button" data-post-action="publish">{% if post %}Save changes{% elif draft %}Publish now{% else %}Publish post{% endif %}</button>
+                    <button type="submit" id="creator-publish-button" class="creator-publish-button" data-post-action="publish">{% if post %}Save changes{% elif draft %}Publish now{% else %}Publish post{% endif %}</button>
                 </div>
-            </form>
-        </section>
+                </div>
+            </form>        </section>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script>
+    (function () {
+        const form = document.querySelector('.create-post-card form');
+        const media = document.getElementById('media');
+        const soundtrack = document.getElementById('soundtrack');
+        const slideshow = document.getElementById('creator-slideshow-tools');
+        const caption = document.getElementById('caption');
+        const publishButton = document.getElementById('creator-publish-button');
+        const draftButton = document.querySelector('.creator-save-draft');
+        const mediaHelp = document.getElementById('creator-media-help');
+        const storyUrl = form.dataset.storyActionUrl;
+        const postUrl = form.dataset.postActionUrl;
+        function setMode(mode) {
+            form.dataset.creatorMode = mode;
+            form.action = mode === 'story' ? storyUrl : postUrl;
+            caption.maxLength = mode === 'story' ? 500 : 5000;
+            caption.placeholder = mode === 'story' ? 'Add a short story caption…' :
+                (mode === 'audio' ? 'Describe your audio…' : 'Write something to share with your community…');
+            media.accept = mode === 'video' ? 'video/*' : mode === 'photo' ? 'image/*' : 'image/*,video/*';
+            mediaHelp.textContent = mode === 'story'
+                ? 'Stories are visible for 24 hours. Photos are edited before upload; videos keep their original file.'
+                : mode === 'audio'
+                    ? 'Choose an audio track below. You can publish it as an audio post, with an optional caption.'
+                    : 'Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.';
+            if (publishButton) publishButton.textContent = mode === 'story' ? 'Share to Story' : mode === 'audio' ? 'Publish audio' : 'Post';
+            if (draftButton) draftButton.hidden = mode === 'story';
+        }
+        document.querySelectorAll('[data-creator-mode]').forEach(button => {
+            button.addEventListener('click', () => {
+                const mode = button.dataset.creatorMode;
+                document.querySelectorAll('[data-creator-mode]').forEach(item => item.classList.toggle('active', item === button));
+                setMode(mode);
+                if (mode === 'photo' || mode === 'video' || mode === 'story') {
+                    media.click();
+                } else if (mode === 'slideshow') {
+                    slideshow.scrollIntoView({behavior:'smooth',block:'center'});
+                    document.getElementById('creator-slideshow-files').click();
+                } else if (mode === 'audio') {
+                    soundtrack.scrollIntoView({behavior:'smooth',block:'center'});
+                    soundtrack.click();
+                }
+            });
+        });
+        const creatorToolTargets = {
+            crop: 'creator-crop', resize: 'creator-output-width', filters: 'creator-filter',
+            adjust: 'creator-brightness', text: 'creator-overlay-text',
+            stickers: 'creator-sticker-picker', effects: 'creator-effect',
+            draw: 'creator-drawing-tools', music: 'soundtrack', more: 'privacy'
+        };
+        document.querySelectorAll('[data-creator-tool]').forEach(button => {
+            button.addEventListener('click', () => {
+                const tool = button.dataset.creatorTool;
+                const target = document.getElementById(creatorToolTargets[tool]);
+                if (tool === 'rotate') {
+                    document.getElementById('creator-rotate-right').click();
+                } else if (tool === 'music') {
+                    target?.scrollIntoView({behavior:'smooth',block:'center'});
+                    target?.click();
+                } else if (tool === 'crop') {
+                    document.getElementById('creator-crop').click();
+                } else {
+                    target?.scrollIntoView({behavior:'smooth',block:'center'});
+                    if (tool === 'draw') {
+                        const toggle = document.getElementById('creator-toggle-draw');
+                        if (toggle && toggle.getAttribute('aria-pressed') !== 'true') toggle.click();
+                    }
+                }
+            });
+        });
+        document.querySelectorAll('[data-template-filter]').forEach(button => {
+            button.addEventListener('click', () => {
+                const filter = document.getElementById('creator-filter');
+                filter.value = button.dataset.templateFilter;
+                filter.dispatchEvent(new Event('input', {bubbles:true}));
+                document.querySelectorAll('[data-template-filter]').forEach(item => item.classList.toggle('selected', item === button));
+                document.getElementById('creator-preview').scrollIntoView({behavior:'smooth',block:'center'});
+            });
+        });
+        form.addEventListener('submit', event => {
+            if (form.dataset.creatorMode === 'story') {
+                const selectedMedia = media.files && media.files.length || document.getElementById('camera-media').files.length;
+                if (!selectedMedia && !caption.value.trim()) {
+                    event.preventDefault();
+                    mediaHelp.textContent = 'Choose a photo or video, or write a short story first.';
+                    return;
+                }
+            }
+            if (form.dataset.creatorMode === 'audio' && soundtrack.files.length && publishButton) {
+                publishButton.textContent = 'Publishing audio…';
+            }
+        });
+        setMode('photo');
+    })();
+    </script>
+
 <script>
 (function () {
     const form = document.querySelector('.create-post-card form');
@@ -154,6 +321,7 @@
     const imagePreview = document.getElementById('creator-image-preview');
     const videoPreview = document.getElementById('creator-video-preview');
     const filterSelect = document.getElementById('creator-filter');
+    const effectSelect = document.getElementById('creator-effect');
     const soundtrackInput = document.getElementById('soundtrack');
     const soundtrackPreview = document.getElementById('soundtrack-preview');
     const cameraModal = document.getElementById('creator-camera-modal');
@@ -366,6 +534,14 @@
     const overlayColor = document.getElementById('creator-overlay-color');
     const overlayNode = document.getElementById('creator-text-overlay');
     const canvasStage = document.getElementById('creator-canvas-stage');
+    const drawCanvas = document.getElementById('creator-draw-canvas');
+    const drawContext = drawCanvas.getContext('2d');
+    const drawColor = document.getElementById('creator-draw-color');
+    const drawWidth = document.getElementById('creator-draw-width');
+    const drawToggle = document.getElementById('creator-toggle-draw');
+    const drawStatus = document.getElementById('creator-draw-status');
+    let drawMode = false;
+    let drawingPointerActive = false;
     const outputWidth = document.getElementById('creator-output-width');
     const outputHeight = document.getElementById('creator-output-height');
     const overlayStatus = document.getElementById('creator-overlay-status');
@@ -376,6 +552,7 @@
     const recoveryKey = 'zrydy:creator-recovery:v3:' + location.pathname + ':' + (editorIdentity ? editorIdentity.value : 'new');
     function editFilter() {
         return [filterSelect.value === 'none' ? '' : filterSelect.value,
+            effectSelect.value === 'none' ? '' : effectSelect.value,
             'brightness(' + brightness.value + '%)',
             'contrast(' + contrast.value + '%)',
             'saturate(' + saturation.value + '%)'].filter(Boolean).join(' ');
@@ -388,6 +565,11 @@
         overlayNode.style.top = (overlayPosition.y * 100) + '%';
         overlayNode.style.fontSize = Math.max(12, Number(overlaySize.value) || 32) + 'px';
         overlayNode.style.color = overlayColor.value;
+    }
+    function drawDrawingOverlay(context, width, height) {
+        if (drawCanvas && drawCanvas.width && drawCanvas.height) {
+            context.drawImage(drawCanvas, 0, 0, width, height);
+        }
     }
     function drawTextOverlay(context, width, height) {
         const value = overlayText.value.trim();
@@ -406,7 +588,7 @@
     function updateEditPreview() {
         imagePreview.style.filter = editFilter();
         imagePreview.style.transform = 'rotate(' + rotation + 'deg)';
-        videoPreview.style.filter = filterSelect.value;
+        videoPreview.style.filter = editFilter();
         updateOverlayPreview();
         if (editStatus) editStatus.textContent = 'Rotation ' + rotation + '° · Brightness ' + brightness.value + '% · Contrast ' + contrast.value + '% · Saturation ' + saturation.value + '%';
     }
@@ -510,6 +692,19 @@
         previewPanel.hidden = !file;
         imagePreview.hidden = true;
         videoPreview.hidden = true;
+        drawCanvas.hidden = !file || !file.type.startsWith('image/');
+        if (drawContext) {
+            drawCanvas.width = 1200;
+            drawCanvas.height = 1200;
+            drawContext.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        }
+        drawMode = false;
+        if (drawToggle) {
+            drawToggle.setAttribute('aria-pressed', 'false');
+            drawToggle.textContent = 'Start drawing';
+        }
+        canvasStage.classList.remove('drawing');
+        if (drawStatus) drawStatus.textContent = 'Drawing is available for photos. Your strokes are included when you publish.';
         imagePreview.removeAttribute('src');
         videoPreview.pause();
         videoPreview.removeAttribute('src');
@@ -645,7 +840,7 @@
         }
     });
 
-    [filterSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
+    [filterSelect, effectSelect, brightness, contrast, saturation].forEach(control => control.addEventListener('input', updateEditPreview));
     document.getElementById('creator-rotate-left').addEventListener('click', () => { rotation = (rotation + 270) % 360; updateEditPreview(); });
     document.getElementById('creator-rotate-right').addEventListener('click', () => { rotation = (rotation + 90) % 360; updateEditPreview(); });
 
@@ -661,6 +856,58 @@
         overlayPosition.x = Math.min(0.95, Math.max(0.05, (event.clientX - rect.left) / rect.width));
         overlayPosition.y = Math.min(0.95, Math.max(0.05, (event.clientY - rect.top) / rect.height));
         updateOverlayPreview();
+    });
+    document.querySelectorAll('[data-creator-sticker]').forEach(button => {
+        button.addEventListener('click', () => {
+            const sticker = button.dataset.creatorSticker || '';
+            overlayText.value = overlayText.value.trim()
+                ? overlayText.value.trim() + ' ' + sticker : sticker;
+            overlayText.dispatchEvent(new Event('input', {bubbles:true}));
+            overlayStatus.textContent = 'Sticker added. Drag it on the preview to position it.';
+        });
+    });
+    function setDrawMode(enabled) {
+        if (enabled && (imagePreview.hidden || drawCanvas.hidden)) {
+            drawStatus.textContent = 'Choose a photo before drawing. Drawing is not available on video yet.';
+            return;
+        }
+        drawMode = Boolean(enabled);
+        canvasStage.classList.toggle('drawing', drawMode);
+        drawToggle.setAttribute('aria-pressed', drawMode ? 'true' : 'false');
+        drawToggle.textContent = drawMode ? 'Finish drawing' : 'Start drawing';
+        drawStatus.textContent = drawMode
+            ? 'Drawing mode is on. Drag across your photo to draw.'
+            : 'Drawing saved in the preview and included when you publish.';
+    }
+    drawToggle.addEventListener('click', () => setDrawMode(!drawMode));
+    document.getElementById('creator-clear-drawing').addEventListener('click', () => {
+        if (drawContext) drawContext.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        drawStatus.textContent = 'Drawing cleared.';
+    });
+    drawCanvas.addEventListener('pointerdown', event => {
+        if (!drawMode || drawCanvas.hidden || !drawContext) return;
+        const rect = drawCanvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) * drawCanvas.width;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) * drawCanvas.height;
+        drawContext.beginPath();
+        drawContext.moveTo(x, y);
+        drawContext.strokeStyle = drawColor.value;
+        drawContext.lineWidth = Math.max(2, Number(drawWidth.value) || 8) * (drawCanvas.width / Math.max(1, rect.width));
+        drawContext.lineCap = 'round';
+        drawContext.lineJoin = 'round';
+        drawingPointerActive = true;
+        drawCanvas.setPointerCapture(event.pointerId);
+    });
+    drawCanvas.addEventListener('pointermove', event => {
+        if (!drawMode || !drawingPointerActive || !drawContext) return;
+        const rect = drawCanvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / Math.max(1, rect.width) * drawCanvas.width;
+        const y = (event.clientY - rect.top) / Math.max(1, rect.height) * drawCanvas.height;
+        drawContext.lineTo(x, y);
+        drawContext.stroke();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => {
+        drawCanvas.addEventListener(name, () => { drawingPointerActive = false; });
     });
     document.getElementById('creator-apply-resize').addEventListener('click', async () => {
         const file = selectedFile();
@@ -681,6 +928,7 @@
             if (!context) throw new Error('Image resizing is not supported in this browser.');
             context.filter = editFilter();
             context.drawImage(bitmap, 0, 0, width, height);
+            drawDrawingOverlay(context, width, height);
             drawTextOverlay(context, width, height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
             if (!blob) throw new Error('The resized image could not be created.');
@@ -688,7 +936,7 @@
             setSelectedFile(resized);
             overlayText.value = '';
             showPreview(resized);
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             overlayStatus.textContent = 'Resized image ready. Review it before publishing.';
         } catch (error) {
             overlayStatus.textContent = error.message || 'Could not resize this image.';
@@ -698,7 +946,7 @@
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
-        filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+        filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
         overlayText.value = ''; overlayPosition.x = .5; overlayPosition.y = .5;
         outputWidth.value = ''; outputHeight.value = '';
         imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none'; videoPreview.style.filter = 'none';
@@ -724,6 +972,7 @@
             context.translate(side / 2, side / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, -side / 2, -side / 2, side, side);
+            drawDrawingOverlay(context, side, side);
             drawTextOverlay(context, side, side);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The cropped image could not be created.');
@@ -731,7 +980,7 @@
             setSelectedFile(cropped);
             overlayText.value = '';
             showPreview(cropped);
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             imagePreview.style.filter = 'none'; imagePreview.style.transform = 'none';
         } catch (error) {
             alert(error.message || 'Could not crop this image.');
@@ -754,9 +1003,10 @@
     form.addEventListener('submit', async event => {
         if (processing) return;
         const file = selectedFile();
-        if (!document.getElementById('caption').value.trim() && !file) {
+        const hasAudio = soundtrackInput.files && soundtrackInput.files.length > 0;
+        if (!document.getElementById('caption').value.trim() && !file && !hasAudio) {
             event.preventDefault();
-            alert('Add a caption or media before publishing.');
+            alert('Add a caption, photo, video, or audio file before publishing.');
             return;
         }
         if (locationInput.value.trim()) {
@@ -786,13 +1036,14 @@
             context.translate(canvas.width / 2, canvas.height / 2);
             context.rotate(rotation * Math.PI / 180);
             context.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+            drawDrawingOverlay(context, canvas.width, canvas.height);
             drawTextOverlay(context, canvas.width, canvas.height);
             const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
             if (!blob) throw new Error('The edited image could not be created.');
             const edited = new File([blob], 'zrydy-edited.jpg', { type: 'image/jpeg' });
             setSelectedFile(edited);
             overlayText.value = '';
-            filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
+            filterSelect.value = 'none'; effectSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
             showPreview(edited);
             try { sessionStorage.removeItem(recoveryKey); } catch (_) {}
             processing = true;

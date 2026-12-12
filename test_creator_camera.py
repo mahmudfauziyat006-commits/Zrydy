@@ -144,25 +144,6 @@ def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
     assert 'creator-studio-pro.css' in template
 
 
-def test_creator_studio_pro_editor_and_voice_recording_controls_exist():
-    template = Path('templates/create_post.html').read_text(encoding='utf-8')
-    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
-
-    for control in (
-        'creator-rotate-left', 'creator-rotate-right', 'creator-brightness',
-        'creator-contrast', 'creator-saturation', 'creator-record-audio',
-        'creator-stop-audio', 'creator-recorded-preview', 'creator-location',
-    ):
-        assert control in template
-
-    assert 'MediaRecorder' in template
-    assert 'sessionStorage.setItem(recoveryKey' in template
-    assert 'context.rotate(rotation * Math.PI / 180)' in template
-    assert 'creator-adjustments' in editor_css
-    assert '@media(max-width:620px)' in editor_css
-    assert 'creator-studio-pro.css' in template
-
-
 def test_creator_studio_video_trim_exports_a_new_media_file():
     template = Path('templates/create_post.html').read_text(encoding='utf-8')
     editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
@@ -224,3 +205,124 @@ def test_feed_profile_and_story_creator_overhaul_controls_exist():
     assert '.zrydy-post-card .post-actions' in stylesheet
     assert 'body.light-mode.zrydy-unified' in stylesheet
     assert '@media(max-width:640px)' in stylesheet
+
+
+def test_creator_studio_story_mode_uses_the_real_story_endpoint():
+    from flask import render_template
+
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    assert "data-story-action-url=\"{{ url_for('create_story') }}\"" in template
+    assert "form.action = mode === 'story' ? storyUrl : postUrl" in template
+    assert "caption.maxLength = mode === 'story' ? 500 : 5000" in template
+    assert "Share to Story" in template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None, post=None)
+    assert 'data-story-action-url="/stories/create"' in html
+    assert 'data-post-action-url="/create-post"' in html
+
+
+def test_creator_studio_audio_mode_allows_audio_only_posts():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    application = Path('app.py').read_text(encoding='utf-8')
+    assert 'mode === \'audio\' ? \'Publish audio\'' in template
+    assert 'const hasAudio = soundtrackInput.files && soundtrackInput.files.length > 0' in template
+    assert 'and not has_soundtrack_upload' in application
+    assert 'accept="audio/*"' in template
+
+
+def test_creator_studio_uses_distinct_tool_canvas_and_settings_panels():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+    assert 'creator-workspace-grid' in template
+    assert 'creator-tools-panel' in template
+    assert 'creator-canvas-panel' in template
+    assert 'creator-settings-panel' in template
+    assert 'grid-template-areas:"tools canvas settings"' in editor_css
+    assert '@media(max-width:700px)' in editor_css
+    assert '#creator-preview[hidden]' in editor_css
+
+
+def test_story_creator_accepts_camera_capture_input():
+    application = Path('app.py').read_text(encoding='utf-8')
+    assert "request.files.get('media') or request.files.get('camera_media')" in application
+
+
+
+
+def test_creator_story_tab_switches_to_story_endpoint_and_back_to_post():
+    from flask import render_template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None, post=None)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html, wait_until='domcontentloaded')
+        page.evaluate("""
+            () => {
+                HTMLInputElement.prototype.click = function () {
+                    this.dataset.mockedClick = 'true';
+                };
+            }
+        """)
+
+        story_tab = page.locator('[data-creator-mode="story"]')
+        story_tab.click()
+        form = page.locator('.create-post-card form')
+        assert form.get_attribute('action') == '/stories/create'
+        assert page.locator('#caption').get_attribute('maxlength') == '500'
+        assert page.locator('#creator-publish-button').inner_text() == 'Share to Story'
+        assert page.locator('.creator-save-draft').evaluate('(el) => el.hidden') is True
+        assert page.locator('#media').get_attribute('accept') == 'image/*,video/*'
+
+        page.locator('[data-creator-mode="photo"]').click()
+        assert form.get_attribute('action') == '/create-post'
+        assert page.locator('#caption').get_attribute('maxlength') == '5000'
+        assert page.locator('#creator-publish-button').inner_text() == 'Post'
+        assert page.locator('.creator-save-draft').evaluate('(el) => el.hidden') is False
+        browser.close()
+
+
+
+def test_creator_studio_reference_tools_include_stickers_effects_and_draw():
+    template = Path('templates/create_post.html').read_text(encoding='utf-8')
+    editor_css = Path('static/creator-studio-pro.css').read_text(encoding='utf-8')
+    for tool in ('crop', 'rotate', 'resize', 'filters', 'adjust', 'text',
+                 'stickers', 'effects', 'draw', 'music', 'more'):
+        assert f'data-creator-tool="{tool}"' in template
+    for control in ('creator-sticker-picker', 'creator-effect', 'creator-draw-canvas',
+                    'creator-toggle-draw', 'creator-clear-drawing', 'drawDrawingOverlay'):
+        assert control in template
+    assert 'data-creator-sticker' in template
+    assert 'creator-draw-canvas' in editor_css
+    assert 'pointer-events:auto' in editor_css
+
+
+
+def test_creator_studio_sticker_buttons_insert_editable_overlay_text():
+    from flask import render_template
+
+    with app.test_request_context('/create-post'):
+        html = render_template('create_post.html', draft=None, post=None)
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html, wait_until='domcontentloaded')
+        # The sticker panel is inside the media editor and is hidden until a
+        # creator selects an image. Simulate that editor-ready state here.
+        page.evaluate("""
+            () => {
+                document.getElementById('creator-preview').hidden = false;
+                document.getElementById('creator-image-preview').hidden = false;
+                document.querySelector('.creator-overlay-tools').hidden = false;
+                document.querySelector('.creator-overlay-tools').style.display = 'block';
+            }
+        """)
+        page.locator('[data-creator-sticker="✨"]').click()
+        assert page.locator('#creator-overlay-text').input_value() == '✨'
+        page.locator('[data-creator-sticker="👑"]').click()
+        assert page.locator('#creator-overlay-text').input_value() == '✨ 👑'
+        browser.close()

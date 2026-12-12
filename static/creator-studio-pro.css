@@ -83,3 +83,124 @@ body.zrydy-shell-page .creator-slideshow-tools button {
 }
 body.zrydy-shell-page .creator-slideshow-tools button:disabled {opacity:.55;cursor:wait}
 @media(max-width:620px) {.creator-slideshow-settings {grid-template-columns:1fr!important}}
+
+
+/* Full Creator Studio redesign — polished three-column creator workspace */
+body.zrydy-shell-page {background:radial-gradient(ellipse at 78% 12%,rgba(83,38,180,.20),transparent 36%),#070817;color:#f7f5ff}
+body.zrydy-shell-page .creator-studio {width:min(1540px,calc(100% - 42px));max-width:none;margin:24px auto 44px;padding:0 0 26px}
+body.zrydy-shell-page .creator-studio-heading {display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 20px;padding:22px 26px;border:1px solid rgba(145,105,255,.22);border-radius:22px;background:linear-gradient(110deg,rgba(28,19,67,.92),rgba(12,15,42,.96));box-shadow:0 16px 50px rgba(0,0,0,.25)}
+body.zrydy-shell-page .creator-studio-heading .eyebrow {color:#bd8aff;letter-spacing:.18em;font-weight:850;font-size:.72rem}
+body.zrydy-shell-page .creator-studio-heading h1 {font-size:clamp(1.7rem,3vw,2.4rem);margin:4px 0;color:#fff}
+body.zrydy-shell-page .creator-studio-heading p {margin:5px 0;color:#bcb9dc}
+body.zrydy-shell-page .creator-mode-tabs {display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+body.zrydy-shell-page .creator-mode-tabs button {display:flex;align-items:center;gap:10px;min-height:54px;padding:0 22px;border:1px solid rgba(139,119,226,.12);border-radius:16px;background:linear-gradient(145deg,#171832,#11142c);color:#e8e5ff;font-weight:750;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.16)}
+body.zrydy-shell-page .creator-mode-tabs button span {font-size:1.2rem}
+body.zrydy-shell-page .creator-mode-tabs button.active {background:linear-gradient(120deg,#9d19fa,#4d49ff 65%,#397cff);border-color:transparent;color:#fff;box-shadow:0 0 26px rgba(124,55,255,.4)}
+body.zrydy-shell-page .creator-template-shelf {padding:16px 18px 18px;margin:0 0 18px;border:1px solid rgba(132,103,255,.2);border-radius:20px;background:linear-gradient(135deg,rgba(19,19,51,.96),rgba(10,14,35,.96))}
+body.zrydy-shell-page .creator-template-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+body.zrydy-shell-page .creator-template-heading strong {display:block;color:#f6f2ff;font-size:1rem}
+body.zrydy-shell-page .creator-template-heading small {display:block;margin-top:3px;color:#aaa7cf}
+body.zrydy-shell-page .creator-template-heading>span {color:#bb8aff;font-size:.78rem;font-weight:800}
+body.zrydy-shell-page .creator-template-list {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+body.zrydy-shell-page .creator-template-list button {min-width:0;padding:8px;border:1px solid rgba(148,132,226,.16);border-radius:15px;background:#0b1027;color:#f3efff;text-align:left;cursor:pointer}
+body.zrydy-shell-page .creator-template-list button.selected {border-color:#ad63ff;box-shadow:0 0 0 2px rgba(160,78,255,.18)}
+body.zrydy-shell-page .template-swatch {display:grid;place-items:center;aspect-ratio:1.35;width:100%;border-radius:10px;font-size:2rem;font-weight:900}
+body.zrydy-shell-page .template-swatch.royal {background:radial-gradient(circle at 50% 35%,#a522ff,#1b0b57 70%)}
+body.zrydy-shell-page .template-swatch.summer {background:linear-gradient(145deg,#ffb64c,#f15c58 55%,#154f7e)}
+body.zrydy-shell-page .template-swatch.good {background:linear-gradient(145deg,#092c5c,#1c9cf5);color:#ff5ce4}
+body.zrydy-shell-page .template-swatch.mono {background:linear-gradient(145deg,#e9e7e3,#8c8b91);color:#25243a}
+body.zrydy-shell-page .template-swatch.love {background:linear-gradient(145deg,#290c57,#e328a7);color:#ff8bdc}
+body.zrydy-shell-page .template-swatch.city {background:linear-gradient(145deg,#071b50,#3564ff 55%,#f2a0d7)}
+body.zrydy-shell-page .creator-template-list b {display:block;overflow:hidden;margin:7px 2px 2px;font-size:.78rem;text-overflow:ellipsis;white-space:nowrap}
+body.zrydy-shell-page .create-post-card {padding:18px;border:1px solid rgba(143,113,255,.2);border-radius:23px;background:linear-gradient(145deg,rgba(14,16,42,.98),rgba(8,11,29,.98));box-shadow:0 22px 60px rgba(0,0,0,.28)}
+body.zrydy-shell-page .create-post-card form {display:block}
+body.zrydy-shell-page .creator-workspace-grid {display:grid;grid-template-columns:minmax(195px,245px) minmax(0,1fr) minmax(245px,290px);grid-template-areas:"tools canvas settings" "footer footer footer";align-items:start;gap:16px}
+body.zrydy-shell-page .creator-tools-panel {grid-area:tools;min-width:0;display:grid;align-content:start;gap:12px}
+body.zrydy-shell-page .creator-canvas-panel {grid-area:canvas;min-width:0;display:grid;gap:12px}
+body.zrydy-shell-page .creator-settings-panel {grid-area:settings;min-width:0;display:grid;align-content:start;gap:12px}
+body.zrydy-shell-page .creator-tools-panel,.creator-settings-panel {padding:13px;border:1px solid rgba(133,106,255,.22);border-radius:17px;background:#10132d}
+body.zrydy-shell-page .creator-tools-panel .field-label,body.zrydy-shell-page .creator-settings-panel .field-label {display:block;margin:0;color:#e8e4ff;font-size:.88rem;font-weight:800}
+body.zrydy-shell-page .creator-tools-panel .creator-media-actions {display:grid;gap:9px;margin:0}
+body.zrydy-shell-page .creator-media-choice-label,body.zrydy-shell-page .creator-media-choice-button {display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:43px;padding:10px 12px;border:1px solid rgba(140,119,225,.18);border-radius:12px;background:#191b3d;color:#eeeaff;font-weight:700}
+body.zrydy-shell-page .creator-media-file {width:100%;max-width:100%;margin-top:6px;color:#c9c5e6;font-size:.75rem}
+body.zrydy-shell-page #creator-media-help {margin:0;color:#aaa8d0;font-size:.76rem}
+body.zrydy-shell-page .creator-slideshow-tools {margin:0;padding:14px;border-radius:16px;background:linear-gradient(145deg,#17153e,#0e1735)}
+body.zrydy-shell-page .creator-slideshow-tools h2 {color:#f5efff}
+body.zrydy-shell-page .creator-slideshow-tools p,body.zrydy-shell-page .creator-slideshow-tools label {color:#c6c0e6}
+body.zrydy-shell-page #creator-preview,body.zrydy-shell-page .me-current-draft-media {min-width:0;margin:0;padding:12px;border:1px solid rgba(166,82,255,.48);border-radius:18px;background:#080b20;box-shadow:0 0 24px rgba(110,57,255,.12)}
+body.zrydy-shell-page #creator-preview>p:first-child {margin:0 0 10px;color:#d9d1ff;font-weight:800}
+body.zrydy-shell-page .creator-canvas-stage {min-height:420px;border:2px solid #974dff;border-radius:15px;background:radial-gradient(circle at 50% 35%,#151c58,#07091a 72%)}
+body.zrydy-shell-page .creator-canvas-stage img,body.zrydy-shell-page .creator-canvas-stage video {max-height:66vh;width:100%;object-fit:contain}
+body.zrydy-shell-page #creator-preview>label {display:block;margin:14px 0 6px;color:#d9d4f4;font-weight:750}
+body.zrydy-shell-page #creator-preview>select {width:100%;min-height:42px;border:1px solid rgba(152,122,255,.35);border-radius:11px;background:#111632;color:#fff;padding:8px 12px}
+body.zrydy-shell-page .creator-edit-toolbar button,body.zrydy-shell-page .creator-overlay-tools button,body.zrydy-shell-page #creator-clear {background:linear-gradient(120deg,#5721c7,#315bda);color:white;border:0;border-radius:11px}
+body.zrydy-shell-page .creator-adjustments {grid-template-columns:1fr}
+body.zrydy-shell-page .creator-overlay-tools,body.zrydy-shell-page .creator-video-trim {background:#11142e;border-color:rgba(135,105,255,.22)}
+body.zrydy-shell-page .creator-settings-panel #caption {width:100%;min-height:132px;margin:0;padding:12px;border:1px solid rgba(133,106,255,.28);border-radius:11px;background:#0b1026;color:#fff;resize:vertical}
+body.zrydy-shell-page .creator-settings-panel .creator-caption-tools {display:flex;flex-wrap:wrap;gap:8px;margin:0}
+body.zrydy-shell-page .creator-settings-panel .creator-caption-tools label {width:100%;color:#c9c3e7;font-size:.78rem}
+body.zrydy-shell-page .creator-settings-panel .creator-caption-tools input {width:100%;min-width:0}
+body.zrydy-shell-page .creator-settings-panel #soundtrack {width:100%;padding:8px;border:1px solid rgba(133,106,255,.2);border-radius:10px;background:#0b1026;color:#ddd8f4}
+body.zrydy-shell-page .creator-settings-panel audio {width:100%}
+body.zrydy-shell-page .creator-settings-panel .creator-audio-recorder {margin:0;border-radius:14px;background:#17163b}
+body.zrydy-shell-page .creator-settings-panel .toggle-row {margin:0;padding:12px;border:1px solid rgba(133,106,255,.2);border-radius:12px;background:#0b1026}
+body.zrydy-shell-page .creator-settings-panel #privacy {width:100%;min-height:43px;padding:9px 12px;border:1px solid rgba(133,106,255,.28);border-radius:11px;background:#111632;color:#fff}
+body.zrydy-shell-page .creator-submit-row {grid-area:footer;display:flex;justify-content:flex-end;gap:12px;margin:0;padding-top:16px;border-top:1px solid rgba(135,105,255,.2)}
+body.zrydy-shell-page .creator-submit-row button {min-width:180px;min-height:48px;border:0;border-radius:14px;background:linear-gradient(110deg,#9c19f5,#455aff);color:#fff;font-weight:850;box-shadow:0 8px 22px rgba(96,55,255,.25)}
+body.zrydy-shell-page .creator-submit-row .creator-save-draft {background:#191b3c;border:1px solid rgba(147,124,255,.32)}
+body.zrydy-shell-page .creator-submit-row .outline-link {display:flex;align-items:center;padding:0 18px;border-radius:13px}
+body.zrydy-shell-page .creator-camera-modal {z-index:1000}
+body.zrydy-shell-page .creator-settings-panel .creator-caption-tools button {min-height:36px;padding:7px 10px;border:1px solid rgba(135,105,255,.48);border-radius:10px;background:#191b3d;color:#f7f4ff;font-size:.78rem}
+@media(max-width:1120px) {
+ body.zrydy-shell-page .creator-workspace-grid {grid-template-columns:minmax(180px,220px) minmax(0,1fr);grid-template-areas:"tools canvas" "settings settings" "footer footer"}
+ body.zrydy-shell-page .creator-template-list {grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.zrydy-shell-page .creator-settings-panel {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ body.zrydy-shell-page .creator-settings-panel .field-label[for=caption],body.zrydy-shell-page .creator-settings-panel #caption,body.zrydy-shell-page .creator-settings-panel .creator-caption-tools {grid-column:1 / -1}
+}
+@media(max-width:700px) {
+ body.zrydy-shell-page .creator-studio {width:calc(100% - 22px);margin:12px auto 30px}
+ body.zrydy-shell-page .creator-studio-heading {padding:16px;border-radius:17px}
+ body.zrydy-shell-page .creator-mode-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ body.zrydy-shell-page .creator-mode-tabs button {justify-content:center;min-height:47px;padding:0 8px;font-size:.83rem}
+ body.zrydy-shell-page .creator-template-list {display:flex;overflow-x:auto;padding-bottom:5px}
+ body.zrydy-shell-page .creator-template-list button {flex:0 0 118px}
+ body.zrydy-shell-page .create-post-card {padding:11px}
+ body.zrydy-shell-page .creator-workspace-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:"tools" "canvas" "settings" "footer";gap:12px}
+ body.zrydy-shell-page .creator-settings-panel {grid-template-columns:minmax(0,1fr)}
+ body.zrydy-shell-page .creator-canvas-stage {min-height:250px}
+ body.zrydy-shell-page .creator-submit-row {flex-wrap:wrap}
+ body.zrydy-shell-page .creator-submit-row button {flex:1 1 100%;min-width:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+ body.zrydy-shell-page .creator-mode-tabs button,body.zrydy-shell-page .creator-template-list button {transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+ body.zrydy-shell-page .creator-mode-tabs button:hover,body.zrydy-shell-page .creator-template-list button:hover {transform:translateY(-2px);box-shadow:0 10px 25px rgba(115,57,255,.2)}
+}
+
+body.zrydy-shell-page #creator-preview[hidden],
+body.zrydy-shell-page #creator-video-trim[hidden],
+body.zrydy-shell-page .creator-camera-modal[hidden] {display:none!important}
+
+
+/* Creator Studio tool rail, sticker picker, effects and drawing layer */
+body.zrydy-shell-page .creator-tool-launcher {display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 7px}
+body.zrydy-shell-page .creator-tool-launcher button {display:flex;align-items:center;gap:12px;width:100%;min-height:39px;padding:8px 11px;border:1px solid transparent;border-radius:11px;background:transparent;color:#e5e1ff;text-align:left;font-weight:700;cursor:pointer}
+body.zrydy-shell-page .creator-tool-launcher button span {display:inline-grid;place-items:center;width:24px;color:#c38cff;font-size:1.08rem}
+body.zrydy-shell-page .creator-tool-launcher button:hover,body.zrydy-shell-page .creator-tool-launcher button:focus-visible {border-color:rgba(164,110,255,.35);background:linear-gradient(110deg,rgba(111,41,220,.32),rgba(43,57,133,.3));outline:none}
+body.zrydy-shell-page #creator-effect {width:100%;min-height:42px;padding:8px 12px;border:1px solid rgba(152,122,255,.35);border-radius:11px;background:#111632;color:#fff}
+body.zrydy-shell-page .creator-sticker-picker {display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid rgba(135,105,255,.2);border-radius:13px;background:#0b1026}
+body.zrydy-shell-page .creator-sticker-picker strong {color:#e8e0ff;font-size:.85rem}
+body.zrydy-shell-page .creator-sticker-options {display:flex;flex-wrap:wrap;gap:7px}
+body.zrydy-shell-page .creator-sticker-options button {display:grid;place-items:center;width:39px;height:39px;padding:0;border:1px solid rgba(135,105,255,.25);border-radius:11px;background:#191b3d;font-size:1.25rem;cursor:pointer}
+body.zrydy-shell-page .creator-drawing-tools {display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid rgba(135,105,255,.24);border-radius:13px;background:#0b1026}
+body.zrydy-shell-page .creator-drawing-tools h3 {margin:0;color:#eeeaff;font-size:.9rem}
+body.zrydy-shell-page .creator-draw-actions {display:flex;gap:8px;flex-wrap:wrap}
+body.zrydy-shell-page .creator-draw-actions button {flex:1 1 120px;min-height:39px;padding:8px 10px;border:1px solid rgba(135,105,255,.28);border-radius:10px;background:#191b3d;color:#fff;font-weight:750;cursor:pointer}
+body.zrydy-shell-page .creator-draw-canvas {position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none;pointer-events:none}
+body.zrydy-shell-page .creator-canvas-stage.drawing .creator-draw-canvas {pointer-events:auto;cursor:crosshair}
+body.zrydy-shell-page .creator-canvas-stage.drawing {touch-action:none}
+body.zrydy-shell-page .creator-text-overlay {z-index:3}
+body.zrydy-shell-page .creator-canvas-stage .creator-draw-canvas[hidden] {display:none!important}
+@media(max-width:700px) {
+ body.zrydy-shell-page .creator-tool-launcher {grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.zrydy-shell-page .creator-tool-launcher button {min-width:0;min-height:40px;font-size:.82rem}
+}

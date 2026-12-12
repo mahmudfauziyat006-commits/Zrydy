@@ -1644,7 +1644,7 @@ def dashboard():
 @login_required
 def create_story():
     caption = request.form.get('caption', '').strip()[:500]
-    media = request.files.get('media')
+    media = request.files.get('media') or request.files.get('camera_media')
     media_path = ''
     media_type = 'text'
     if media and media.filename:
@@ -2791,8 +2791,9 @@ def create_post():
         (existing_record['music_path'] or '')
         if existing_record and 'music_path' in existing_record.keys() else ''
     )
-    if not caption and not (media and media.filename) and not existing_media_path:
-        flash('Add a caption or photo/video before saving or publishing.', 'error')
+    has_soundtrack_upload = bool(soundtrack and soundtrack.filename)
+    if not caption and not (media and media.filename) and not existing_media_path and not has_soundtrack_upload:
+        flash('Add a caption, photo/video, or audio file before saving or publishing.', 'error')
         return redirect(editor_url)
 
     media_path = existing_media_path
