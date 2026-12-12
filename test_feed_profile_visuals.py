@@ -30,10 +30,13 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
 
     feed = client.get('/dashboard')
     profile = client.get('/profile')
+    settings = client.get('/settings?section=security')
     assert feed.status_code == 200
     assert profile.status_code == 200
+    assert settings.status_code == 200
     feed_html = feed.get_data(as_text=True)
     profile_html = profile.get_data(as_text=True)
+    settings_html = settings.get_data(as_text=True)
 
     for required in [
         'aria-label="Like post"',
@@ -206,4 +209,26 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
                 '(el) => getComputedStyle(el).display'
             ) == 'grid'
             assert admin_page.locator('.admin-actions button').count() == 3
+        settings_page = browser.new_page(viewport={'width': 390, 'height': 844})
+        settings_page.set_content(settings_html, wait_until='domcontentloaded')
+        settings_page.add_style_tag(content=base_stylesheet)
+        settings_page.add_style_tag(content=futuristic_stylesheet)
+        settings_page.add_style_tag(content=mobile_shell_match.group(1))
+        for width in (320, 360, 375, 390, 414, 430):
+            settings_page.set_viewport_size({'width': width, 'height': 844})
+            settings_page.wait_for_timeout(15)
+            fields = settings_page.locator('.settings-content .zrydy-password-field')
+            assert fields.count() == 3
+            for index in range(fields.count()):
+                field = fields.nth(index)
+                field_box = field.bounding_box()
+                input_box = field.locator('input').bounding_box()
+                show_box = field.locator('.zrydy-password-toggle').bounding_box()
+                assert field_box and input_box and show_box
+                assert input_box['x'] + input_box['width'] <= show_box['x'] + 1
+                assert show_box['x'] + show_box['width'] <= field_box['x'] + field_box['width'] + 1
+                assert abs(input_box['y'] - show_box['y']) <= 1
+            assert settings_page.evaluate(
+                'document.documentElement.scrollWidth <= window.innerWidth + 1'
+            )
         browser.close()
