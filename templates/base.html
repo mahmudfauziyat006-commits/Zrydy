@@ -77,15 +77,15 @@
 }
 
 /* Shared password-field geometry: the Show control is a sibling, never an overlay. */
-body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field {
+body.zrydy-shell-page :is(.profile-layout,.settings-content) .zrydy-password-field {
   position:static!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;
   align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0 0 14px;
 }
-body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>input {
+body.zrydy-shell-page :is(.profile-layout,.settings-content) .zrydy-password-field>input {
   position:static!important;display:block;box-sizing:border-box;width:100%!important;min-width:0;
   max-width:100%;height:48px;min-height:48px;margin:0;padding:10px 11px!important;font-size:16px;
 }
-body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>.zrydy-password-toggle {
+body.zrydy-shell-page :is(.profile-layout,.settings-content) .zrydy-password-field>.zrydy-password-toggle {
   position:static!important;inset:auto!important;transform:none!important;display:inline-flex;
   align-self:stretch;align-items:center;justify-content:center;box-sizing:border-box;
   width:auto!important;min-width:68px;max-width:none;height:48px;min-height:48px;margin:0;padding:7px 10px;
@@ -174,11 +174,11 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
     position:static!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;
     align-items:stretch;gap:8px;width:100%;max-width:100%;min-width:0;margin:0 0 14px;
   }
-  body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>input {
+  body.zrydy-shell-page :is(.profile-layout,.settings-content) .zrydy-password-field>input {
     position:static!important;display:block;box-sizing:border-box;width:100%!important;min-width:0;
     max-width:100%;height:48px;min-height:48px;margin:0;padding:10px 11px!important;font-size:16px;
   }
-  body.zrydy-unified.profile-page .profile-layout :is(.security-settings,.account-data-settings) .zrydy-password-field>.zrydy-password-toggle {
+  body.zrydy-shell-page :is(.profile-layout,.settings-content) .zrydy-password-field>.zrydy-password-toggle {
     position:static!important;inset:auto!important;transform:none!important;display:inline-flex;
     align-self:stretch;align-items:center;justify-content:center;box-sizing:border-box;
     width:auto;min-width:68px;max-width:none;height:48px;min-height:48px;margin:0;padding:7px 10px;
