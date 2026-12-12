@@ -178,33 +178,47 @@ body.zrydy-shell-page>.zrydy-topbar .nav-actions>button {
 }
 body.zrydy-shell-page>.zrydy-topbar .nav-actions>button {cursor:pointer}
 
-/* Phone layout: 3 columns x 2 rows for post actions, theme and profile in dock. */
+/* Phone layout: keep the engagement rail beside each post, not underneath it. */
 @media(max-width:760px) {
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {
-    display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto;
+    display:grid!important;grid-template-columns:minmax(0,1fr) 62px!important;grid-template-rows:minmax(0,1fr);
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-main {grid-column:1;grid-row:1}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-main {
+    grid-column:1!important;grid-row:1!important;min-width:0;width:100%;max-width:100%;
+  }
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {
-    grid-column:1;grid-row:2;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
-    align-items:stretch;gap:7px;width:100%;min-width:0;max-width:100%;min-height:0;
-    padding:10px;border:0;border-top:1px solid rgba(132,108,255,.20);background:rgba(17,19,52,.52);
+    grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;
+    align-items:stretch;justify-content:center;gap:6px;width:62px;min-width:62px;max-width:62px;
+    min-height:100%;margin:0;padding:8px 5px;border:0;border-left:1px solid rgba(132,108,255,.22);
+    border-radius:0;background:rgba(17,19,52,.72);
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(form,a,button,.reaction-control) {width:100%;max-width:100%}
-  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button) {min-height:50px}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control {
+    display:flex;flex:0 0 auto;width:100%;min-width:0;max-width:100%;margin:0;padding:0;border:0;background:transparent;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(form>button,a,button.reaction-toggle) {
+    display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    box-sizing:border-box;width:100%!important;min-width:0;min-height:46px;padding:5px 2px;
+    border:1px solid rgba(145,124,255,.24);border-radius:10px;background:rgba(43,39,99,.60);
+    color:#f5f2ff;text-align:center;text-decoration:none;line-height:1.15;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>span {font-size:1.05rem;line-height:1}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small {
+    display:block;max-width:100%;font-size:8px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+  }
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions .reaction-picker {
-    top:auto;right:auto;left:0;bottom:calc(100% + 7px);
+    top:0;right:calc(100% + 6px);left:auto;bottom:auto;width:min(190px,68vw);
   }
-  body.zrydy-shell-page .zrydy-mobile-dock .dock-item {
-    flex:1 1 0;min-width:0;max-width:none;padding-inline:1px;
-  }
-  body.zrydy-shell-page .zrydy-mobile-dock .dock-item small {font-size:9px;white-space:nowrap}
 }
-@media(max-width:400px) {
+@media(max-width:380px) {
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {grid-template-columns:minmax(0,1fr) 56px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {
+    width:56px;min-width:56px;max-width:56px;padding-inline:4px;
+  }
   body.zrydy-shell-page .zrydy-mobile-dock .dock-item small {font-size:8px}
-  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {gap:5px;padding:8px}
-  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button) {padding:6px 2px}
 }
-
 
 /* Keep entered Profile text legible even when browser/form defaults are stronger. */
 body.zrydy-unified.profile-page.light-mode .profile-layout .dashboard-container form input:not([type=hidden]),

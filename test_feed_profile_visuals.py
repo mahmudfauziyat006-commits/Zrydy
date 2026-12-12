@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 from playwright.sync_api import sync_playwright
 
@@ -29,10 +30,13 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
 
     feed = client.get('/dashboard')
     profile = client.get('/profile')
+    settings = client.get('/settings?section=security')
     assert feed.status_code == 200
     assert profile.status_code == 200
+    assert settings.status_code == 200
     feed_html = feed.get_data(as_text=True)
     profile_html = profile.get_data(as_text=True)
+    settings_html = settings.get_data(as_text=True)
 
     for required in [
         'aria-label="Like post"',
@@ -50,6 +54,23 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
     assert 'dock-theme' not in profile_html
     assert '<small>Me</small>' in feed_html
     assert '<small>Inbox</small>' in profile_html
+    for feature in (
+        "Stories", "Notifications", "Friends", "Settings", "Go Premium",
+        "Go Live", "Help Centre", "About Zrydy", "Admin Console", "Log out"
+    ):
+        assert feature in feed_html or feature == "Admin Console"
+
+    with client.session_transaction() as session:
+        session["is_admin"] = True
+    admin_menu_html = client.get('/dashboard').get_data(as_text=True)
+    assert "Admin Console" in admin_menu_html
+
+    mobile_shell_match = re.search(
+        r'<style id="zrydy-mobile-dock-layout">(.*?)</style>',
+        profile_html,
+        re.DOTALL,
+    )
+    assert mobile_shell_match, "Shared mobile layout styles must be present on profile pages"
 
     base_stylesheet = Path('static/style.css').read_text(encoding='utf-8')
     futuristic_stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
@@ -94,30 +115,35 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         assert feed_caption_color == 'rgb(41, 36, 62)'
         assert action_label_color == 'rgb(68, 59, 93)'
 
-        page.set_viewport_size({'width': 390, 'height': 844})
-        page.wait_for_timeout(50)
-        assert actions.evaluate("(el) => getComputedStyle(el).display") == 'grid'
-        mobile_columns = actions.evaluate(
-            "(el) => getComputedStyle(el).gridTemplateColumns"
-        )
-        assert len(mobile_columns.split()) == 3
         for width in (320, 360, 375, 390, 414, 430):
             page.set_viewport_size({'width': width, 'height': 844})
+            page.wait_for_timeout(20)
+            assert actions.evaluate("(el) => getComputedStyle(el).display") == 'flex'
+            assert actions.evaluate("(el) => getComputedStyle(el).flexDirection") == 'column'
+            card_box = card.bounding_box()
+            main_box = card.locator(':scope > .post-main').bounding_box()
+            actions_box = actions.bounding_box()
+            assert card_box and main_box and actions_box
+            assert actions_box['x'] >= main_box['x'] + main_box['width'] - 1
+            assert actions_box['x'] + actions_box['width'] <= card_box['x'] + card_box['width'] + 1
             dock = page.locator('.zrydy-mobile-dock').bounding_box()
             create = page.locator('.zrydy-mobile-dock .dock-create').bounding_box()
             assert page.locator('.zrydy-mobile-dock .dock-item').count() == 5
             assert page.locator('.zrydy-mobile-dock a[href="/me"]').is_visible()
             assert page.locator('.zrydy-mobile-dock a[href="/messages"]').is_visible()
+            assert page.locator('.zrydy-mobile-feature-menu').is_visible()
             assert dock and create
             dock_center = dock['x'] + dock['width'] / 2
             create_center = create['x'] + create['width'] / 2
             assert abs(dock_center - create_center) <= 1
+            assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1')
 
         profile_page = browser.new_page(viewport={'width': 1280, 'height': 900})
         profile_page.set_content(profile_html, wait_until='domcontentloaded')
         profile_page.add_style_tag(content=base_stylesheet)
         profile_page.add_style_tag(content=futuristic_stylesheet)
         profile_page.add_style_tag(content=visual_stylesheet)
+        profile_page.add_style_tag(content=mobile_shell_match.group(1))
         profile_page.locator('body').evaluate(
             "(el) => { el.classList.remove('dark-mode'); el.classList.add('light-mode'); }"
         )
@@ -130,4 +156,79 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         assert profile_heading_color == 'rgb(41, 36, 62)'
         assert profile_input_color == 'rgb(41, 36, 62)'
         assert profile_page.locator('.zrydy-mobile-dock .dock-item').count() == 5
+
+        for width in (320, 360, 375, 390, 414, 430):
+            profile_page.set_viewport_size({'width': width, 'height': 844})
+            profile_page.wait_for_timeout(15)
+            fields = profile_page.locator(
+                '.profile-layout .zrydy-password-field'
+            )
+            assert fields.count() == 4
+            for index in range(fields.count()):
+                field = fields.nth(index)
+                field_box = field.bounding_box()
+                input_box = field.locator('input').bounding_box()
+                show_box = field.locator('.zrydy-password-toggle').bounding_box()
+                assert field_box and input_box and show_box
+                assert input_box['x'] + input_box['width'] <= show_box['x'] + 1
+                assert show_box['x'] + show_box['width'] <= field_box['x'] + field_box['width'] + 1
+                assert abs(input_box['y'] - show_box['y']) <= 1
+            assert profile_page.evaluate(
+                'document.documentElement.scrollWidth <= window.innerWidth + 1'
+            )
+
+        admin_page = browser.new_page(viewport={'width': 390, 'height': 844})
+        admin_page.set_content(
+            '<body class="zrydy-unified social-body dark-mode admin-page zrydy-shell-page">'
+            '<main class="admin-workspace"><header class="admin-heading"><div><h1>Command center</h1>'
+            '<p>Community operations</p></div><span class="admin-live-indicator">Administrator session</span></header>'
+            '<section class="admin-metrics"><article><span>Total members</span><strong>100</strong></article>'
+            '<article><span>Published posts</span><strong>200</strong></article></section>'
+            '<section class="admin-section"><div class="admin-section-heading"><div><h2>Member accounts</h2></div></div>'
+            '<div class="admin-toolbar"><input placeholder="Search accounts"><select><option>All statuses</option></select></div>'
+            '<div class="admin-user-row"><div><strong>Long member name</strong><small>@member · member@example.com</small></div>'
+            '<span class="admin-user-meta">12 posts</span><div class="admin-actions"><form><button>Open account</button></form>'
+            '<form><button>Suspend</button></form><form><button>Delete account</button></form></div></div>'
+            '</section></main></body>',
+            wait_until='domcontentloaded'
+        )
+        admin_page.add_style_tag(content=base_stylesheet)
+        admin_page.add_style_tag(content=futuristic_stylesheet)
+        admin_page.add_style_tag(content=mobile_shell_match.group(1))
+        for width in (320, 360, 390, 430):
+            admin_page.set_viewport_size({'width': width, 'height': 844})
+            admin_page.wait_for_timeout(15)
+            assert admin_page.evaluate(
+                'document.documentElement.scrollWidth <= window.innerWidth + 1'
+            )
+            assert admin_page.locator('.admin-workspace').bounding_box()['width'] <= width
+            assert admin_page.locator('.admin-metrics').evaluate(
+                '(el) => getComputedStyle(el).gridTemplateColumns.split(" ").length'
+            ) == 2
+            assert admin_page.locator('.admin-user-row').evaluate(
+                '(el) => getComputedStyle(el).display'
+            ) == 'grid'
+            assert admin_page.locator('.admin-actions button').count() == 3
+        settings_page = browser.new_page(viewport={'width': 390, 'height': 844})
+        settings_page.set_content(settings_html, wait_until='domcontentloaded')
+        settings_page.add_style_tag(content=base_stylesheet)
+        settings_page.add_style_tag(content=futuristic_stylesheet)
+        settings_page.add_style_tag(content=mobile_shell_match.group(1))
+        for width in (320, 360, 375, 390, 414, 430):
+            settings_page.set_viewport_size({'width': width, 'height': 844})
+            settings_page.wait_for_timeout(15)
+            fields = settings_page.locator('.settings-content .zrydy-password-field')
+            assert fields.count() == 3
+            for index in range(fields.count()):
+                field = fields.nth(index)
+                field_box = field.bounding_box()
+                input_box = field.locator('input').bounding_box()
+                show_box = field.locator('.zrydy-password-toggle').bounding_box()
+                assert field_box and input_box and show_box
+                assert input_box['x'] + input_box['width'] <= show_box['x'] + 1
+                assert show_box['x'] + show_box['width'] <= field_box['x'] + field_box['width'] + 1
+                assert abs(input_box['y'] - show_box['y']) <= 1
+            assert settings_page.evaluate(
+                'document.documentElement.scrollWidth <= window.innerWidth + 1'
+            )
         browser.close()
