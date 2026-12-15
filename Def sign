@@ -31,6 +31,18 @@ app = Flask(__name__)
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
+
+import re
+
+def is_strong_password(password):
+    if not password or len(password) < 8:
+        return False, "Password must be at least 8 characters"
+    if not re.search(r"[A-Za-z]", password):
+        return False, "Password must contain a letter"
+    if not re.search(r"[0-9]", password):
+        return False, "Password must contain a number"
+    return True, "OK"
+    
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 APP_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = Path(os.environ.get('UPLOAD_PATH', str(APP_DIR / 'uploads')))
