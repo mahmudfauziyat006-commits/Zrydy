@@ -1326,6 +1326,10 @@ def signup():
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
+         ok, msg = is_strong_password(password)
+    if not ok:
+        flash(msg, "error")
+        return redirect("/")
 
         if not full_name or not username or not email or not password:
             flash('Please fill in all fields.', 'error')
