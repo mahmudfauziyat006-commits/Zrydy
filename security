@@ -1326,6 +1326,9 @@ def signup():
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
+        if not full_name or not username or not email or not password:
+            flash('Please fill in all fields.', 'error')
+            return render_template('index.html')
         ok, msg = is_strong_password(password)
         if not ok:
             flash(msg, "error")
@@ -1360,7 +1363,6 @@ def signup():
         return redirect(url_for('dashboard'))
 
     return render_template('index.html')
-
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
@@ -1410,7 +1412,6 @@ def forgot_password():
         flash('Self-service recovery is unavailable until verified email recovery is configured. Sign in to change your password or contact support.', 'error')
     return render_template('forgot_password.html')
 
-
 @app.route('/change-password', methods=['POST'])
 @login_required
 def change_password():
@@ -1421,8 +1422,9 @@ def change_password():
     if not check_password_hash(user['password_hash'], current_password):
         flash('Current password is incorrect.', 'error')
         return redirect(url_for('profile'))
-    if len(new_password) < 12:
-        flash('Choose a new password with at least 12 characters.', 'error')
+    ok, msg = is_strong_password(new_password)
+    if not ok:
+        flash(msg, "error")
         return redirect(url_for('profile'))
     if new_password != confirm_password:
         flash('New passwords do not match.', 'error')
@@ -1433,10 +1435,10 @@ def change_password():
     db = get_db()
     db.execute(
         'UPDATE users SET password_hash = ? WHERE id = ?',
-        (generate_password_hash(new_password), session['user_id']),
+        (generate_password_hash(new_password), user['id']),
     )
     db.commit()
-    flash('Password changed successfully.', 'success')
+    flash('Password changed successfully!', 'success')
     return redirect(url_for('profile'))
 
 
