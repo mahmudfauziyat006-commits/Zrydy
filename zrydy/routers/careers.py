@@ -333,7 +333,9 @@ def register_careers_routes(app, get_db, login_required):
         interview = get_career_interview(get_db(), application_id, interview_id)
         if application is None or interview is None:
             abort(404)
-        set_career_interview_status(get_db(), application_id, interview_id, "cancelled")
+        if not set_career_interview_status(get_db(), application_id, interview_id, "cancelled"):
+            flash("This interview is no longer scheduled.", "error")
+            return redirect(url_for("careers.business_applications", slug=slug))
         create_career_notification(
             get_db(), application["applicant_user_id"], session["user_id"], "career",
             "An employer has cancelled an interview for your Zrydy Careers application.",
@@ -353,7 +355,9 @@ def register_careers_routes(app, get_db, login_required):
         ).fetchone()
         if row is None:
             abort(404)
-        set_career_interview_status(get_db(), row["application_id"], interview_id, "cancelled")
+        if not set_career_interview_status(get_db(), row["application_id"], interview_id, "cancelled"):
+            flash("This interview is no longer scheduled.", "error")
+            return redirect(url_for("careers.my_applications"))
         # Notify the employer's owner; the candidate's cancellation remains private.
         owner = get_db().execute(
             """SELECT user_id FROM business_memberships
