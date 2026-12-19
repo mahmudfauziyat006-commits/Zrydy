@@ -1,6 +1,8 @@
 """Database operations for shared business profiles and memberships."""
 from __future__ import annotations
 
+from datetime import datetime
+
 
 def create_business(db, user_id: int, profile: dict[str, object]) -> int:
     """Create an organisation and its owner membership atomically."""
@@ -92,7 +94,7 @@ def list_business_invitations(db, organisation_id: int):
 
 
 def create_business_invitation(db, organisation_id: int, email: str, role: str,
-                               invited_by: int, token_hash: str, expires_at: str) -> None:
+                               invited_by: int, token_hash: str, expires_at: datetime | str) -> None:
     db.execute(
         """UPDATE business_invitations SET revoked_at = CURRENT_TIMESTAMP
            WHERE organisation_id = ? AND lower(email) = lower(?)
