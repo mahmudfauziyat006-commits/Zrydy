@@ -16,6 +16,10 @@
         <a class="btn" href="{{ url_for('careers.business_applications', slug=business.slug) }}">Applicants</a>
       {% endif %}
       {% if business.member_role in ['owner', 'admin', 'editor'] %}<a class="btn" href="{{ url_for('market.business_enquiries', slug=business.slug) }}">Customer enquiries</a>{% endif %}
+      {% if business.member_role in ['owner', 'admin', 'editor'] %}
+        <a class="btn" href="{{ url_for('property.business_properties', slug=business.slug) }}">Manage properties</a>
+        <a class="btn" href="{{ url_for('property.business_viewings', slug=business.slug) }}">Viewing requests</a>
+      {% endif %}
       {% if can_manage %}<a class="btn" href="{{ url_for('businesses.team', slug=business.slug) }}">Manage team</a>{% endif %}
     </div>
   </div>
