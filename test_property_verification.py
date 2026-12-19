@@ -197,8 +197,8 @@ def test_property_evidence_access_is_limited_to_business_members(client):
     assert signup(client, "outsider", "outsider@example.com").status_code == 200
     assert client.get(
         f"/businesses/trust-homes/properties/{property_id}/verification"
-    ).status_code == 404
+    ).status_code == 403
     assert client.post(
         f"/businesses/trust-homes/properties/{property_id}/evidence",
         data={"evidence_type": "other"},
-    ).status_code == 404
+    ).status_code == 403
