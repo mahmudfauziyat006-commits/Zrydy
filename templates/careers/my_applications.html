@@ -1,0 +1,22 @@
+{% extends "businesses/layout.html" %}
+{% block title %}My applications · Zrydy Careers{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY CAREERS</p><h1>My applications</h1>
+  {% if applications %}
+    {% for application in applications %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
+        <p class="eyebrow">{{ application.status|title }} · Submitted {{ application.created_at }}</p>
+        <h2>{{ application.job_title }}</h2><p>{{ application.business_name }}</p>
+        <details><summary>View your application note</summary><p style="white-space:pre-line;">{{ application.cover_letter }}</p></details>
+        {% if application.status in ['submitted','shortlisted'] %}
+          <form method="post" action="{{ url_for('careers.withdraw_application', application_id=application.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">Withdraw application</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>You have not applied for a vacancy yet.</p><a href="{{ url_for('careers.index') }}">Explore opportunities</a></div>{% endif %}
+</section>
+{% endblock %}
