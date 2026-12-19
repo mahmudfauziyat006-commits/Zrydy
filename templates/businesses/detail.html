@@ -11,6 +11,10 @@
     {% if business.country_code %}<p>Country: {{ business.country_code }}</p>{% endif %}
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem;">
       <a class="btn btn-primary" href="{{ url_for('market.business_listings', slug=business.slug) }}">Manage listings</a>
+      {% if business.member_role in ['owner', 'admin', 'editor'] %}
+        <a class="btn" href="{{ url_for('careers.business_jobs', slug=business.slug) }}">Manage vacancies</a>
+        <a class="btn" href="{{ url_for('careers.business_applications', slug=business.slug) }}">Applicants</a>
+      {% endif %}
       {% if business.member_role in ['owner', 'admin', 'editor'] %}<a class="btn" href="{{ url_for('market.business_enquiries', slug=business.slug) }}">Customer enquiries</a>{% endif %}
       {% if can_manage %}<a class="btn" href="{{ url_for('businesses.team', slug=business.slug) }}">Manage team</a>{% endif %}
     </div>
