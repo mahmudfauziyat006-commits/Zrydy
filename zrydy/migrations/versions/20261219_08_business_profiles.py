@@ -77,7 +77,29 @@ def upgrade():
     )
 
 
+    op.create_table(
+        "business_invitations",
+        sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
+        sa.Column("organisation_id", sa.Integer(), sa.ForeignKey("business_organisations.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("email", sa.String(length=254), nullable=False),
+        sa.Column("role", sa.String(length=16), nullable=False),
+        sa.Column("invited_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("token_hash", sa.String(length=64), nullable=False),
+        sa.Column("expires_at", sa.DateTime(), nullable=False),
+        sa.Column("accepted_at", sa.DateTime()),
+        sa.Column("revoked_at", sa.DateTime()),
+        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.current_timestamp()),
+        sa.UniqueConstraint("token_hash", name="uq_business_invitations_token_hash"),
+        sa.CheckConstraint("role IN ('admin', 'editor', 'analyst')", name="ck_business_invitations_role"),
+    )
+    op.create_index("ix_business_invitations_org_email", "business_invitations", ["organisation_id", "email"])
+    op.create_index("ix_business_invitations_expiry", "business_invitations", ["expires_at"])
+
+
 def downgrade():
+    op.drop_index("ix_business_invitations_expiry", table_name="business_invitations")
+    op.drop_index("ix_business_invitations_org_email", table_name="business_invitations")
+    op.drop_table("business_invitations")
     op.drop_index("uq_business_membership_single_owner", table_name="business_memberships")
     op.drop_index("ix_business_memberships_org_role", table_name="business_memberships")
     op.drop_index("ix_business_memberships_user_role", table_name="business_memberships")
