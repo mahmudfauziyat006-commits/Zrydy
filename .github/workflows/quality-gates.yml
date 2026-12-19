@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/stage1-quality-gates
+      - feat/property-listings-viewings
   pull_request:
     branches:
       - main
