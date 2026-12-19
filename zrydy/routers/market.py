@@ -103,6 +103,7 @@ def register_market_routes(app, get_db, login_required):
         return render_template(
             "businesses/listings.html", business=business, listings=listings,
             can_publish=role_allows(actor_role, "publish"),
+            can_edit=role_allows(actor_role, "edit_profile"),
         )
 
     @market.route("/businesses/<slug>/listings/new", methods=["POST"])
