@@ -42,7 +42,8 @@ def create_property_listing(db, organisation_id: int, user_id: int, listing: dic
 
 def list_public_property_listings(db, search: str = "", transaction_type: str = "",
                                   property_type: str = "", country_code: str = "",
-                                  city: str = "", min_price: str = "", max_price: str = ""):
+                                  city: str = "", min_price: str = "", max_price: str = "",
+                                  price_currency: str = ""):
     clauses = ["p.status = 'published'", "o.visibility = 'public'"]
     params: list[object] = []
     if search:
@@ -61,6 +62,9 @@ def list_public_property_listings(db, search: str = "", transaction_type: str = 
     if city:
         clauses.append("lower(p.city) = lower(?)")
         params.append(city)
+    if price_currency:
+        clauses.append("p.price_currency = ?")
+        params.append(price_currency)
     if min_price:
         clauses.append("p.price_amount >= ?")
         params.append(min_price)
@@ -218,9 +222,14 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
             description TEXT NOT NULL, country_code VARCHAR(2), region VARCHAR(120),
             city VARCHAR(100) NOT NULL, neighborhood VARCHAR(120),
             bedrooms INTEGER, bathrooms INTEGER, parking_spaces INTEGER,
-            area_value NUMERIC(14,2), area_unit VARCHAR(12),
-            price_amount NUMERIC(14,2) NOT NULL, price_currency VARCHAR(3) NOT NULL,
-            price_period VARCHAR(12) NOT NULL,
+            area_value NUMERIC(14,2) CHECK (area_value IS NULL OR area_value > 0),
+            area_unit VARCHAR(12) CHECK (area_unit IS NULL OR area_unit IN ('sqm','sqft','acres','hectares')),
+            price_amount NUMERIC(14,2) NOT NULL CHECK (price_amount >= 0),
+            price_currency VARCHAR(3) NOT NULL CHECK (length(price_currency) = 3),
+            price_period VARCHAR(12) NOT NULL CHECK (price_period IN ('one_time','monthly','weekly','nightly')),
+            bedrooms INTEGER CHECK (bedrooms IS NULL OR bedrooms BETWEEN 0 AND 100),
+            bathrooms INTEGER CHECK (bathrooms IS NULL OR bathrooms BETWEEN 0 AND 100),
+            parking_spaces INTEGER CHECK (parking_spaces IS NULL OR parking_spaces BETWEEN 0 AND 500),
             status VARCHAR(12) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
             verification_status VARCHAR(12) NOT NULL DEFAULT 'unverified'
               CHECK (verification_status IN ('unverified','pending','verified','rejected')),
