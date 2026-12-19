@@ -1,3 +1,6 @@
+name: Zrydy quality gates
+
+on:
   push:
     branches:
       - main
