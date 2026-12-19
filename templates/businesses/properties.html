@@ -34,14 +34,14 @@
     {% for property in properties %}
       <article class="glass-card" style="padding:1.1rem;border-radius:16px;margin:.8rem 0;">
         <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
-          <div><p class="eyebrow">{{ property.transaction_type|title }} · {{ property.property_type|title }} · {{ property.status|title }} · {{ property.verification_status|title }}</p><h3>{{ property.title }}</h3><p>{{ property.city }}{% if property.region %}, {{ property.region }}{% endif %} · {{ property.price_currency }} {{ property.price_amount }}</p></div>
+          <div><p class="eyebrow">{{ property.transaction_type|title }} · {{ property.property_type|title }} · {{ property.status|title }} · {{ {'unverified':'Not reviewed','pending':'Under review','verified':'Evidence reviewed','rejected':'Review declined'}.get(property.verification_status, property.verification_status|title) }}</p><h3>{{ property.title }}</h3><p>{{ property.city }}{% if property.region %}, {{ property.region }}{% endif %} · {{ property.price_currency }} {{ property.price_amount }}</p></div>
           <form method="post" action="{{ url_for('property.update_property_status', slug=business.slug, property_id=property.id) }}" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="status"><option value="draft" {% if property.status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if property.status == 'published' %}selected{% endif %}>Published</option><option value="archived" {% if property.status == 'archived' %}selected{% endif %}>Archived</option></select>
             <button class="btn" type="submit">Update</button>
           </form>
         </div>
-        {% if property.status == 'published' %}<a href="{{ url_for('property.detail', property_id=property.id) }}">View public listing</a>{% endif %}
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.7rem;"><a href="{{ url_for('property.business_property_verification', slug=business.slug, property_id=property.id) }}">Manage evidence and review</a>{% if property.status == 'published' and property.verification_status != 'rejected' %}<a href="{{ url_for('property.detail', property_id=property.id) }}">View public listing</a>{% endif %}</div>
       </article>
     {% endfor %}
   {% else %}<p>No property listings yet.</p>{% endif %}

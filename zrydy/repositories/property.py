@@ -44,7 +44,7 @@ def list_public_property_listings(db, search: str = "", transaction_type: str = 
                                   property_type: str = "", country_code: str = "",
                                   city: str = "", min_price: str = "", max_price: str = "",
                                   price_currency: str = ""):
-    clauses = ["p.status = 'published'", "o.visibility = 'public'"]
+    clauses = ["p.status = 'published'", "p.verification_status <> 'rejected'", "o.visibility = 'public'"]
     params: list[object] = []
     if search:
         term = f"%{search.casefold()}%"
@@ -90,7 +90,7 @@ def get_public_property_listing(db, property_id: int):
         """SELECT p.*, o.name AS business_name, o.slug AS business_slug
            FROM property_listings p
            JOIN business_organisations o ON o.id = p.organisation_id
-           WHERE p.id = ? AND p.status = 'published' AND o.visibility = 'public'""",
+           WHERE p.id = ? AND p.status = 'published' AND p.verification_status <> 'rejected' AND o.visibility = 'public'""",
         (property_id,),
     ).fetchone()
 
@@ -209,6 +209,134 @@ def create_property_notification(db, user_id: int, actor_id: int,
     db.commit()
 
 
+
+def count_property_evidence(db, property_id: int) -> int:
+    row = db.execute(
+        "SELECT COUNT(*) AS total FROM property_verification_evidence WHERE property_id = ?",
+        (property_id,),
+    ).fetchone()
+    return int(row["total"])
+
+
+def create_property_evidence(db, organisation_id: int, property_id: int,
+                             submitted_by: int, evidence_type: str,
+                             document: dict[str, object]) -> int:
+    listing = db.execute(
+        """SELECT verification_status FROM property_listings
+           WHERE id = ? AND organisation_id = ?""",
+        (property_id, organisation_id),
+    ).fetchone()
+    if listing is None:
+        raise ValueError("Property listing was not found.")
+    row = db.execute(
+        """INSERT INTO property_verification_evidence
+           (property_id, organisation_id, submitted_by, evidence_type,
+            storage_key, original_filename, mime_type, size_bytes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (property_id, organisation_id, submitted_by, evidence_type,
+         document["storage_key"], document["original_filename"],
+         document["mime_type"], document["size_bytes"]),
+    ).fetchone()
+    previous = str(listing["verification_status"])
+    if previous != "pending":
+        db.execute(
+            """UPDATE property_listings SET verification_status = 'pending',
+               updated_at = CURRENT_TIMESTAMP WHERE id = ? AND organisation_id = ?""",
+            (property_id, organisation_id),
+        )
+    db.execute(
+        """INSERT INTO property_verification_events
+           (property_id, organisation_id, actor_id, action, previous_status, new_status, reason)
+           VALUES (?, ?, ?, 'evidence_submitted', ?, 'pending', ?)""",
+        (property_id, organisation_id, submitted_by, previous,
+         "Business submitted " + evidence_type.replace("_", " ") + " evidence."),
+    )
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_property_evidence_for_listing(db, organisation_id: int, property_id: int):
+    return db.execute(
+        """SELECT id, evidence_type, original_filename, mime_type, size_bytes,
+                  created_at FROM property_verification_evidence
+           WHERE organisation_id = ? AND property_id = ?
+           ORDER BY created_at DESC, id DESC""",
+        (organisation_id, property_id),
+    ).fetchall()
+
+
+def get_property_evidence(db, evidence_id: int):
+    return db.execute(
+        "SELECT * FROM property_verification_evidence WHERE id = ?",
+        (evidence_id,),
+    ).fetchone()
+
+
+def list_property_verification_queue(db):
+    return db.execute(
+        """SELECT p.id, p.title, p.city, p.country_code, p.verification_status,
+                  p.organisation_id, o.name AS business_name, o.slug AS business_slug,
+                  COUNT(e.id) AS evidence_count, MAX(e.created_at) AS submitted_at
+           FROM property_listings p
+           JOIN business_organisations o ON o.id = p.organisation_id
+           LEFT JOIN property_verification_evidence e ON e.property_id = p.id
+           WHERE p.verification_status = 'pending'
+           GROUP BY p.id, p.title, p.city, p.country_code, p.verification_status,
+                    p.organisation_id, o.name, o.slug
+           ORDER BY submitted_at ASC, p.id ASC"""
+    ).fetchall()
+
+
+def list_property_verification_events(db, property_id: int):
+    return db.execute(
+        """SELECT e.*, u.username AS actor_username
+           FROM property_verification_events e
+           LEFT JOIN users u ON u.id = e.actor_id
+           WHERE e.property_id = ?
+           ORDER BY e.created_at DESC, e.id DESC LIMIT 30""",
+        (property_id,),
+    ).fetchall()
+
+
+def record_property_verification_decision(db, property_id: int, organisation_id: int,
+                                          reviewer_id: int, decision: str,
+                                          reason: str) -> bool:
+    if decision not in {"verified", "rejected"}:
+        raise ValueError("Invalid property verification decision.")
+    cursor = db.execute(
+        """UPDATE property_listings SET verification_status = ?,
+           status = CASE WHEN ? = 'rejected' THEN 'draft' ELSE status END,
+           updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND organisation_id = ? AND verification_status = 'pending'
+             AND EXISTS (SELECT 1 FROM property_verification_evidence
+                         WHERE property_id = ? AND organisation_id = ?)""",
+        (decision, decision, property_id, organisation_id, property_id, organisation_id),
+    )
+    if cursor.rowcount != 1:
+        db.rollback()
+        return False
+    db.execute(
+        """INSERT INTO property_verification_events
+           (property_id, organisation_id, actor_id, action, previous_status, new_status, reason)
+           VALUES (?, ?, ?, 'review_decision', 'pending', ?, ?)""",
+        (property_id, organisation_id, reviewer_id, decision, reason),
+    )
+    db.commit()
+    return True
+
+
+def list_recent_property_verification_events(db, limit: int = 50):
+    return db.execute(
+        """SELECT e.*, p.title AS property_title, o.name AS business_name,
+                  u.username AS actor_username
+           FROM property_verification_events e
+           JOIN property_listings p ON p.id = e.property_id
+           JOIN business_organisations o ON o.id = e.organisation_id
+           LEFT JOIN users u ON u.id = e.actor_id
+           ORDER BY e.created_at DESC, e.id DESC LIMIT ?""",
+        (max(1, min(int(limit), 100)),),
+    ).fetchall()
+
 def ensure_property_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
@@ -252,6 +380,37 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         )"""
     )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_verification_evidence (
+            id {identity},
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            submitted_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            evidence_type VARCHAR(32) NOT NULL CHECK (evidence_type IN
+              ('ownership_document','agent_authority','identity_document','business_registration','other')),
+            storage_key VARCHAR(500) NOT NULL UNIQUE,
+            original_filename VARCHAR(180) NOT NULL,
+            mime_type VARCHAR(100) NOT NULL,
+            size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 15728640),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_verification_events (
+            id {identity},
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            action VARCHAR(32) NOT NULL CHECK (action IN ('evidence_submitted','review_decision')),
+            previous_status VARCHAR(12) NOT NULL,
+            new_status VARCHAR(12) NOT NULL,
+            reason VARCHAR(1000) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_evidence_listing ON property_verification_evidence (property_id, created_at)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_listing ON property_verification_events (property_id, created_at)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_org ON property_verification_events (organisation_id, created_at)")
     for statement in (
         "CREATE INDEX IF NOT EXISTS ix_property_listings_public ON property_listings (status, published_at)",
         "CREATE INDEX IF NOT EXISTS ix_property_listings_location ON property_listings (country_code, city, transaction_type, property_type)",

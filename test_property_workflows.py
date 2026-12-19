@@ -123,8 +123,8 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     assert b"Modern two bedroom apartment" not in wrong_currency.data
     details = client.get(f"/property/{property_id}")
     assert details.status_code == 200
-    assert b"unverified" in details.data.lower()
-    assert b"exact street address is not displayed publicly" in details.data.lower()
+    assert b"not reviewed" in details.data.lower()
+    assert b"not a legal guarantee" in details.data.lower()
 
     # A business member cannot submit a customer viewing request for their own listing.
     future = (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
