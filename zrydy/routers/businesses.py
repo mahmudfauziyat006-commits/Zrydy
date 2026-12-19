@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from datetime import datetime, timedelta
 
@@ -20,7 +21,7 @@ from zrydy.repositories.businesses import (
     revoke_business_invitation,
     update_business_member_role,
 )
-from zrydy.services.businesses import normalize_business_profile, normalize_business_role, role_allows
+from zrydy.services.businesses import normalize_business_profile, role_allows
 
 
 businesses = Blueprint("businesses", __name__, url_prefix="/businesses")
@@ -110,7 +111,7 @@ def register_business_routes(app, get_db, login_required):
         actor_role = require_team_permission(business["id"], "manage_members")
         email = request.form.get("email", "").strip().casefold()
         role = request.form.get("role", "editor").strip().casefold()
-        if len(email) > 254 or "@" not in email or any(ch.isspace() for ch in email):
+        if len(email) > 254 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email):
             flash("Enter a valid email address.", "error")
             return redirect(url_for("businesses.team", slug=slug))
         if role not in {"admin", "editor", "analyst"}:
@@ -131,7 +132,7 @@ def register_business_routes(app, get_db, login_required):
         create_business_invitation(
             get_db(), business["id"], email, role, session["user_id"], token_hash, expires_at
         )
-        invite_url = request.url_root.rstrip("/") + url_for(
+        invite_url = app.config["PUBLIC_BASE_URL"].rstrip("/") + url_for(
             "businesses.accept_invitation", token=raw_token
         )
         session["business_invite_link"] = invite_url
