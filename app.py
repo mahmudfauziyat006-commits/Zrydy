@@ -3310,11 +3310,6 @@ def feedback_page():
     return info_page('Feedback', 'Feedback', 'Tell us what you would like improved in the app.')
 
 
-@app.route('/careers')
-def careers_page():
-    return info_page('Careers', 'Careers', 'We are growing. Check back soon for openings.')
-
-
 @app.route('/press')
 def press_page():
     return info_page('Press', 'Press', 'Zrydy is building a mobile-first social space.')
