@@ -69,7 +69,7 @@ def normalize_listing(data: object) -> dict[str, object]:
         "category": category,
         "description": description,
         "price_type": price_type,
-        "price_amount": str(amount) if amount is not None else None,
+        "price_amount": amount,
         "price_currency": currency or None,
         "country_code": country_code,
         "city": city or None,
@@ -102,5 +102,5 @@ def normalize_enquiry_response(data: object) -> dict[str, str | None]:
     currency = str(data.get("quote_currency") or "").strip().upper()
     if amount is not None and not re.fullmatch(r"[A-Z]{3}", currency):
         raise ValueError("Choose a three-letter currency code for the quote.")
-    return {"response": response, "quote_amount": str(amount) if amount is not None else None,
+    return {"response": response, "quote_amount": amount,
             "quote_currency": currency or None}
