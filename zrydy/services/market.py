@@ -45,7 +45,7 @@ def validate_market_listing(data):
     elif amount is not None or currency_code is not None:
         raise ValueError("Use Quote or Negotiable when no fixed amount is being shown.")
 
-    if currency_code and (len(currency_code) != 3 or not currency_code.isalpha()):
+    if currency_code and (len(currency_code) != 3 or not currency_code.isascii() or not currency_code.isalpha()):
         raise ValueError("Currency must be a three-letter code.")
     # The code is syntax-checked only. Currency support and country rules must
     # be checked against maintained registries before checkout or tax use.
