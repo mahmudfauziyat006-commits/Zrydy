@@ -307,36 +307,6 @@ def create_career_notification(db, user_id: int, actor_id: int, kind: str,
 def ensure_careers_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
-        f"""CREATE TABLE IF NOT EXISTS career_documents (
-            id {identity}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            storage_key VARCHAR(500) NOT NULL UNIQUE, original_filename VARCHAR(180) NOT NULL,
-            mime_type VARCHAR(100) NOT NULL, size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )"""
-    )
-    columns = db.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'career_applications'").fetchall() if postgres else db.execute("PRAGMA table_info(career_applications)").fetchall()
-    has_cv_column = any(
-        (column["column_name"] if postgres else column["name"]) == "cv_document_id"
-        for column in columns
-    )
-    if not has_cv_column:
-        db.execute(
-            "ALTER TABLE career_applications ADD COLUMN cv_document_id INTEGER REFERENCES career_documents(id) ON DELETE SET NULL"
-        )
-    db.execute(
-        f"""CREATE TABLE IF NOT EXISTS career_interviews (
-            id {identity}, application_id INTEGER NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
-            scheduled_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
-            scheduled_at_utc VARCHAR(40) NOT NULL, timezone VARCHAR(80) NOT NULL,
-            duration_minutes INTEGER NOT NULL DEFAULT 45 CHECK (duration_minutes IN (15, 30, 45, 60, 90, 120)),
-            interview_type VARCHAR(12) NOT NULL CHECK (interview_type IN ('video','phone','in_person')),
-            location_or_link VARCHAR(500) NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
-            status VARCHAR(12) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled','completed')),
-            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )"""
-    )
-    db.execute(
         f"""CREATE TABLE IF NOT EXISTS career_profiles (
             id {identity}, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
             headline VARCHAR(120) NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
@@ -373,6 +343,39 @@ def ensure_careers_schema(db, postgres: bool = False) -> None:
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (job_id, applicant_user_id)
+        )"""
+    )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS career_documents (
+            id {identity}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            storage_key VARCHAR(500) NOT NULL UNIQUE, original_filename VARCHAR(180) NOT NULL,
+            mime_type VARCHAR(100) NOT NULL, size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    columns = (
+        db.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'career_applications'").fetchall()
+        if postgres else db.execute("PRAGMA table_info(career_applications)").fetchall()
+    )
+    has_cv_column = any(
+        (column["column_name"] if postgres else column["name"]) == "cv_document_id"
+        for column in columns
+    )
+    if not has_cv_column:
+        db.execute(
+            "ALTER TABLE career_applications ADD COLUMN cv_document_id INTEGER REFERENCES career_documents(id) ON DELETE SET NULL"
+        )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS career_interviews (
+            id {identity}, application_id INTEGER NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+            scheduled_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            scheduled_at_utc VARCHAR(40) NOT NULL, timezone VARCHAR(80) NOT NULL,
+            duration_minutes INTEGER NOT NULL DEFAULT 45 CHECK (duration_minutes IN (15, 30, 45, 60, 90, 120)),
+            interview_type VARCHAR(12) NOT NULL CHECK (interview_type IN ('video','phone','in_person')),
+            location_or_link VARCHAR(500) NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
+            status VARCHAR(12) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled','completed')),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         )"""
     )
     for statement in (
