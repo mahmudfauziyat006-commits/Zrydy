@@ -138,7 +138,7 @@ def create_career_application(db, job, applicant_user_id: int, cover_letter: str
 
 def list_user_career_applications(db, user_id: int):
     return db.execute(
-        """SELECT a.id, a.status, a.cover_letter, a.created_at, a.updated_at,
+        """SELECT a.id, a.status, a.cover_letter, a.cv_document_id, a.created_at, a.updated_at,
                   j.title AS job_title, j.id AS job_id, o.name AS business_name
            FROM career_applications a
            JOIN career_jobs j ON j.id = a.job_id
