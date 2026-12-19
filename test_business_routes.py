@@ -12,6 +12,7 @@ def client(tmp_path):
     app.config["DATABASE_URL"] = ""
     app.config["DATABASE"] = str(tmp_path / "business-routes.db")
     app.config["SECRET_KEY"] = "business-routes-test-secret"
+    app.config["PUBLIC_BASE_URL"] = "https://zrydy.example.test"
     init_db()
     with app.test_client() as test_client:
         yield test_client
@@ -41,12 +42,7 @@ def test_business_creation_and_team_invitation_acceptance(client):
         follow_redirects=True,
     )
     assert created.status_code == 200
-    with client.session_transaction() as session_state:
-        owner_id = session_state.get("user_id")
-    with app.app_context():
-        organisations = [dict(row) for row in get_db().execute("SELECT id, name, slug, visibility, created_by FROM business_organisations").fetchall()]
-        memberships = [dict(row) for row in get_db().execute("SELECT organisation_id, user_id, role FROM business_memberships").fetchall()]
-    assert b"Northstar Routes" in created.data, f"final path={created.request.path}; owner_id={owner_id}; organisations={organisations}; memberships={memberships}; redirects={[response.location for response in created.history]}"
+    assert b"Northstar Routes" in created.data
 
     invite = client.post(
         "/businesses/northstar-routes/team/invite",
