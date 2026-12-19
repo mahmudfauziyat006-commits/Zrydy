@@ -45,7 +45,8 @@ def test_invalid_values_fall_back_safely():
 
 
 def test_language_tag_casing_is_canonicalized():
-    assert normalize_language_tag("ZH-hant-tw") == "zh-Hant-tw"
+    # BCP 47 region subtags are uppercase; script subtags are title case.
+    assert normalize_language_tag("ZH-hant-tw") == "zh-Hant-TW"
     assert normalize_language_tag("fr") == "fr"
 
 
