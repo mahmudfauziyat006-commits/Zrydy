@@ -103,6 +103,7 @@ production_mode = os.environ.get('APP_ENV', '').lower() == 'production' or os.en
 if production_mode and not secret_key:
     raise RuntimeError('SECRET_KEY must be configured in production.')
 app.config['SECRET_KEY'] = secret_key or 'local-development-secret-key'
+app.config['PUBLIC_BASE_URL'] = os.environ.get('PUBLIC_BASE_URL', '').strip().rstrip('/') or ('https://zrydy-1j1b.onrender.com' if production_mode else 'http://localhost:5000')
 app.config['SESSION_COOKIE_SECURE'] = production_mode
 app.config['SESSION_COOKIE_NAME'] = 'zrydy_session'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -566,6 +567,7 @@ def init_db():
     with app.app_context():
         if app.config['DATABASE_URL']:
             init_postgres_db()
+            ensure_business_schema(get_db(), postgres=True)
             return
         db = get_db()
         db.execute(
@@ -822,6 +824,7 @@ def init_db():
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
+        ensure_business_schema(db, postgres=False)
 
 
 def get_user_by_username(username):
@@ -3332,8 +3335,14 @@ def logout():
     session.clear()
     return redirect(url_for('login'))
 
+from zrydy.repositories.businesses import ensure_business_schema
+from zrydy.routers.businesses import register_business_routes
+
+register_business_routes(app, get_db, login_required)
 
 init_db()
+with app.app_context():
+    ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
 
 
 if __name__ == '__main__':

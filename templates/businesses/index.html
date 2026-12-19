@@ -1,0 +1,27 @@
+{% extends "businesses/layout.html" %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <header style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div><p class="eyebrow">ZRYDY MARKET</p><h1>Your business profiles</h1><p>Manage the businesses you own or help operate.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('businesses.new') }}">Create business</a>
+  </header>
+  {% if businesses %}
+    <div class="business-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.5rem;">
+      {% for business in businesses %}
+        <article class="glass-card" style="padding:1.25rem;border-radius:18px;">
+          <p class="eyebrow">{{ business.business_type|title }} · {{ business.role|title }}</p>
+          <h2><a href="{{ url_for('businesses.detail', slug=business.slug) }}">{{ business.name }}</a></h2>
+          <p>{{ business.description or 'Add a description to introduce your business.' }}</p>
+          <small>{{ business.visibility|title }} profile</small>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card" style="padding:2rem;border-radius:18px;margin-top:1.5rem;">
+      <h2>Your business journey starts here</h2>
+      <p>Create a business profile to represent your company, showcase what it does, and later invite trusted team members.</p>
+      <a class="btn btn-primary" href="{{ url_for('businesses.new') }}">Create your first business</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
