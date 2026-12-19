@@ -41,7 +41,7 @@ def test_business_creation_and_team_invitation_acceptance(client):
         follow_redirects=True,
     )
     assert created.status_code == 200
-    assert b"Northstar Routes" in created.data
+    assert b"Northstar Routes" in created.data, f"final path={created.request.path}; redirects={[response.location for response in created.history]}"
 
     invite = client.post(
         "/businesses/northstar-routes/team/invite",
