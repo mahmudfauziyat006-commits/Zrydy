@@ -116,3 +116,37 @@ def test_business_slug_and_website_validation():
         validate_business_profile("Northstar", "northstar", "Retail", website="javascript:alert(1)")
     profile = validate_business_profile("Northstar", "northstar", "Retail", website="https://example.com")
     assert profile["slug"] == "northstar"
+
+
+def test_admin_cannot_promote_or_remove_other_admins(business_client):
+    client, owner_id, teammate_id = business_client
+    create_business(client)
+    client.post(
+        "/business/northstar-creative/team",
+        data={"username": "teammate", "role": "admin"},
+    )
+    with client.session_transaction() as session:
+        session["user_id"] = teammate_id
+
+    response = client.post(
+        "/business/northstar-creative/team",
+        data={"username": "outsider", "role": "admin"},
+    )
+    assert response.status_code == 403
+
+    with app.app_context():
+        outsider_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'outsider'"
+        ).fetchone()["id"]
+    with client.session_transaction() as session:
+        session["user_id"] = owner_id
+    client.post(
+        "/business/northstar-creative/team",
+        data={"username": "outsider", "role": "admin"},
+    )
+    with client.session_transaction() as session:
+        session["user_id"] = teammate_id
+    response = client.post(
+        f"/business/northstar-creative/team/{outsider_id}/remove",
+    )
+    assert response.status_code == 403
