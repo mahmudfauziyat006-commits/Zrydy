@@ -3,6 +3,13 @@
 {% block content %}
 <section class="page-shell" style="max-width:950px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY PROPERTY · {{ listing.transaction_type|title }} · {{ listing.property_type|title }}</p>
+  {% if images %}
+    <section aria-label="Property photo gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.7rem;margin:1rem 0;">
+      {% for image in images %}
+        <img src="{{ image.url }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;">
+      {% endfor %}
+    </section>
+  {% endif %}
   <article class="glass-card" style="padding:2rem;border-radius:20px;">
     <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:start;">
       <div><h1>{{ listing.title }}</h1><p>{{ listing.neighborhood or listing.city }}{% if listing.region %}, {{ listing.region }}{% endif %}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p></div>
@@ -17,7 +24,8 @@
       {% if listing.area_value %}<span>{{ listing.area_value }} {{ listing.area_unit }}</span>{% endif %}
     </div>
     <h3>Property details</h3><p style="white-space:pre-line;">{{ listing.description }}</p>
-    <p class="caption">Zrydy's evidence review checks documents submitted to the platform; it is not a legal guarantee of title, ownership, identity or agent authority. Independently verify all details, fees and contract terms before paying or signing.</p>
+    {% if listing.latitude is not none and listing.longitude is not none %}<p><a href="https://www.openstreetmap.org/?mlat={{ listing.latitude }}&mlon={{ listing.longitude }}#map=16/{{ listing.latitude }}/{{ listing.longitude }}" target="_blank" rel="noopener noreferrer">View approximate area on OpenStreetMap</a></p>{% endif %}
+    <p class="caption">Zrydy's evidence review checks documents submitted to the platform; it is not a legal guarantee of title, ownership, identity or agent authority. Map pins are approximate. Independently verify all details, fees and contract terms before paying or signing.</p>
   </article>
   {% if session.get('user_id') %}
     <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">

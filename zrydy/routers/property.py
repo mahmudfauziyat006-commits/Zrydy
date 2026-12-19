@@ -10,13 +10,17 @@ from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.property import (
     cancel_user_property_viewing,
     count_property_evidence,
+    count_property_images,
     create_property_evidence,
+    create_property_image,
+    delete_property_image,
     create_property_listing,
     create_property_notification,
     create_property_viewing_request,
     get_business_property_listing,
     get_business_property_viewing,
     get_property_evidence,
+    get_property_image,
     get_public_property_listing,
     list_business_property_listings,
     list_business_property_viewings,
@@ -24,6 +28,10 @@ from zrydy.repositories.property import (
     list_property_verification_events,
     list_property_verification_queue,
     list_recent_property_verification_events,
+    list_property_images_for_business,
+    list_public_property_images,
+    set_property_image_cover,
+    update_property_coordinates,
     list_public_property_listings,
     list_user_property_viewings,
     set_property_listing_status,
@@ -36,8 +44,13 @@ from zrydy.services.property_evidence import (
     private_property_evidence_path,
     store_private_property_evidence,
 )
+from zrydy.services.property_images import (
+    public_property_image_path,
+    store_public_property_image,
+)
 from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.property import (
+    normalize_property_coordinates,
     normalize_property_listing,
     normalize_viewing_request,
     normalize_viewing_response,
@@ -134,8 +147,18 @@ def register_property_routes(app, get_db, login_required):
             get_db(), search, transaction_type, property_type,
             country_code, city, minimum, maximum, price_currency,
         )
+        map_points = [
+            {
+                "id": item["id"], "title": item["title"],
+                "latitude": float(item["latitude"]),
+                "longitude": float(item["longitude"]),
+                "url": url_for("property.detail", property_id=item["id"]),
+            }
+            for item in properties
+            if item["latitude"] is not None and item["longitude"] is not None
+        ]
         return render_template(
-            "property/index.html", properties=properties, search=search,
+            "property/index.html", properties=properties, map_points=map_points, search=search,
             transaction_type=transaction_type, property_type=property_type,
             country_code=country_code, city=city, min_price=minimum, max_price=maximum,
             price_currency=price_currency,
@@ -146,7 +169,16 @@ def register_property_routes(app, get_db, login_required):
         listing = get_public_property_listing(get_db(), property_id)
         if listing is None:
             abort(404)
-        return render_template("property/detail.html", listing=listing)
+        images = []
+        for item in list_public_property_images(get_db(), property_id):
+            image = dict(item)
+            image["url"] = (
+                media_storage.public_url(image["storage_key"])
+                if media_storage.enabled
+                else url_for("property.public_property_image", image_id=image["id"])
+            )
+            images.append(image)
+        return render_template("property/detail.html", listing=listing, images=images)
 
     @property_bp.route("/property/<int:property_id>/viewings", methods=["POST"])
     @login_required
@@ -245,6 +277,169 @@ def register_property_routes(app, get_db, login_required):
         flash("Property listing created. Its public status is currently unverified.", "success")
         return redirect(url_for("property.business_properties", slug=slug))
 
+
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery", methods=["GET"])
+    @login_required
+    def business_property_gallery(slug, property_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        listing = get_business_property_listing(get_db(), business["id"], property_id)
+        if listing is None:
+            abort(404)
+        images = list_property_images_for_business(get_db(), business["id"], property_id)
+        return render_template(
+            "businesses/property_gallery.html", business=business,
+            listing=listing, images=images,
+        )
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery", methods=["POST"])
+    @login_required
+    def upload_property_image(slug, property_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        listing = get_business_property_listing(get_db(), business["id"], property_id)
+        if listing is None:
+            abort(404)
+        if listing["status"] != "published" or business["visibility"] != "public":
+            flash("Publish the property and make its business profile public before adding public gallery photos.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        if count_property_images(get_db(), property_id) >= 8:
+            flash("This listing already has the maximum of eight photos.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        upload = request.files.get("property_image")
+        if upload is None or not upload.filename:
+            flash("Choose a JPG, PNG or WebP photo.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        alt_text = request.form.get("alt_text", "").strip()
+        if len(alt_text) > 250:
+            flash("Photo description must be 250 characters or fewer.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        image = None
+        try:
+            image = store_public_property_image(upload)
+            image_id = create_property_image(
+                get_db(), business["id"], property_id, session["user_id"], image, alt_text,
+            )
+            if count_property_images(get_db(), property_id) == 1 or request.form.get("make_cover") == "1":
+                set_property_image_cover(get_db(), business["id"], property_id, image_id)
+        except (ValueError, MediaStorageError) as exc:
+            if image is not None:
+                try:
+                    if media_storage.enabled:
+                        media_storage.delete("public", image["storage_key"])
+                    else:
+                        from zrydy.services.property_images import public_property_image_path
+                        public_property_image_path(image["storage_key"]).unlink(missing_ok=True)
+                except Exception:
+                    current_app.logger.exception("Orphaned Property photo cleanup failed.")
+            flash(str(exc), "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        except Exception:
+            get_db().rollback()
+            current_app.logger.exception("Property photo metadata could not be saved.")
+            try:
+                if image is not None and media_storage.enabled:
+                    media_storage.delete("public", image["storage_key"])
+                elif image is not None:
+                    public_property_image_path(image["storage_key"]).unlink(missing_ok=True)
+            except Exception:
+                current_app.logger.exception("Orphaned Property photo cleanup failed.")
+            flash("The property photo could not be saved. Please try again.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        flash("Property photo added to the public gallery.", "success")
+        return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/map-location", methods=["POST"])
+    @login_required
+    def update_property_map_location(slug, property_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        if get_business_property_listing(get_db(), business["id"], property_id) is None:
+            abort(404)
+        try:
+            latitude, longitude = normalize_property_coordinates(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        update_property_coordinates(get_db(), business["id"], property_id, latitude, longitude)
+        flash("Approximate map location updated.", "success")
+        return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery/<int:image_id>/cover", methods=["POST"])
+    @login_required
+    def make_property_image_cover(slug, property_id, image_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        if not set_property_image_cover(get_db(), business["id"], property_id, image_id):
+            abort(404)
+        flash("Gallery cover photo updated.", "success")
+        return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery/<int:image_id>/delete", methods=["POST"])
+    @login_required
+    def remove_property_image(slug, property_id, image_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        image = get_property_image(get_db(), image_id)
+        if image is None or int(image["organisation_id"]) != int(business["id"]) or int(image["property_id"]) != int(property_id):
+            abort(404)
+        try:
+            if media_storage.enabled:
+                media_storage.delete("public", image["storage_key"])
+            else:
+                public_property_image_path(image["storage_key"]).unlink(missing_ok=True)
+        except (MediaStorageError, OSError, ValueError):
+            current_app.logger.exception("Property photo could not be removed from storage.")
+            flash("The photo could not be removed from storage. Please try again.", "error")
+            return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+        delete_property_image(get_db(), business["id"], property_id, image_id)
+        remaining = list_property_images_for_business(get_db(), business["id"], property_id)
+        if remaining and not any(item["is_cover"] for item in remaining):
+            set_property_image_cover(get_db(), business["id"], property_id, remaining[0]["id"])
+        flash("Property photo removed.", "success")
+        return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery/images/<int:image_id>", methods=["GET"])
+    @login_required
+    def business_property_image(slug, property_id, image_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        image = get_property_image(get_db(), image_id)
+        if image is None or int(image["organisation_id"]) != int(business["id"]) or int(image["property_id"]) != int(property_id):
+            abort(404)
+        if media_storage.enabled:
+            return redirect(media_storage.public_url(image["storage_key"]), code=302)
+        try:
+            path = public_property_image_path(image["storage_key"])
+        except ValueError:
+            abort(404)
+        if not path.is_file():
+            abort(404)
+        response = send_file(path, mimetype=image["mime_type"], as_attachment=False, max_age=0)
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @property_bp.route("/property/images/<int:image_id>", methods=["GET"])
+    def public_property_image(image_id):
+        image = get_property_image(get_db(), image_id)
+        if image is None or get_public_property_listing(get_db(), image["property_id"]) is None:
+            abort(404)
+        if media_storage.enabled:
+            return redirect(media_storage.public_url(image["storage_key"]), code=302)
+        try:
+            path = public_property_image_path(image["storage_key"])
+        except ValueError:
+            abort(404)
+        if not path.is_file():
+            abort(404)
+        response = send_file(
+            path, mimetype=image["mime_type"], as_attachment=False, max_age=3600,
+        )
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @property_bp.route("/businesses/<slug>/properties/<int:property_id>/verification", methods=["GET"])
     @login_required

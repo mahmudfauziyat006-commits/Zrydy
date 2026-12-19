@@ -29,8 +29,19 @@ This feature adds a property discovery and viewing-request workflow to the exist
 - Submission and review decisions are recorded in a property verification event history with actor, status transition, reason and timestamp.
 - Public “Evidence reviewed” wording means Zrydy reviewed submitted documents. It is not a legal certification of ownership, title, identity, planning permission, absence of disputes, or agent authority.
 
+## Photo galleries and approximate map discovery
+- Published public listings can show up to eight public gallery photos.
+- JPG, PNG and WebP images are signature-checked, decoded, re-encoded and stripped of EXIF metadata before storage. Each upload is capped at 8 MB and 25 million pixels.
+- Production gallery photos use the configured public Supabase bucket. Development has a local upload fallback; production refuses uploads when public storage is not configured.
+- Business members can manage the gallery, choose a cover photo, remove photos and set alternative text.
+- Map coordinates are optional and must be entered by the business. The platform does not geocode private addresses.
+- Coordinates are rounded to three decimal places (approximately 100 metres at the equator) before saving. Listings without coordinates remain discoverable in the normal list.
+- The map uses Leaflet and OpenStreetMap tiles with attribution. The standard OpenStreetMap tile service is suitable only for modest use and must be replaced with an appropriate tile provider or self-hosted tiles before substantial commercial traffic. Tile availability is not guaranteed by Zrydy.
+
+Public gallery photos are public media. Businesses are warned not to upload private documents, sensitive location details, or images of people without permission. Property evidence documents remain in private storage and are never part of the public gallery.
+
 ## Not included yet
-Property photo/video galleries, map-based discovery, automated document authenticity checks, independent registry integrations, formal agent identity checks, saved searches, listing alerts, availability calendars, and payment-provider integrations remain future work.
+Automated document authenticity checks, independent registry integrations, formal agent identity checks, saved searches, listing alerts, availability calendars, and payment-provider integrations remain future work.
 
 ## Release safety
 The schema is additive and has an ownership marker for safe downgrade behavior. SQLite and PostgreSQL startup provisioning is idempotent. This work is stacked on the current Careers and business foundation branches and has not been deployed to production.
