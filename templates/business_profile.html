@@ -26,6 +26,7 @@
   <main id="main-content" class="business-page">
     <p class="business-eyebrow">{{ business['category'] }} · BUSINESS PROFILE</p>
     <h1>{{ business['name'] }}</h1>
+    {% if membership %}<p><a href="{{ url_for('business_market_page', slug=business['slug']) }}">Open Market workspace →</a></p>{% endif %}
     <p class="business-description">{{ business['description'] or 'This business is building its presence on Zrydy.' }}</p>
     {% if business['website'] %}<p><a href="{{ business['website'] }}" target="_blank" rel="noopener noreferrer">Visit business website ↗</a></p>{% endif %}
     <p class="muted">Owned by {{ business['owner_name'] }} · {{ business['team_size'] }} team members</p>
