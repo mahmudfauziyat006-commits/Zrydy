@@ -23,16 +23,16 @@ def create_property_listing(db, organisation_id: int, user_id: int, listing: dic
     row = db.execute(
         """INSERT INTO property_listings
            (organisation_id, created_by, title, slug, transaction_type, property_type,
-            description, country_code, region, city, neighborhood, bedrooms, bathrooms,
-            parking_spaces, area_value, area_unit, price_amount, price_currency,
+            description, country_code, region, city, neighborhood, latitude, longitude,
+            bedrooms, bathrooms, parking_spaces, area_value, area_unit, price_amount, price_currency,
             price_period, status, published_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                    CASE WHEN ? = 'published' THEN CURRENT_TIMESTAMP ELSE NULL END)
            RETURNING id""",
         (organisation_id, user_id, listing["title"], slug, listing["transaction_type"],
          listing["property_type"], listing["description"], listing["country_code"],
-         listing["region"], listing["city"], listing["neighborhood"], listing["bedrooms"],
-         listing["bathrooms"], listing["parking_spaces"], listing["area_value"],
+         listing["region"], listing["city"], listing["neighborhood"], listing["latitude"],
+         listing["longitude"], listing["bedrooms"], listing["bathrooms"], listing["parking_spaces"], listing["area_value"],
          listing["area_unit"], listing["price_amount"], listing["price_currency"],
          listing["price_period"], listing["status"], listing["status"]),
     ).fetchone()
@@ -74,7 +74,7 @@ def list_public_property_listings(db, search: str = "", transaction_type: str = 
     return db.execute(
         """SELECT p.id, p.title, p.slug, p.transaction_type, p.property_type,
                   p.description, p.country_code, p.region, p.city, p.neighborhood,
-                  p.bedrooms, p.bathrooms, p.parking_spaces, p.area_value, p.area_unit,
+                  p.latitude, p.longitude, p.bedrooms, p.bathrooms, p.parking_spaces, p.area_value, p.area_unit,
                   p.price_amount, p.price_currency, p.price_period, p.verification_status,
                   o.name AS business_name, o.slug AS business_slug
            FROM property_listings p
@@ -337,6 +337,103 @@ def list_recent_property_verification_events(db, limit: int = 50):
         (max(1, min(int(limit), 100)),),
     ).fetchall()
 
+
+def update_property_coordinates(db, organisation_id: int, property_id: int,
+                                latitude, longitude) -> bool:
+    cursor = db.execute(
+        """UPDATE property_listings SET latitude = ?, longitude = ?,
+           updated_at = CURRENT_TIMESTAMP
+           WHERE organisation_id = ? AND id = ?""",
+        (latitude, longitude, organisation_id, property_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def count_property_images(db, property_id: int) -> int:
+    row = db.execute(
+        "SELECT COUNT(*) AS total FROM property_images WHERE property_id = ?",
+        (property_id,),
+    ).fetchone()
+    return int(row["total"])
+
+
+def create_property_image(db, organisation_id: int, property_id: int,
+                           uploaded_by: int, image: dict[str, object],
+                           alt_text: str = "") -> int:
+    row = db.execute(
+        """INSERT INTO property_images
+           (property_id, organisation_id, uploaded_by, storage_key,
+            original_filename, mime_type, size_bytes, alt_text)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (property_id, organisation_id, uploaded_by, image["storage_key"],
+         image["original_filename"], image["mime_type"], image["size_bytes"], alt_text),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_property_images_for_business(db, organisation_id: int, property_id: int):
+    return db.execute(
+        """SELECT id, property_id, original_filename, mime_type, size_bytes,
+                  alt_text, is_cover, sort_order, created_at
+           FROM property_images WHERE organisation_id = ? AND property_id = ?
+           ORDER BY is_cover DESC, sort_order, id""",
+        (organisation_id, property_id),
+    ).fetchall()
+
+
+def list_public_property_images(db, property_id: int):
+    return db.execute(
+        """SELECT i.id, i.property_id, i.storage_key, i.original_filename,
+                  i.mime_type, i.alt_text, i.is_cover, i.sort_order
+           FROM property_images i
+           JOIN property_listings p ON p.id = i.property_id
+           JOIN business_organisations o ON o.id = p.organisation_id
+           WHERE i.property_id = ? AND p.status = 'published'
+             AND p.verification_status <> 'rejected' AND o.visibility = 'public'
+           ORDER BY i.is_cover DESC, i.sort_order, i.id""",
+        (property_id,),
+    ).fetchall()
+
+
+def get_property_image(db, image_id: int):
+    return db.execute(
+        "SELECT * FROM property_images WHERE id = ?", (image_id,)
+    ).fetchone()
+
+
+def set_property_image_cover(db, organisation_id: int, property_id: int,
+                             image_id: int) -> bool:
+    image = db.execute(
+        """SELECT id FROM property_images
+           WHERE id = ? AND organisation_id = ? AND property_id = ?""",
+        (image_id, organisation_id, property_id),
+    ).fetchone()
+    if image is None:
+        return False
+    db.execute(
+        "UPDATE property_images SET is_cover = 0 WHERE organisation_id = ? AND property_id = ?",
+        (organisation_id, property_id),
+    )
+    db.execute(
+        "UPDATE property_images SET is_cover = 1 WHERE id = ? AND organisation_id = ?",
+        (image_id, organisation_id),
+    )
+    db.commit()
+    return True
+
+
+def delete_property_image(db, organisation_id: int, property_id: int,
+                          image_id: int) -> bool:
+    cursor = db.execute(
+        """DELETE FROM property_images
+           WHERE id = ? AND organisation_id = ? AND property_id = ?""",
+        (image_id, organisation_id, property_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
 def ensure_property_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
@@ -349,6 +446,8 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
             property_type VARCHAR(16) NOT NULL CHECK (property_type IN ('house','apartment','land','commercial','office','warehouse','other')),
             description TEXT NOT NULL, country_code VARCHAR(2), region VARCHAR(120),
             city VARCHAR(100) NOT NULL, neighborhood VARCHAR(120),
+            latitude NUMERIC(9,3) CHECK (latitude IS NULL OR latitude BETWEEN -90 AND 90),
+            longitude NUMERIC(9,3) CHECK (longitude IS NULL OR longitude BETWEEN -180 AND 180),
             area_value NUMERIC(14,2) CHECK (area_value IS NULL OR area_value > 0),
             area_unit VARCHAR(12) CHECK (area_unit IS NULL OR area_unit IN ('sqm','sqft','acres','hectares')),
             price_amount NUMERIC(14,2) NOT NULL CHECK (price_amount >= 0),
@@ -365,6 +464,17 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
             UNIQUE (organisation_id, slug)
         )"""
     )
+    if postgres:
+        db.execute("ALTER TABLE property_listings ADD COLUMN IF NOT EXISTS latitude NUMERIC(9,3)")
+        db.execute("ALTER TABLE property_listings ADD COLUMN IF NOT EXISTS longitude NUMERIC(9,3)")
+    else:
+        existing_columns = {
+            row["name"] for row in db.execute("PRAGMA table_info(property_listings)").fetchall()
+        }
+        if "latitude" not in existing_columns:
+            db.execute("ALTER TABLE property_listings ADD COLUMN latitude NUMERIC(9,3)")
+        if "longitude" not in existing_columns:
+            db.execute("ALTER TABLE property_listings ADD COLUMN longitude NUMERIC(9,3)")
     db.execute(
         f"""CREATE TABLE IF NOT EXISTS property_viewing_requests (
             id {identity},
@@ -411,6 +521,23 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_evidence_listing ON property_verification_evidence (property_id, created_at)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_listing ON property_verification_events (property_id, created_at)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_org ON property_verification_events (organisation_id, created_at)")
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_images (
+            id {identity},
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            uploaded_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            storage_key VARCHAR(500) NOT NULL UNIQUE,
+            original_filename VARCHAR(180) NOT NULL,
+            mime_type VARCHAR(100) NOT NULL,
+            size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 8388608),
+            alt_text VARCHAR(250) NOT NULL DEFAULT '',
+            is_cover INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_images_gallery ON property_images (property_id, is_cover, sort_order, id)")
     for statement in (
         "CREATE INDEX IF NOT EXISTS ix_property_listings_public ON property_listings (status, published_at)",
         "CREATE INDEX IF NOT EXISTS ix_property_listings_location ON property_listings (country_code, city, transaction_type, property_type)",
