@@ -95,7 +95,7 @@ class SupabaseMediaStorage:
             f"{quote(self.public_bucket, safe='')}/{quote(key, safe='/')}"
         )
 
-    def signed_private_url(self, key: str, expires_in: int = 300) -> str:
+    def signed_private_url(self, key: str, expires_in: int = 300, download: bool = False) -> str:
         if not self.enabled:
             raise MediaStorageError("Supabase Storage is not configured.")
         endpoint = (
@@ -106,7 +106,7 @@ class SupabaseMediaStorage:
             with httpx.Client(timeout=self.timeout) as client:
                 response = client.post(
                     endpoint,
-                    json={"expiresIn": max(60, min(int(expires_in), 900))},
+                    json={"expiresIn": max(60, min(int(expires_in), 900)), **({"download": True} if download else {})},
                     headers={
                         "apikey": self.key,
                         "Authorization": f"Bearer {self.key}",
