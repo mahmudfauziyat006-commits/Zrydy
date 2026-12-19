@@ -15,6 +15,7 @@
   {% include "_zrydy_shell.html" %}
   <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('market_page') }}">Market</a><a href="{{ url_for('business_profile_page', slug=listing['business_slug']) }}">{{ listing['business_name'] }}</a></div></nav>
   <main id="main-content" class="listing-page">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
     <section class="listing-panel">
       <p class="market-eyebrow">{{ listing['listing_type']|title }} · {{ listing['category'] }}</p>
       <h1>{{ listing['title'] }}</h1>
