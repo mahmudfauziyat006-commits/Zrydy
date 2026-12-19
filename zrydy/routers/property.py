@@ -11,9 +11,13 @@ from zrydy.repositories.property import (
     cancel_user_property_viewing,
     count_property_evidence,
     count_property_images,
+    count_user_property_searches,
     create_property_evidence,
     create_property_image,
+    create_property_search_alert_event,
+    create_user_property_search,
     delete_property_image,
+    delete_user_property_search,
     create_property_listing,
     create_property_notification,
     create_property_viewing_request,
@@ -30,7 +34,10 @@ from zrydy.repositories.property import (
     list_recent_property_verification_events,
     list_property_images_for_business,
     list_public_property_images,
+    list_alert_enabled_property_searches,
+    list_user_property_searches,
     set_property_image_cover,
+    set_user_property_search_alert,
     update_property_coordinates,
     list_public_property_listings,
     list_user_property_viewings,
@@ -52,6 +59,8 @@ from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.property import (
     normalize_property_coordinates,
     normalize_property_listing,
+    normalize_saved_property_search,
+    property_search_matches,
     normalize_viewing_request,
     normalize_viewing_response,
 )
@@ -79,6 +88,21 @@ def register_property_routes(app, get_db, login_required):
         if user is None or not user["is_admin"]:
             abort(403)
         return True
+
+    def notify_saved_search_matches(property_id):
+        listing = get_public_property_listing(get_db(), property_id)
+        if listing is None:
+            return
+        for saved_search in list_alert_enabled_property_searches(get_db()):
+            if not property_search_matches(saved_search, listing):
+                continue
+            if not create_property_search_alert_event(get_db(), saved_search["id"], property_id):
+                continue
+            create_property_notification(
+                get_db(), saved_search["user_id"], listing["created_by"],
+                "A new Zrydy Property listing matches your saved search: " + saved_search["name"] + ".",
+                url_for("property.detail", property_id=property_id),
+            )
 
     def send_private_evidence(document):
         if media_storage.enabled:
@@ -216,6 +240,45 @@ def register_property_routes(app, get_db, login_required):
         flash("Your viewing request has been sent privately to the property business.", "success")
         return redirect(url_for("property.my_viewings"))
 
+
+    @property_bp.route("/property/saved-searches", methods=["GET"])
+    @login_required
+    def saved_searches():
+        searches = list_user_property_searches(get_db(), session["user_id"])
+        return render_template("property/saved_searches.html", searches=searches)
+
+    @property_bp.route("/property/saved-searches", methods=["POST"])
+    @login_required
+    def save_search():
+        if count_user_property_searches(get_db(), session["user_id"]) >= 20:
+            flash("You can save up to 20 Property searches.", "error")
+            return redirect(url_for("property.saved_searches"))
+        try:
+            saved = normalize_saved_property_search(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("property.index"))
+        create_user_property_search(get_db(), session["user_id"], saved)
+        flash("Property search saved.", "success")
+        return redirect(url_for("property.saved_searches"))
+
+    @property_bp.route("/property/saved-searches/<int:search_id>/alerts", methods=["POST"])
+    @login_required
+    def toggle_saved_search_alerts(search_id):
+        enabled = request.form.get("enabled", "0").strip() == "1"
+        if not set_user_property_search_alert(get_db(), session["user_id"], search_id, enabled):
+            abort(404)
+        flash("Saved-search alerts updated.", "success")
+        return redirect(url_for("property.saved_searches"))
+
+    @property_bp.route("/property/saved-searches/<int:search_id>/delete", methods=["POST"])
+    @login_required
+    def remove_saved_search(search_id):
+        if not delete_user_property_search(get_db(), session["user_id"], search_id):
+            abort(404)
+        flash("Saved Property search deleted.", "success")
+        return redirect(url_for("property.saved_searches"))
+
     @property_bp.route("/property/my-viewings", methods=["GET"])
     @login_required
     def my_viewings():
@@ -273,7 +336,9 @@ def register_property_routes(app, get_db, login_required):
             return redirect(url_for("property.business_properties", slug=slug))
         if listing["status"] == "published" and not role_allows(role, "publish"):
             abort(403)
-        create_property_listing(get_db(), business["id"], session["user_id"], listing)
+        property_id = create_property_listing(get_db(), business["id"], session["user_id"], listing)
+        if listing["status"] == "published":
+            notify_saved_search_matches(property_id)
         flash("Property listing created. Its public status is currently unverified.", "success")
         return redirect(url_for("property.business_properties", slug=slug))
 
@@ -594,6 +659,8 @@ def register_property_routes(app, get_db, login_required):
         if status not in {"draft", "published", "archived"}:
             abort(400)
         set_property_listing_status(get_db(), business["id"], property_id, status)
+        if status == "published":
+            notify_saved_search_matches(property_id)
         flash("Property listing status updated.", "success")
         return redirect(url_for("property.business_properties", slug=slug))
 
