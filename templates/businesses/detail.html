@@ -9,6 +9,7 @@
     {% if business.website %}<p><a href="{{ business.website }}" target="_blank" rel="noopener noreferrer">Visit website</a></p>{% endif %}
     {% if business.contact_email %}<p><a href="mailto:{{ business.contact_email }}">Contact this business</a></p>{% endif %}
     {% if business.country_code %}<p>Country: {{ business.country_code }}</p>{% endif %}
+    {% if can_manage %}<p><a class="btn btn-primary" href="{{ url_for('businesses.team', slug=business.slug) }}">Manage team</a></p>{% endif %}
   </div>
   <p style="margin-top:1rem;"><a href="{{ url_for('businesses.index') }}">← Back to your businesses</a></p>
 </section>
