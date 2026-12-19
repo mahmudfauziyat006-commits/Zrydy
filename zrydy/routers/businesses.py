@@ -111,7 +111,7 @@ def register_business_routes(app, get_db, login_required):
         actor_role = require_team_permission(business["id"], "manage_members")
         email = request.form.get("email", "").strip().casefold()
         role = request.form.get("role", "editor").strip().casefold()
-        if len(email) > 254 or not re.fullmatch(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+", email):
+        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             flash("Enter a valid email address.", "error")
             return redirect(url_for("businesses.team", slug=slug))
         if role not in {"admin", "editor", "analyst"}:
