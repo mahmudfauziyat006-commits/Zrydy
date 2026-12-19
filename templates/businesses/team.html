@@ -16,7 +16,7 @@
     <form method="post" action="{{ url_for('businesses.invite', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;align-items:end;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>Email address<input type="email" name="email" maxlength="254" required placeholder="person@example.com"></label>
-      <label>Access role<select name="role"><option value="editor">Editor — create and publish</option><option value="analyst">Analyst — view analytics</option><option value="admin">Admin — manage team</option></select></label>
+      <label>Access role<select name="role"><option value="editor">Editor — create and publish</option><option value="analyst">Analyst — view analytics</option>{% if actor_role == 'owner' %}<option value="admin">Admin — manage team</option>{% endif %}</select></label>
       <button class="btn btn-primary" type="submit">Create invitation</button>
     </form>
   </div>
@@ -26,12 +26,12 @@
       <div style="display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.9rem 0;border-bottom:1px solid var(--border-color,rgba(128,128,128,.2));">
         <div><strong>{{ member.full_name or member.username }}</strong><p style="margin:.2rem 0;">@{{ member.username }} · {{ member.email }}</p></div>
         {% if member.role == 'owner' %}<span>Owner · full control</span>
-        {% else %}
+        {% elif actor_role == 'owner' or member.role != 'admin' %}
           <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
             <form method="post" action="{{ url_for('businesses.change_member_role', slug=business.slug, member_id=member.user_id) }}" style="display:flex;gap:.4rem;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <select name="role" aria-label="Role for {{ member.username }}">
-                {% for role in ['admin','editor','analyst'] %}<option value="{{ role }}" {% if member.role == role %}selected{% endif %}>{{ role|title }}</option>{% endfor %}
+                {% for role in ['admin','editor','analyst'] %}{% if actor_role == 'owner' or role != 'admin' %}<option value="{{ role }}" {% if member.role == role %}selected{% endif %}>{{ role|title }}</option>{% endif %}{% endfor %}
               </select>
               <button class="btn" type="submit">Save role</button>
             </form>
@@ -40,6 +40,7 @@
               <button class="btn" type="submit">Remove</button>
             </form>
           </div>
+        {% else %}<span>Admin · managed by the owner</span>
         {% endif %}
       </div>
     {% endfor %}
