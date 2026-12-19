@@ -434,6 +434,77 @@ def delete_property_image(db, organisation_id: int, property_id: int,
     db.commit()
     return cursor.rowcount > 0
 
+
+def count_user_property_searches(db, user_id: int) -> int:
+    row = db.execute(
+        "SELECT COUNT(*) AS total FROM property_saved_searches WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    return int(row["total"])
+
+
+def create_user_property_search(db, user_id: int, search: dict[str, object]) -> int:
+    row = db.execute(
+        """INSERT INTO property_saved_searches
+           (user_id, name, search_text, transaction_type, property_type,
+            country_code, city, min_price, max_price, price_currency, alert_enabled)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (user_id, search["name"], search["search"], search["transaction_type"],
+         search["property_type"], search["country_code"], search["city"],
+         search["min_price"], search["max_price"], search["price_currency"],
+         1 if search["alert_enabled"] else 0),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_user_property_searches(db, user_id: int):
+    return db.execute(
+        """SELECT * FROM property_saved_searches
+           WHERE user_id = ? ORDER BY created_at DESC, id DESC""",
+        (user_id,),
+    ).fetchall()
+
+
+def list_alert_enabled_property_searches(db):
+    return db.execute(
+        """SELECT * FROM property_saved_searches
+           WHERE alert_enabled = 1 ORDER BY id ASC"""
+    ).fetchall()
+
+
+def set_user_property_search_alert(db, user_id: int, search_id: int,
+                                   enabled: bool) -> bool:
+    cursor = db.execute(
+        """UPDATE property_saved_searches SET alert_enabled = ?,
+           updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?""",
+        (1 if enabled else 0, search_id, user_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def delete_user_property_search(db, user_id: int, search_id: int) -> bool:
+    cursor = db.execute(
+        "DELETE FROM property_saved_searches WHERE id = ? AND user_id = ?",
+        (search_id, user_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def create_property_search_alert_event(db, saved_search_id: int,
+                                       property_id: int) -> bool:
+    row = db.execute(
+        """INSERT INTO property_search_alert_events (saved_search_id, property_id)
+           VALUES (?, ?) ON CONFLICT(saved_search_id, property_id) DO NOTHING
+           RETURNING id""",
+        (saved_search_id, property_id),
+    ).fetchone()
+    db.commit()
+    return row is not None
+
+
 def ensure_property_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
@@ -521,6 +592,36 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_evidence_listing ON property_verification_evidence (property_id, created_at)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_listing ON property_verification_events (property_id, created_at)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_verification_events_org ON property_verification_events (organisation_id, created_at)")
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_saved_searches (
+            id {identity},
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name VARCHAR(80) NOT NULL,
+            search_text VARCHAR(100) NOT NULL DEFAULT '',
+            transaction_type VARCHAR(12) NOT NULL DEFAULT '',
+            property_type VARCHAR(16) NOT NULL DEFAULT '',
+            country_code VARCHAR(2) NOT NULL DEFAULT '',
+            city VARCHAR(100) NOT NULL DEFAULT '',
+            min_price NUMERIC(14,2),
+            max_price NUMERIC(14,2),
+            price_currency VARCHAR(3) NOT NULL DEFAULT '',
+            alert_enabled INTEGER NOT NULL DEFAULT 1 CHECK (alert_enabled IN (0,1)),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_search_alert_events (
+            id {identity},
+            saved_search_id INTEGER NOT NULL REFERENCES property_saved_searches(id) ON DELETE CASCADE,
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (saved_search_id, property_id)
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_saved_searches_user ON property_saved_searches (user_id, created_at)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_saved_searches_alerts ON property_saved_searches (alert_enabled, id)")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_search_alert_events_property ON property_search_alert_events (property_id, created_at)")
     db.execute(
         f"""CREATE TABLE IF NOT EXISTS property_images (
             id {identity},

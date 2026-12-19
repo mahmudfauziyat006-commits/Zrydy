@@ -128,6 +128,83 @@ def normalize_property_listing(data: object) -> dict[str, object]:
     }
 
 
+def normalize_saved_property_search(data: object) -> dict[str, object]:
+    if not isinstance(data, Mapping):
+        raise ValueError("Saved search details must be provided.")
+    name = str(data.get("name") or "").strip()
+    if not name or len(name) > 80:
+        raise ValueError("Saved search name must be between 1 and 80 characters.")
+    search = str(data.get("search") or "").strip()[:100]
+    transaction_type = str(data.get("transaction_type") or "").strip().casefold()
+    property_type = str(data.get("property_type") or "").strip().casefold()
+    country_code = str(data.get("country_code") or "").strip().upper()
+    city = str(data.get("city") or "").strip()[:100]
+    currency = str(data.get("price_currency") or "").strip().upper()
+    if transaction_type and transaction_type not in TRANSACTION_TYPES:
+        raise ValueError("Choose a valid property transaction filter.")
+    if property_type and property_type not in PROPERTY_TYPES:
+        raise ValueError("Choose a valid property type filter.")
+    if country_code and not re.fullmatch(r"[A-Z]{2}", country_code):
+        raise ValueError("Country must be a two-letter country code.")
+    if currency and not re.fullmatch(r"[A-Z]{3}", currency):
+        raise ValueError("Price currency must be a three-letter currency code.")
+    if len(city) > 100:
+        raise ValueError("City filter must be 100 characters or fewer.")
+    raw_min = str(data.get("min_price") or "").strip()
+    raw_max = str(data.get("max_price") or "").strip()
+    try:
+        minimum = Decimal(raw_min) if raw_min else None
+        maximum = Decimal(raw_max) if raw_max else None
+    except InvalidOperation as exc:
+        raise ValueError("Enter valid minimum and maximum prices.") from exc
+    for amount in (minimum, maximum):
+        if amount is not None and (not amount.is_finite() or amount < 0 or amount > Decimal("999999999999.99")):
+            raise ValueError("Price filters must be non-negative and within the supported limit.")
+    if minimum is not None or maximum is not None:
+        if not currency:
+            raise ValueError("Choose a currency when saving a price range.")
+    if minimum is not None and maximum is not None and minimum > maximum:
+        raise ValueError("Minimum price cannot exceed maximum price.")
+    if not any((search, transaction_type, property_type, country_code, city, minimum, maximum)):
+        raise ValueError("Add at least one filter before saving a search.")
+    alerts_enabled = str(data.get("alert_enabled") or "").strip().casefold() in {"1", "true", "on", "yes"}
+    return {
+        "name": name, "search": search, "transaction_type": transaction_type,
+        "property_type": property_type, "country_code": country_code,
+        "city": city, "min_price": minimum, "max_price": maximum,
+        "price_currency": currency, "alert_enabled": alerts_enabled,
+    }
+
+
+def property_search_matches(saved_search: Mapping, listing: Mapping) -> bool:
+    term = str(saved_search["search_text"] or "").strip().casefold()
+    if term:
+        searchable = " ".join(str(listing[key] or "") for key in (
+            "title", "description", "city", "neighborhood", "business_name"
+        )).casefold()
+        if term not in searchable:
+            return False
+    if saved_search["transaction_type"] and saved_search["transaction_type"] != listing["transaction_type"]:
+        return False
+    if saved_search["property_type"] and saved_search["property_type"] != listing["property_type"]:
+        return False
+    if saved_search["country_code"] and saved_search["country_code"] != listing["country_code"]:
+        return False
+    if saved_search["city"] and saved_search["city"].casefold() != str(listing["city"] or "").casefold():
+        return False
+    minimum = saved_search["min_price"]
+    maximum = saved_search["max_price"]
+    if minimum is not None or maximum is not None:
+        if saved_search["price_currency"] != listing["price_currency"]:
+            return False
+        amount = Decimal(str(listing["price_amount"]))
+        if minimum is not None and amount < Decimal(str(minimum)):
+            return False
+        if maximum is not None and amount > Decimal(str(maximum)):
+            return False
+    return True
+
+
 def normalize_viewing_request(data: object) -> dict[str, object]:
     if not isinstance(data, Mapping):
         raise ValueError("Viewing request details must be provided.")

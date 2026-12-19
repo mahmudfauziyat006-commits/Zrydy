@@ -4,7 +4,7 @@
 <section class="page-shell" style="max-width:1150px;margin:2rem auto;padding:1rem;">
   <header style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
     <div><p class="eyebrow">ZRYDY PROPERTY</p><h1>Find your next place</h1><p>Discover homes, rentals, short-lets, land and commercial spaces.</p></div>
-    {% if session.get('user_id') %}<a class="btn" href="{{ url_for('property.my_viewings') }}">My viewing requests</a>{% endif %}
+    {% if session.get('user_id') %}<div style="display:flex;gap:.6rem;flex-wrap:wrap;"><a class="btn" href="{{ url_for('property.my_viewings') }}">My viewing requests</a><a class="btn" href="{{ url_for('property.saved_searches') }}">Saved searches</a></div>{% endif %}
   </header>
   {% if map_points %}
     <section class="glass-card" style="padding:1rem;border-radius:18px;margin:1rem 0;">
@@ -63,6 +63,22 @@
     <input name="max_price" value="{{ max_price }}" inputmode="decimal" placeholder="Maximum price">
     <button class="btn btn-primary" type="submit">Search properties</button>
   </form>
+  {% if session.get('user_id') %}
+    <form method="post" action="{{ url_for('property.save_search') }}" class="glass-card" style="display:flex;gap:.7rem;align-items:end;flex-wrap:wrap;padding:1rem;margin:1rem 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="search" value="{{ search }}">
+      <input type="hidden" name="transaction_type" value="{{ transaction_type }}">
+      <input type="hidden" name="property_type" value="{{ property_type }}">
+      <input type="hidden" name="country_code" value="{{ country_code }}">
+      <input type="hidden" name="city" value="{{ city }}">
+      <input type="hidden" name="min_price" value="{{ min_price }}">
+      <input type="hidden" name="max_price" value="{{ max_price }}">
+      <input type="hidden" name="price_currency" value="{{ price_currency }}">
+      <label style="flex:1;min-width:180px;">Name this search<input name="name" maxlength="80" placeholder="e.g. Lagos 2-bedroom rentals" required></label>
+      <label><input type="checkbox" name="alert_enabled" value="1" checked> Notify me when a new matching property is published</label>
+      <button class="btn btn-primary" type="submit">Save search</button>
+    </form>
+  {% endif %}
   <p class="caption">Listings are supplied by businesses. An “Evidence reviewed” label means Zrydy reviewed submitted documents; it is not a legal guarantee of ownership or title. Verify credentials, fees and contract terms independently before paying or signing.</p>
   {% if properties %}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
