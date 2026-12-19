@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ business['name'] }} Market | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .business-market{width:min(1000px,calc(100% - 32px));margin:36px auto 100px}.market-panel{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:22px;margin:16px 0}
+    .market-eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:800;color:var(--accent,#9b8cff)}.market-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-color,rgba(255,255,255,.12))}.market-row:last-child{border:0}.market-row a{color:inherit}.market-button{display:inline-block;padding:11px 16px;border-radius:11px;background:var(--accent,#7867ff);color:white;text-decoration:none;font-weight:700}
+    @media(max-width:600px){.business-market{margin-top:22px}.market-panel{padding:17px}.market-row{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('business_profile_page', slug=business['slug']) }}">Business profile</a><a href="{{ url_for('market_page') }}">Market</a></div></nav>
+  <main id="main-content" class="business-market">
+    <p class="market-eyebrow">BUSINESS MARKET WORKSPACE</p><h1>{{ business['name'] }} listings</h1>
+    <p>Publish products and services for customers to discover across Zrydy.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    {% if membership['role'] in ['owner','admin'] %}<p><a class="market-button" href="{{ url_for('business_market_new_listing', slug=business['slug']) }}">Create listing</a> <a class="market-button" href="{{ url_for('business_market_inbox', slug=business['slug']) }}">Customer enquiries</a></p>{% endif %}
+    <section class="market-panel">
+      {% for listing in listings %}
+      <div class="market-row"><div><strong>{{ listing['title'] }}</strong><div class="market-eyebrow">{{ listing['listing_type']|title }} · {{ listing['category'] }} · {{ listing['status']|title }}</div></div><a href="{{ url_for('market_listing_page', listing_id=listing['id']) }}">View public listing →</a></div>
+      {% else %}<p>No listings yet. Create your first product or service listing.</p>{% endfor %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

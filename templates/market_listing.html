@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ listing['title'] }} | Zrydy Market</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .listing-page{width:min(900px,calc(100% - 32px));margin:38px auto 100px}.listing-panel{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:24px;margin:18px 0}
+    .market-eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:800;color:var(--accent,#9b8cff)}.listing-price{font-size:1.5rem;font-weight:850}.listing-form{display:grid;gap:12px}.listing-form textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid var(--border-color,#667085);background:var(--input-bg,transparent);color:inherit;font:inherit}.listing-form button{padding:12px 18px;border:0;border-radius:12px;background:var(--accent,#7867ff);color:white;font-weight:700}
+    @media(max-width:600px){.listing-page{margin-top:22px}.listing-panel{padding:18px}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('market_page') }}">Market</a><a href="{{ url_for('business_profile_page', slug=listing['business_slug']) }}">{{ listing['business_name'] }}</a></div></nav>
+  <main id="main-content" class="listing-page">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    <section class="listing-panel">
+      <p class="market-eyebrow">{{ listing['listing_type']|title }} · {{ listing['category'] }}</p>
+      <h1>{{ listing['title'] }}</h1>
+      <p class="listing-price">{% if listing['price_amount'] is not none %}{{ listing['currency_code'] }} {{ '%.2f'|format(listing['price_amount']) }}{% if listing['price_type'] == 'starting_at' %} <small>starting at</small>{% endif %}{% else %}{{ listing['price_type']|replace('_',' ')|title }}{% endif %}</p>
+      <p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ listing['description'] or 'Contact this business to learn more.' }}</p>
+      <p><a href="{{ url_for('business_profile_page', slug=listing['business_slug']) }}">{{ listing['business_name'] }}</a></p>
+    </section>
+    <section class="listing-panel">
+      <h2>Contact this business</h2>
+      {% if not session.get('user_id') %}
+        <p><a href="{{ url_for('login') }}">Log in</a> to send an enquiry.</p>
+      {% elif membership %}
+        <p>You are part of this business team, so you cannot send a customer enquiry to your own organisation.</p>
+      {% else %}
+        <form class="listing-form" method="post" action="{{ url_for('market_listing_enquire', listing_id=listing['id']) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="market-enquiry-message">Your message</label>
+          <textarea id="market-enquiry-message" name="message" rows="5" minlength="10" maxlength="2000" required placeholder="Tell the business what you need, ask a question, or request a quote."></textarea>
+          <button type="submit">Send enquiry</button>
+        </form>
+      {% endif %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

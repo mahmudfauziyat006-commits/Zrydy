@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Market listing | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .market-create{width:min(760px,calc(100% - 32px));margin:36px auto 100px}.market-form{display:grid;gap:14px;background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:24px}
+    .market-form label{display:grid;gap:7px;font-weight:650}.market-form input,.market-form select,.market-form textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--border-color,#667085);background:var(--input-bg,transparent);color:inherit;font:inherit}
+    .market-form button{padding:13px 18px;border:0;border-radius:12px;background:var(--accent,#7867ff);color:white;font-weight:750}.market-eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:800;color:var(--accent,#9b8cff)}
+    @media(max-width:600px){.market-create{margin-top:22px}.market-form{padding:17px}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('business_market_page', slug=business['slug']) }}">Business listings</a><a href="{{ url_for('market_page') }}">Market</a></div></nav>
+  <main id="main-content" class="market-create">
+    <p class="market-eyebrow">PUBLISH TO ZRYDY MARKET</p><h1>Create a listing</h1><p>For {{ business['name'] }}. Your listing will be visible publicly once published.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    <form class="market-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Listing title<input name="title" maxlength="120" minlength="3" required placeholder="What are you offering?"></label>
+      <label>Listing type<select name="listing_type"><option value="product">Product</option><option value="service">Service</option></select></label>
+      <label>Category<input name="category" maxlength="60" minlength="2" required placeholder="e.g. Electronics, Design, Repairs"></label>
+      <label>Description<textarea name="description" maxlength="3000" rows="5" placeholder="Describe what customers should know."></textarea></label>
+      <label>Pricing<select name="price_type"><option value="quote">Request a quote</option><option value="negotiable">Negotiable</option><option value="fixed">Fixed price</option><option value="starting_at">Starting at</option></select></label>
+      <label>Price amount<input name="price_amount" type="number" min="0" max="9999999999.99" step="0.01" placeholder="Only required for fixed or starting price"></label>
+      <label>Currency code<input name="currency_code" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" placeholder="e.g. NGN, USD, GBP"></label>
+      <small>Enter a currency only when showing a fixed or starting price. Zrydy does not process payments in this release.</small>
+      <button type="submit">Publish listing</button>
+    </form>
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
