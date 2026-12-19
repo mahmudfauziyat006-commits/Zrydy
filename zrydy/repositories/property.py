@@ -221,7 +221,6 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
             property_type VARCHAR(16) NOT NULL CHECK (property_type IN ('house','apartment','land','commercial','office','warehouse','other')),
             description TEXT NOT NULL, country_code VARCHAR(2), region VARCHAR(120),
             city VARCHAR(100) NOT NULL, neighborhood VARCHAR(120),
-            bedrooms INTEGER, bathrooms INTEGER, parking_spaces INTEGER,
             area_value NUMERIC(14,2) CHECK (area_value IS NULL OR area_value > 0),
             area_unit VARCHAR(12) CHECK (area_unit IS NULL OR area_unit IN ('sqm','sqft','acres','hectares')),
             price_amount NUMERIC(14,2) NOT NULL CHECK (price_amount >= 0),
