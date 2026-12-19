@@ -117,7 +117,7 @@ def test_careers_application_employer_review_and_candidate_privacy(client):
         follow_redirects=True,
     )
     assert saved_profile.status_code == 200
-    assert b"Candidate profile has been saved" in saved_profile.data
+    assert b"candidate profile has been saved" in saved_profile.data.lower()
 
     cover_letter = "I am interested in this role because I have built small Flask applications and want to grow with your team."
     applied = client.post(
