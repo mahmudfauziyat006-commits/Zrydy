@@ -60,7 +60,7 @@ jobs:
             test_foundation.py::test_login_rate_limit_blocks_repeated_failures \
             test_global_region_preferences.py \
             test_business_profile_foundation.py \
-            test_business_profile_workflows.py \\
+            test_business_profile_workflows.py \
             test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
             test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
