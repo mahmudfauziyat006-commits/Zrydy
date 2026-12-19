@@ -146,6 +146,7 @@
                 {% else %}<p class="admin-empty">No administrator actions recorded yet.</p>{% endfor %}
             </div>
         </section>
+        <a class="admin-back-link" href="{{ url_for('property.admin_property_verification') }}">Review property evidence →</a>
         <a class="admin-back-link" href="{{ url_for('dashboard') }}">← Return to Zrydy</a>
     </main>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
