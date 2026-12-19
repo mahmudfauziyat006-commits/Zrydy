@@ -567,6 +567,7 @@ def init_db():
     with app.app_context():
         if app.config['DATABASE_URL']:
             init_postgres_db()
+            ensure_business_schema(get_db(), postgres=True)
             return
         db = get_db()
         db.execute(
@@ -823,6 +824,7 @@ def init_db():
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
+        ensure_business_schema(db, postgres=False)
 
 
 def get_user_by_username(username):
