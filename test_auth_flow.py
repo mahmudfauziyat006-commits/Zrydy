@@ -127,7 +127,7 @@ def test_forgot_password_cannot_reset_password_by_username(client):
             'username': 'resetuser',
             'email': 'reset@example.com',
             'password': 'oldpass123',
-            'confirm_password': 'oldpass',
+            'confirm_password': 'oldpass123',
         },
         follow_redirects=True,
     )
@@ -154,11 +154,11 @@ def test_forgot_password_cannot_reset_password_by_username(client):
             'username': 'resetuser',
             'password': 'oldpass123',
         },
-        follow_redirects=True,
+        follow_redirects=False,
     )
 
-    assert login.status_code == 200
-    assert b'dashboard' in login.data.lower()
+    assert login.status_code == 302
+    assert login.headers['Location'].endswith('/dashboard')
 
 
 def test_password_reset_email_uses_configured_origin(client, monkeypatch):
