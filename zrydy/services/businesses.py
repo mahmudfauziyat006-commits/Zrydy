@@ -19,7 +19,7 @@ def validate_business_profile(name, slug, category, description="", website=""):
 
     if not 2 <= len(name) <= 80:
         raise ValueError("Business name must be between 2 and 80 characters.")
-    if not re.fullmatch(r"(?=.{2,64}\\Z)[a-z0-9](?:[a-z0-9-]*[a-z0-9])", slug):
+    if not 2 <= len(slug) <= 64 or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])", slug):
         raise ValueError("Choose a profile address using 2–64 lowercase letters, numbers, or hyphens.")
     if not 2 <= len(category) <= 60:
         raise ValueError("Choose a business category between 2 and 60 characters.")
