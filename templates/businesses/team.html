@@ -51,10 +51,12 @@
       {% for invitation in invitations %}
         <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 0;">
           <span>{{ invitation.email }} · {{ invitation.role|title }} · expires {{ invitation.expires_at }}</span>
+          {% if actor_role == 'owner' or invitation.role != 'admin' %}
           <form method="post" action="{{ url_for('businesses.revoke_invite', slug=business.slug, invitation_id=invitation.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn" type="submit">Revoke</button>
           </form>
+          {% endif %}
         </div>
       {% endfor %}
     {% else %}<p>No pending invitations.</p>{% endif %}
