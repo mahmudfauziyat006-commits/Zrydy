@@ -177,7 +177,7 @@ def normalize_saved_property_search(data: object) -> dict[str, object]:
 
 
 def property_search_matches(saved_search: Mapping, listing: Mapping) -> bool:
-    term = str(saved_search["search"] or "").strip().casefold()
+    term = str(saved_search["search_text"] or "").strip().casefold()
     if term:
         searchable = " ".join(str(listing[key] or "") for key in (
             "title", "description", "city", "neighborhood", "business_name"
