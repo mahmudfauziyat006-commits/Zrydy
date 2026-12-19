@@ -1,0 +1,36 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Zrydy Property · Find a home or space{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1150px;margin:2rem auto;padding:1rem;">
+  <header style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div><p class="eyebrow">ZRYDY PROPERTY</p><h1>Find your next place</h1><p>Discover homes, rentals, short-lets, land and commercial spaces.</p></div>
+    {% if session.get('user_id') %}<a class="btn" href="{{ url_for('property.my_viewings') }}">My viewing requests</a>{% endif %}
+  </header>
+  <form method="get" action="{{ url_for('property.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr repeat(3,minmax(120px,1fr));gap:.7rem;padding:1rem;margin:1rem 0;">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search property, area or business">
+    <select name="transaction"><option value="">Sale, rent or short-let</option><option value="sale" {% if transaction_type == 'sale' %}selected{% endif %}>For sale</option><option value="rent" {% if transaction_type == 'rent' %}selected{% endif %}>For rent</option><option value="shortlet" {% if transaction_type == 'shortlet' %}selected{% endif %}>Short-let</option></select>
+    <select name="type"><option value="">Any property type</option>{% for value,label in [('house','House'),('apartment','Apartment'),('land','Land'),('commercial','Commercial'),('office','Office'),('warehouse','Warehouse'),('other','Other')] %}<option value="{{ value }}" {% if property_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
+    <input name="city" value="{{ city }}" maxlength="100" placeholder="City">
+    <input name="min_price" value="{{ min_price }}" inputmode="decimal" placeholder="Minimum price">
+    <input name="max_price" value="{{ max_price }}" inputmode="decimal" placeholder="Maximum price">
+    <button class="btn btn-primary" type="submit">Search properties</button>
+  </form>
+  <p class="caption">Listings are supplied by businesses and are unverified unless explicitly marked otherwise. Confirm ownership, title, agent credentials, fees and contract terms independently before paying or signing. Never send deposits to unverified personal accounts.</p>
+  {% if properties %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
+      {% for property in properties %}
+        <article class="glass-card" style="padding:1.25rem;border-radius:18px;">
+          <p class="eyebrow">{{ property.transaction_type|replace('_',' ')|title }} · {{ property.property_type|title }}</p>
+          <h2><a href="{{ url_for('property.detail', property_id=property.id) }}">{{ property.title }}</a></h2>
+          <p><strong>{{ property.price_currency }} {{ property.price_amount }}{% if property.price_period != 'one_time' %} / {{ property.price_period }}{% endif %}</strong></p>
+          <p>{{ property.city }}{% if property.region %}, {{ property.region }}{% endif %}{% if property.country_code %} · {{ property.country_code }}{% endif %}</p>
+          <p>{% if property.bedrooms is not none %}{{ property.bedrooms }} bed · {% endif %}{% if property.bathrooms is not none %}{{ property.bathrooms }} bath · {% endif %}{% if property.area_value %}{{ property.area_value }} {{ property.area_unit }}{% endif %}</p>
+          <p>{{ property.description[:160] }}{% if property.description|length > 160 %}…{% endif %}</p>
+          <p><small>{{ property.business_name }} · {{ property.verification_status|title }}</small></p>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}<div class="glass-card" style="padding:2rem;"><h2>No properties match those filters</h2><p>Try a different city, price range or property type.</p></div>{% endif %}
+</section>
+{% endblock %}
