@@ -16,6 +16,7 @@
         {% if application.candidate_skills %}<p><strong>Skills:</strong> {{ application.candidate_skills }}</p>{% endif %}
         {% if application.candidate_location or application.candidate_country %}<p>{{ application.candidate_location or '' }}{% if application.candidate_location and application.candidate_country %}, {% endif %}{{ application.candidate_country or '' }}</p>{% endif %}
         {% if application.candidate_portfolio %}<p><a href="{{ application.candidate_portfolio }}" target="_blank" rel="noopener noreferrer">View portfolio</a></p>{% endif %}
+        {% if application.cv_document_id %}<p><a href="{{ url_for('careers.download_employer_cv', slug=business.slug, application_id=application.id) }}">Download attached CV securely · {{ application.cv_filename }}</a></p>{% else %}<p>No CV was attached to this application.</p>{% endif %}
         <h3>Application note</h3><p style="white-space:pre-line;">{{ application.cover_letter }}</p>
         <form method="post" action="{{ url_for('careers.update_application', slug=business.slug, application_id=application.id) }}" style="display:grid;gap:.6rem;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -23,8 +24,38 @@
           <label>Private employer notes<textarea name="employer_notes" rows="3" maxlength="2000">{{ application.employer_notes }}</textarea></label>
           <button class="btn btn-primary" type="submit">Save applicant update</button>
         </form>
+        <details style="margin-top:1rem;">
+          <summary>Schedule an interview</summary>
+          <form method="post" action="{{ url_for('careers.schedule_interview', slug=business.slug, application_id=application.id) }}" style="display:grid;gap:.6rem;margin-top:.7rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Interview date and local time<input type="datetime-local" name="scheduled_at" required></label>
+            <label>IANA time zone<input name="timezone" maxlength="80" placeholder="e.g. Africa/Lagos or Europe/London" required></label>
+            <label>Duration<select name="duration_minutes"><option>15</option><option>30</option><option selected>45</option><option>60</option><option>90</option><option>120</option></select></label>
+            <label>Interview type<select name="interview_type"><option value="video">Video</option><option value="phone">Phone</option><option value="in_person">In person</option></select></label>
+            <label>Meeting link or location<input name="location_or_link" maxlength="500" placeholder="HTTPS video link or venue address"></label>
+            <label>Message to candidate<textarea name="message" rows="3" maxlength="1500" placeholder="Preparation details, agenda, or contact information"></textarea></label>
+            <button class="btn btn-primary" type="submit">Schedule and notify candidate</button>
+          </form>
+        </details>
       </article>
     {% endfor %}
   {% else %}<div class="glass-card" style="padding:2rem;"><p>No applications have been received yet.</p></div>{% endif %}
+  <section style="margin-top:2rem;">
+    <h2>Interview schedule</h2>
+    {% if interviews %}
+      {% for interview in interviews %}
+        <article class="glass-card" style="padding:1rem;border-radius:16px;margin:.8rem 0;">
+          <p class="eyebrow">{{ interview.status|title }} · {{ interview.interview_type|replace('_',' ')|title }}</p>
+          <p>{{ interview.job_title }} · {{ interview.scheduled_at_utc }} UTC · {{ interview.timezone }}</p>
+          {% if interview.status == 'scheduled' %}
+            <form method="post" action="{{ url_for('careers.employer_cancel_interview', slug=business.slug, application_id=interview.application_id, interview_id=interview.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn" type="submit">Cancel interview</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    {% else %}<p>No interviews scheduled yet.</p>{% endif %}
+  </section>
 </section>
 {% endblock %}
