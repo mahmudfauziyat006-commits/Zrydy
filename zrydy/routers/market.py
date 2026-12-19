@@ -139,7 +139,7 @@ def register_market_routes(app, get_db, login_required):
     @login_required
     def business_enquiries(slug):
         business = business_for_member(slug)
-        require_permission(business, "view_profile")
+        require_permission(business, "manage_inquiries")
         enquiries = list_business_enquiries(get_db(), business["id"])
         return render_template("businesses/enquiries.html", business=business, enquiries=enquiries)
 
@@ -147,7 +147,7 @@ def register_market_routes(app, get_db, login_required):
     @login_required
     def respond_enquiry(slug, enquiry_id):
         business = business_for_member(slug)
-        require_permission(business, "edit_profile")
+        require_permission(business, "manage_inquiries")
         enquiry = get_business_enquiry(get_db(), business["id"], enquiry_id)
         if enquiry is None:
             abort(404)
