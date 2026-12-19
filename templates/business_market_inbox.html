@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer enquiries | {{ business['name'] }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .market-inbox{width:min(900px,calc(100% - 32px));margin:36px auto 100px}.inbox-card{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:20px;padding:20px;margin:14px 0}.market-eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:800;color:var(--accent,#9b8cff)}.inbox-message{white-space:pre-wrap;overflow-wrap:anywhere}
+    @media(max-width:600px){.market-inbox{margin-top:22px}.inbox-card{padding:16px}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('business_market_page', slug=business['slug']) }}">Business listings</a></div></nav>
+  <main id="main-content" class="market-inbox">
+    <p class="market-eyebrow">MARKET INBOX</p><h1>Customer enquiries</h1><p>Messages sent about {{ business['name'] }} listings.</p>
+    {% for enquiry in enquiries %}
+    <article class="inbox-card">
+      <p class="market-eyebrow">{{ enquiry['listing_title'] }} · {{ enquiry['created_at'] }}</p>
+      <h2>{{ enquiry['sender_name'] }} <small>@{{ enquiry['sender_username'] }}</small></h2>
+      <p class="inbox-message">{{ enquiry['message'] }}</p>
+    </article>
+    {% else %}<article class="inbox-card"><h2>No enquiries yet</h2><p>Customer messages about your listings will appear here.</p></article>{% endfor %}
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
