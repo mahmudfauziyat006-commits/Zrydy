@@ -4,25 +4,39 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
 
 from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.property import (
     cancel_user_property_viewing,
+    count_property_evidence,
+    create_property_evidence,
     create_property_listing,
     create_property_notification,
     create_property_viewing_request,
     get_business_property_listing,
     get_business_property_viewing,
+    get_property_evidence,
     get_public_property_listing,
     list_business_property_listings,
     list_business_property_viewings,
+    list_property_evidence_for_listing,
+    list_property_verification_events,
+    list_property_verification_queue,
+    list_recent_property_verification_events,
     list_public_property_listings,
     list_user_property_viewings,
     set_property_listing_status,
     set_property_viewing_status,
+    record_property_verification_decision,
 )
 from zrydy.services.businesses import role_allows
+from zrydy.services.property_evidence import (
+    normalize_evidence_type,
+    private_property_evidence_path,
+    store_private_property_evidence,
+)
+from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.property import (
     normalize_property_listing,
     normalize_viewing_request,
@@ -44,6 +58,45 @@ def register_property_routes(app, get_db, login_required):
         if not membership or not role_allows(membership["role"], permission):
             abort(403)
         return membership["role"]
+
+    def require_platform_admin():
+        user = get_db().execute(
+            "SELECT is_admin FROM users WHERE id = ?", (session["user_id"],)
+        ).fetchone()
+        if user is None or not user["is_admin"]:
+            abort(403)
+        return True
+
+    def send_private_evidence(document):
+        if media_storage.enabled:
+            try:
+                signed_url = media_storage.signed_private_url(
+                    document["storage_key"], expires_in=300, download=True
+                )
+            except MediaStorageError:
+                current_app.logger.exception("Could not create signed Property evidence download.")
+                abort(503)
+            response = redirect(signed_url, code=302)
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            return response
+        if current_app.config.get("PRODUCTION_MODE"):
+            abort(503)
+        try:
+            path = private_property_evidence_path(document["storage_key"])
+        except ValueError:
+            abort(404)
+        if not path.is_file():
+            abort(404)
+        response = send_file(
+            path, as_attachment=True,
+            download_name=document["original_filename"],
+            mimetype="application/octet-stream", max_age=0,
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "sandbox"
+        return response
 
     @property_bp.route("/property", methods=["GET"])
     def index():
@@ -191,6 +244,138 @@ def register_property_routes(app, get_db, login_required):
         create_property_listing(get_db(), business["id"], session["user_id"], listing)
         flash("Property listing created. Its public status is currently unverified.", "success")
         return redirect(url_for("property.business_properties", slug=slug))
+
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/verification", methods=["GET"])
+    @login_required
+    def business_property_verification(slug, property_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        listing = get_business_property_listing(get_db(), business["id"], property_id)
+        if listing is None:
+            abort(404)
+        evidence = list_property_evidence_for_listing(get_db(), business["id"], property_id)
+        events = list_property_verification_events(get_db(), property_id)
+        return render_template(
+            "businesses/property_verification.html", business=business,
+            listing=listing, evidence=evidence, events=events,
+        )
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/evidence", methods=["POST"])
+    @login_required
+    def upload_property_evidence(slug, property_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        listing = get_business_property_listing(get_db(), business["id"], property_id)
+        if listing is None:
+            abort(404)
+        if count_property_evidence(get_db(), property_id) >= 8:
+            flash("This listing already has the maximum of eight evidence files.", "error")
+            return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+        upload = request.files.get("evidence_file")
+        if upload is None or not upload.filename:
+            flash("Choose a PDF, PNG or JPEG evidence file.", "error")
+            return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+        try:
+            evidence_type = normalize_evidence_type(request.form.get("evidence_type"))
+            document = store_private_property_evidence(upload)
+            create_property_evidence(
+                get_db(), business["id"], property_id, session["user_id"],
+                evidence_type, document,
+            )
+        except (ValueError, MediaStorageError) as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+        except Exception:
+            get_db().rollback()
+            current_app.logger.exception("Property evidence metadata could not be saved.")
+            try:
+                if media_storage.enabled:
+                    media_storage.delete("private", document["storage_key"])
+                else:
+                    private_property_evidence_path(document["storage_key"]).unlink(missing_ok=True)
+            except Exception:
+                current_app.logger.exception("Orphaned Property evidence cleanup failed.")
+            flash("The evidence file could not be saved. Please try again.", "error")
+            return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+        flash("Evidence uploaded privately. The listing is now awaiting platform review.", "success")
+        return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/evidence/<int:evidence_id>/download", methods=["GET"])
+    @login_required
+    def download_business_property_evidence(slug, property_id, evidence_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        document = get_property_evidence(get_db(), evidence_id)
+        if document is None or int(document["organisation_id"]) != int(business["id"]) or int(document["property_id"]) != int(property_id):
+            abort(404)
+        return send_private_evidence(document)
+
+    @property_bp.route("/admin/property-verification", methods=["GET"])
+    @login_required
+    def admin_property_verification():
+        require_platform_admin()
+        queue = []
+        for listing in list_property_verification_queue(get_db()):
+            item = dict(listing)
+            item["evidence"] = list_property_evidence_for_listing(
+                get_db(), listing["organisation_id"], listing["id"]
+            )
+            item["events"] = list_property_verification_events(get_db(), listing["id"])
+            queue.append(item)
+        history = list_recent_property_verification_events(get_db(), 50)
+        return render_template(
+            "admin/property_verification.html", queue=queue, history=history,
+        )
+
+    @property_bp.route("/admin/property-verification/<int:property_id>/review", methods=["POST"])
+    @login_required
+    def review_property_verification(property_id):
+        require_platform_admin()
+        listing = get_db().execute(
+            "SELECT id, organisation_id, title FROM property_listings WHERE id = ?",
+            (property_id,),
+        ).fetchone()
+        if listing is None:
+            abort(404)
+        decision = request.form.get("decision", "").strip().casefold()
+        reason = request.form.get("reason", "").strip()
+        if decision not in {"verified", "rejected"} or len(reason) < 10 or len(reason) > 1000:
+            flash("Choose approve or reject and provide a review note of 10 to 1,000 characters.", "error")
+            return redirect(url_for("property.admin_property_verification"))
+        if not record_property_verification_decision(
+            get_db(), property_id, listing["organisation_id"],
+            session["user_id"], decision, reason,
+        ):
+            flash("This listing is no longer awaiting review. Refresh the queue.", "error")
+            return redirect(url_for("property.admin_property_verification"))
+        owner = get_db().execute(
+            "SELECT user_id FROM business_memberships WHERE organisation_id = ? AND role = 'owner' LIMIT 1",
+            (listing["organisation_id"],),
+        ).fetchone()
+        if owner:
+            message = (
+                "Zrydy has reviewed the evidence for your property listing: "
+                + listing["title"] + ". Status: " + ("evidence reviewed" if decision == "verified" else "review declined") + "."
+            )
+            create_property_notification(
+                get_db(), owner["user_id"], session["user_id"], message,
+                url_for("property.business_properties", slug=get_db().execute(
+                    "SELECT slug FROM business_organisations WHERE id = ?",
+                    (listing["organisation_id"],),
+                ).fetchone()["slug"]),
+            )
+        flash("Property evidence review recorded in the audit history.", "success")
+        return redirect(url_for("property.admin_property_verification"))
+
+    @property_bp.route("/admin/property-verification/evidence/<int:evidence_id>/download", methods=["GET"])
+    @login_required
+    def download_admin_property_evidence(evidence_id):
+        require_platform_admin()
+        document = get_property_evidence(get_db(), evidence_id)
+        if document is None:
+            abort(404)
+        return send_private_evidence(document)
 
     @property_bp.route("/businesses/<slug>/properties/<int:property_id>/status", methods=["POST"])
     @login_required
