@@ -26,7 +26,7 @@ def create_property_listing(db, organisation_id: int, user_id: int, listing: dic
             description, country_code, region, city, neighborhood, latitude, longitude,
             bedrooms, bathrooms, parking_spaces, area_value, area_unit, price_amount, price_currency,
             price_period, status, published_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                    CASE WHEN ? = 'published' THEN CURRENT_TIMESTAMP ELSE NULL END)
            RETURNING id""",
         (organisation_id, user_id, listing["title"], slug, listing["transaction_type"],
