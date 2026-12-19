@@ -128,7 +128,7 @@ def register_business_routes(app, get_db, login_required):
 
         raw_token = secrets.token_urlsafe(32)
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-        expires_at = (datetime.utcnow() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+        expires_at = datetime.utcnow() + timedelta(days=7)
         create_business_invitation(
             get_db(), business["id"], email, role, session["user_id"], token_hash, expires_at
         )
