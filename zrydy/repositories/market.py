@@ -1,6 +1,11 @@
 """Persistence operations for Zrydy Market listings and enquiries."""
 from __future__ import annotations
 
+import sqlite3
+from decimal import Decimal
+
+sqlite3.register_adapter(Decimal, str)
+
 from zrydy.services.businesses import slugify_business_name
 
 
@@ -144,7 +149,7 @@ def get_business_enquiry(db, organisation_id: int, enquiry_id: int):
 
 
 def respond_to_market_enquiry(db, organisation_id: int, enquiry_id: int, user_id: int,
-                              response: str, quote_amount: str | None, quote_currency: str | None) -> bool:
+                              response: str, quote_amount: Decimal | None, quote_currency: str | None) -> bool:
     cursor = db.execute(
         """UPDATE business_inquiries
            SET business_response = ?, quote_amount = ?, quote_currency = ?,
