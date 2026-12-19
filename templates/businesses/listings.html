@@ -3,6 +3,7 @@
 {% block content %}
 <section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY MARKET · {{ business.name }}</p><h1>Products and services</h1>
+  {% if can_edit %}
   <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
     <h2>Create a listing</h2>
     <form method="post" action="{{ url_for('market.new_business_listing', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem;">
@@ -20,6 +21,7 @@
       <button class="btn btn-primary" type="submit">Create listing</button>
     </form>
   </div>
+  {% endif %}
   <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('market.business_enquiries', slug=business.slug) }}">Customer enquiries</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
   <h2>Your listings · {{ listings|length }}</h2>
   {% if listings %}
@@ -27,11 +29,13 @@
       <article class="glass-card" style="padding:1.1rem;border-radius:16px;margin:.8rem 0;">
         <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;">
           <div><p class="eyebrow">{{ listing.listing_type|title }} · {{ listing.category }} · {{ listing.status|title }}</p><h3>{{ listing.title }}</h3><p>{{ listing.description[:160] }}</p></div>
+          {% if can_publish %}
           <form method="post" action="{{ url_for('market.update_listing_status', slug=business.slug, listing_id=listing.id) }}" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="status" aria-label="Status for {{ listing.title }}"><option value="draft" {% if listing.status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if listing.status == 'published' %}selected{% endif %}>Published</option><option value="archived" {% if listing.status == 'archived' %}selected{% endif %}>Archived</option></select>
             <button class="btn" type="submit">Update</button>
           </form>
+          {% else %}<span>{{ listing.status|title }}</span>{% endif %}
         </div>
         {% if listing.status == 'published' %}<a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">View public listing</a>{% endif %}
       </article>
