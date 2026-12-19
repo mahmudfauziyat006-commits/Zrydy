@@ -103,7 +103,7 @@ production_mode = os.environ.get('APP_ENV', '').lower() == 'production' or os.en
 if production_mode and not secret_key:
     raise RuntimeError('SECRET_KEY must be configured in production.')
 app.config['SECRET_KEY'] = secret_key or 'local-development-secret-key'
-app.config['PUBLIC_BASE_URL'] = os.environ.get('PUBLIC_BASE_URL', 'https://zrydy-1j1b.onrender.com').strip().rstrip('/')
+app.config['PUBLIC_BASE_URL'] = os.environ.get('PUBLIC_BASE_URL', '').strip().rstrip('/') or ('https://zrydy-1j1b.onrender.com' if production_mode else 'http://localhost:5000')
 app.config['SESSION_COOKIE_SECURE'] = production_mode
 app.config['SESSION_COOKIE_NAME'] = 'zrydy_session'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
