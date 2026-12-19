@@ -49,6 +49,8 @@ def upgrade():
             sa.CheckConstraint("verification_status IN ('unverified','pending','verified','rejected')", name="ck_property_verification_status"),
             sa.CheckConstraint("price_amount >= 0", name="ck_property_price_nonnegative"),
             sa.CheckConstraint("price_period IN ('one_time','monthly','weekly','nightly')", name="ck_property_price_period"),
+            sa.CheckConstraint("area_value IS NULL OR area_value > 0", name="ck_property_area"),
+            sa.CheckConstraint("area_unit IS NULL OR area_unit IN ('sqm','sqft','acres','hectares')", name="ck_property_area_unit"),
             sa.CheckConstraint("bedrooms IS NULL OR bedrooms BETWEEN 0 AND 100", name="ck_property_bedrooms"),
             sa.CheckConstraint("bathrooms IS NULL OR bathrooms BETWEEN 0 AND 100", name="ck_property_bathrooms"),
             sa.CheckConstraint("parking_spaces IS NULL OR parking_spaces BETWEEN 0 AND 500", name="ck_property_parking"),
