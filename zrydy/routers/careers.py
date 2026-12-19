@@ -342,18 +342,21 @@ def register_careers_routes(app, get_db, login_required):
         if row is None:
             abort(404)
         set_career_interview_status(get_db(), row["application_id"], interview_id, "cancelled")
-        membership = get_membership(get_db(), row["organisation_id"], session["user_id"])
-        # Notify the employer-side owner/admin/editor contact, without exposing the candidate's data publicly.
+        # Notify the employer's owner; the candidate's cancellation remains private.
         owner = get_db().execute(
             """SELECT user_id FROM business_memberships
-               WHERE organisation_id = ? AND role = 'owner' AND status = 'active' LIMIT 1""",
+               WHERE organisation_id = ? AND role = 'owner' LIMIT 1""",
             (row["organisation_id"],),
         ).fetchone()
-        if owner:
+        organisation = get_db().execute(
+            "SELECT slug FROM business_organisations WHERE id = ?",
+            (row["organisation_id"],),
+        ).fetchone()
+        if owner and organisation:
             create_career_notification(
                 get_db(), owner["user_id"], session["user_id"], "career",
                 "A candidate cancelled an interview for one of your Zrydy vacancies.",
-                url_for("careers.business_applications", slug=business_for_member_by_id(get_db(), row["organisation_id"])),
+                url_for("careers.business_applications", slug=organisation["slug"]),
             )
         flash("Interview cancelled.", "success")
         return redirect(url_for("careers.my_applications"))
