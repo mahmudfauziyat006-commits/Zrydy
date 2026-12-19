@@ -29,6 +29,30 @@ def _optional_integer(value, label: str, maximum: int) -> int | None:
     return number
 
 
+def normalize_property_coordinates(data: object) -> tuple[Decimal | None, Decimal | None]:
+    if not isinstance(data, Mapping):
+        raise ValueError("Map location details must be provided.")
+    raw_latitude = str(data.get("latitude") or "").strip()
+    raw_longitude = str(data.get("longitude") or "").strip()
+    if not raw_latitude and not raw_longitude:
+        return None, None
+    if not raw_latitude or not raw_longitude:
+        raise ValueError("Enter both latitude and longitude, or leave both blank.")
+    try:
+        latitude = Decimal(raw_latitude)
+        longitude = Decimal(raw_longitude)
+    except InvalidOperation as exc:
+        raise ValueError("Enter valid map coordinates.") from exc
+    if not latitude.is_finite() or not longitude.is_finite():
+        raise ValueError("Map coordinates must be finite numbers.")
+    if latitude < Decimal("-90") or latitude > Decimal("90"):
+        raise ValueError("Latitude must be between -90 and 90.")
+    if longitude < Decimal("-180") or longitude > Decimal("180"):
+        raise ValueError("Longitude must be between -180 and 180.")
+    # Three decimal places intentionally reduce precision to an approximate area pin.
+    return latitude.quantize(Decimal("0.001")), longitude.quantize(Decimal("0.001"))
+
+
 def normalize_property_listing(data: object) -> dict[str, object]:
     if not isinstance(data, Mapping):
         raise ValueError("Property details must be provided.")
@@ -85,6 +109,7 @@ def normalize_property_listing(data: object) -> dict[str, object]:
     bedrooms = _optional_integer(data.get("bedrooms"), "Bedrooms", 100)
     bathrooms = _optional_integer(data.get("bathrooms"), "Bathrooms", 100)
     parking_spaces = _optional_integer(data.get("parking_spaces"), "Parking spaces", 500)
+    latitude, longitude = normalize_property_coordinates(data)
     status = str(data.get("status") or "draft").strip().casefold()
     if status not in PROPERTY_STATUSES:
         raise ValueError("Choose draft, published, or archived.")
@@ -96,6 +121,7 @@ def normalize_property_listing(data: object) -> dict[str, object]:
         "description": description, "country_code": country_code,
         "region": region or None, "city": city, "neighborhood": neighborhood or None,
         "bedrooms": bedrooms, "bathrooms": bathrooms, "parking_spaces": parking_spaces,
+        "latitude": latitude, "longitude": longitude,
         "area_value": area, "area_unit": area_unit,
         "price_amount": price, "price_currency": currency,
         "price_period": price_period, "status": status,
