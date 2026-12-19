@@ -314,10 +314,12 @@ def register_property_routes(app, get_db, login_required):
     @login_required
     def download_business_property_evidence(slug, property_id, evidence_id):
         business = business_for_member(slug)
-        require_property_management(business, "edit_profile")
+        role = require_property_management(business, "edit_profile")
         document = get_property_evidence(get_db(), evidence_id)
         if document is None or int(document["organisation_id"]) != int(business["id"]) or int(document["property_id"]) != int(property_id):
             abort(404)
+        if document["evidence_type"] == "identity_document" and role not in {"owner", "admin"}:
+            abort(403)
         return send_private_evidence(document)
 
     @property_bp.route("/admin/property-verification", methods=["GET"])
