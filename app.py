@@ -568,6 +568,7 @@ def init_db():
         if app.config['DATABASE_URL']:
             init_postgres_db()
             ensure_business_schema(get_db(), postgres=True)
+            ensure_market_schema(get_db(), postgres=True)
             return
         db = get_db()
         db.execute(
@@ -825,6 +826,7 @@ def init_db():
         provision_configured_admin(db)
         db.commit()
         ensure_business_schema(db, postgres=False)
+        ensure_market_schema(db, postgres=False)
 
 
 def get_user_by_username(username):
@@ -3336,13 +3338,17 @@ def logout():
     return redirect(url_for('login'))
 
 from zrydy.repositories.businesses import ensure_business_schema
+from zrydy.repositories.market import ensure_market_schema
 from zrydy.routers.businesses import register_business_routes
+from zrydy.routers.market import register_market_routes
 
 register_business_routes(app, get_db, login_required)
+register_market_routes(app, get_db, login_required)
 
 init_db()
 with app.app_context():
     ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
 
 
 if __name__ == '__main__':

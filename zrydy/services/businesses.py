@@ -13,13 +13,13 @@ BUSINESS_ROLES = frozenset({"owner", "admin", "editor", "analyst"})
 _ROLE_PERMISSIONS = {
     "owner": frozenset({
         "view_profile", "edit_profile", "manage_members", "publish",
-        "view_analytics", "manage_billing", "delete_business",
+        "view_analytics", "manage_inquiries", "manage_billing", "delete_business",
     }),
     "admin": frozenset({
         "view_profile", "edit_profile", "manage_members", "publish",
-        "view_analytics",
+        "view_analytics", "manage_inquiries",
     }),
-    "editor": frozenset({"view_profile", "edit_profile", "publish"}),
+    "editor": frozenset({"view_profile", "edit_profile", "publish", "manage_inquiries"}),
     "analyst": frozenset({"view_profile", "view_analytics"}),
 }
 

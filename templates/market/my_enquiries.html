@@ -1,0 +1,22 @@
+{% extends "businesses/layout.html" %}
+{% block title %}My Market enquiries · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET</p><h1>My enquiries</h1>
+  {% if enquiries %}
+    {% for enquiry in enquiries %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
+        <p class="eyebrow">{{ enquiry.status|title }} · {{ enquiry.created_at }}</p>
+        <h2>{{ enquiry.listing_title }}</h2><p>Business: {{ enquiry.business_name }}</p>
+        <p>{{ enquiry.message }}</p>
+        {% if enquiry.business_response %}
+          <div style="padding:1rem;border-radius:12px;background:var(--surface-muted,rgba(128,128,128,.1));">
+            <strong>Business response</strong><p>{{ enquiry.business_response }}</p>
+            {% if enquiry.quote_amount is not none %}<p>Quote: {{ enquiry.quote_currency }} {{ enquiry.quote_amount }}</p>{% endif %}
+          </div>
+        {% else %}<p>Waiting for the business to respond.</p>{% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>You have not sent any Market enquiries yet.</p><a href="{{ url_for('market.index') }}">Explore Zrydy Market</a></div>{% endif %}
+</section>
+{% endblock %}

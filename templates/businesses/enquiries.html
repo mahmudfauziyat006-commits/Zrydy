@@ -1,0 +1,30 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Customer enquiries · {{ business.name }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · PRIVATE BUSINESS INBOX</p><h1>Customer enquiries</h1><p>Only authorised members of this business can view these messages.</p>
+  <p><a href="{{ url_for('market.business_listings', slug=business.slug) }}">← Back to listings</a></p>
+  {% if enquiries %}
+    {% for enquiry in enquiries %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+        <p class="eyebrow">{{ enquiry.status|title }} · {{ enquiry.created_at }}</p>
+        <h2>{{ enquiry.listing_title }}</h2>
+        <p><strong>{{ enquiry.sender_name or enquiry.sender_username }}</strong> · @{{ enquiry.sender_username }}</p>
+        <p>{{ enquiry.message }}</p>
+        {% if enquiry.business_response %}<div style="padding:1rem;border-radius:12px;background:var(--surface-muted,rgba(128,128,128,.1));"><strong>Your response</strong><p>{{ enquiry.business_response }}</p></div>{% endif %}
+        {% if enquiry.status != 'closed' %}
+          <form method="post" action="{{ url_for('market.respond_enquiry', slug=business.slug, enquiry_id=enquiry.id) }}" style="display:grid;gap:.6rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Reply<textarea name="response" rows="3" maxlength="2000" minlength="2" required placeholder="Reply privately to this customer"></textarea></label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;">
+              <label>Optional quote amount<input name="quote_amount" inputmode="decimal" placeholder="Amount"></label>
+              <label>Quote currency<input name="quote_currency" maxlength="3" placeholder="e.g. NGN"></label>
+            </div>
+            <button class="btn btn-primary" type="submit">Send response</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>No customer enquiries yet. Published listings can receive private enquiries from Zrydy members.</p></div>{% endif %}
+</section>
+{% endblock %}

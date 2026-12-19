@@ -1,0 +1,35 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Zrydy Market{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <header style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div><p class="eyebrow">DISCOVER · CONNECT · TRADE</p><h1>Zrydy Market</h1><p>Explore products and services from businesses on Zrydy.</p></div>
+    {% if session.get('user_id') %}<a class="btn" href="{{ url_for('market.my_enquiries') }}">My enquiries</a>{% endif %}
+  </header>
+  <form method="get" action="{{ url_for('market.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.7rem;padding:1rem;margin:1rem 0;">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search products, services, businesses">
+    <select name="type"><option value="">All types</option><option value="product" {% if listing_type == 'product' %}selected{% endif %}>Products</option><option value="service" {% if listing_type == 'service' %}selected{% endif %}>Services</option></select>
+    <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+  {% if listings %}
+    <div class="business-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;">
+      {% for listing in listings %}
+        <article class="glass-card" style="padding:1.25rem;border-radius:18px;">
+          <p class="eyebrow">{{ listing.listing_type|title }} · {{ listing.category }}</p>
+          <h2><a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">{{ listing.title }}</a></h2>
+          <p>{{ listing.description[:180] }}{% if listing.description|length > 180 %}…{% endif %}</p>
+          <p><strong>{{ listing.business_name }}</strong></p>
+          {% if listing.price_type in ['fixed','from'] and listing.price_amount is not none %}<p>{{ 'From ' if listing.price_type == 'from' }}{{ listing.price_currency }} {{ listing.price_amount }}</p>
+          {% elif listing.price_type == 'free' %}<p>Free</p>
+          {% elif listing.price_type == 'negotiable' %}<p>Price negotiable</p>
+          {% else %}<p>Request a quote</p>{% endif %}
+          {% if listing.city or listing.country_code %}<small>{{ listing.city or '' }}{% if listing.city and listing.country_code %}, {% endif %}{{ listing.country_code or '' }}</small>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="glass-card" style="padding:2rem;border-radius:18px;"><h2>No published listings yet</h2><p>Try a different search, or check back as more businesses join Zrydy Market.</p></div>
+  {% endif %}
+</section>
+{% endblock %}
