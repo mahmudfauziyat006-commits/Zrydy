@@ -17,7 +17,7 @@
     <input name="max_price" value="{{ max_price }}" inputmode="decimal" placeholder="Maximum price">
     <button class="btn btn-primary" type="submit">Search properties</button>
   </form>
-  <p class="caption">Listings are supplied by businesses and are unverified unless explicitly marked otherwise. Confirm ownership, title, agent credentials, fees and contract terms independently before paying or signing. Never send deposits to unverified personal accounts.</p>
+  <p class="caption">Listings are supplied by businesses. An “Evidence reviewed” label means Zrydy reviewed submitted documents; it is not a legal guarantee of ownership or title. Verify credentials, fees and contract terms independently before paying or signing.</p>
   {% if properties %}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
       {% for property in properties %}
@@ -28,7 +28,7 @@
           <p>{{ property.city }}{% if property.region %}, {{ property.region }}{% endif %}{% if property.country_code %} · {{ property.country_code }}{% endif %}</p>
           <p>{% if property.bedrooms is not none %}{{ property.bedrooms }} bed · {% endif %}{% if property.bathrooms is not none %}{{ property.bathrooms }} bath · {% endif %}{% if property.area_value %}{{ property.area_value }} {{ property.area_unit }}{% endif %}</p>
           <p>{{ property.description[:160] }}{% if property.description|length > 160 %}…{% endif %}</p>
-          <p><small>{{ property.business_name }} · {{ property.verification_status|title }}</small></p>
+          <p><small>{{ property.business_name }} · {{ {'unverified':'Not reviewed','pending':'Under review','verified':'Evidence reviewed','rejected':'Review declined'}.get(property.verification_status, property.verification_status|title) }}</small></p>
         </article>
       {% endfor %}
     </div>
