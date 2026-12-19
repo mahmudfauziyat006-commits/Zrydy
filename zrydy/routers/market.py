@@ -98,9 +98,12 @@ def register_market_routes(app, get_db, login_required):
     @login_required
     def business_listings(slug):
         business = business_for_member(slug)
-        require_permission(business, "view_profile")
+        actor_role = require_permission(business, "view_profile")
         listings = list_business_listings(get_db(), business["id"])
-        return render_template("businesses/listings.html", business=business, listings=listings)
+        return render_template(
+            "businesses/listings.html", business=business, listings=listings,
+            can_publish=role_allows(actor_role, "publish"),
+        )
 
     @market.route("/businesses/<slug>/listings/new", methods=["POST"])
     @login_required
