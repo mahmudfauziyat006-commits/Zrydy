@@ -117,12 +117,20 @@ def set_career_job_status(db, organisation_id: int, job_id: int, status: str) ->
     return cursor.rowcount > 0
 
 
-def create_career_application(db, job, applicant_user_id: int, cover_letter: str) -> int:
+def create_career_application(db, job, applicant_user_id: int, cover_letter: str,
+                              cv_document_id: int | None = None) -> int:
+    if cv_document_id is not None:
+        document = db.execute(
+            "SELECT id FROM career_documents WHERE id = ? AND user_id = ?",
+            (cv_document_id, applicant_user_id),
+        ).fetchone()
+        if document is None:
+            raise ValueError("Choose a CV uploaded to your own candidate account.")
     row = db.execute(
         """INSERT INTO career_applications
-           (job_id, organisation_id, applicant_user_id, cover_letter)
-           VALUES (?, ?, ?, ?) RETURNING id""",
-        (job["id"], job["organisation_id"], applicant_user_id, cover_letter),
+           (job_id, organisation_id, applicant_user_id, cover_letter, cv_document_id)
+           VALUES (?, ?, ?, ?, ?) RETURNING id""",
+        (job["id"], job["organisation_id"], applicant_user_id, cover_letter, cv_document_id),
     ).fetchone()
     db.commit()
     return int(row["id"] if hasattr(row, "keys") else row[0])
@@ -147,11 +155,13 @@ def list_business_career_applications(db, organisation_id: int):
                   u.full_name AS applicant_name, cp.headline AS candidate_headline,
                   cp.summary AS candidate_summary, cp.skills AS candidate_skills,
                   cp.location AS candidate_location, cp.country_code AS candidate_country,
-                  cp.portfolio_url AS candidate_portfolio
+                  cp.portfolio_url AS candidate_portfolio,
+                  d.id AS cv_document_id, d.original_filename AS cv_filename
            FROM career_applications a
            JOIN career_jobs j ON j.id = a.job_id
            JOIN users u ON u.id = a.applicant_user_id
            LEFT JOIN career_profiles cp ON cp.user_id = a.applicant_user_id
+           LEFT JOIN career_documents d ON d.id = a.cv_document_id
            WHERE a.organisation_id = ?
            ORDER BY CASE a.status WHEN 'submitted' THEN 0 WHEN 'shortlisted' THEN 1
                                   WHEN 'interview' THEN 2 ELSE 3 END,
@@ -188,8 +198,144 @@ def withdraw_career_application(db, user_id: int, application_id: int) -> bool:
     return cursor.rowcount > 0
 
 
+def create_career_document(db, user_id: int, document: dict[str, object]) -> int:
+    row = db.execute(
+        """INSERT INTO career_documents
+           (user_id, storage_key, original_filename, mime_type, size_bytes)
+           VALUES (?, ?, ?, ?, ?) RETURNING id""",
+        (user_id, document["storage_key"], document["original_filename"],
+         document["mime_type"], document["size_bytes"]),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_career_documents(db, user_id: int):
+    return db.execute(
+        """SELECT id, original_filename, mime_type, size_bytes, created_at
+           FROM career_documents WHERE user_id = ? ORDER BY created_at DESC, id DESC""",
+        (user_id,),
+    ).fetchall()
+
+
+def get_career_document(db, document_id: int):
+    return db.execute(
+        "SELECT * FROM career_documents WHERE id = ?", (document_id,)
+    ).fetchone()
+
+
+def get_application_document_for_candidate(db, application_id: int, user_id: int):
+    return db.execute(
+        """SELECT d.* FROM career_applications a
+           JOIN career_documents d ON d.id = a.cv_document_id
+           WHERE a.id = ? AND a.applicant_user_id = ?""",
+        (application_id, user_id),
+    ).fetchone()
+
+
+def get_application_document_for_employer(db, organisation_id: int, application_id: int):
+    return db.execute(
+        """SELECT d.* FROM career_applications a
+           JOIN career_documents d ON d.id = a.cv_document_id
+           WHERE a.id = ? AND a.organisation_id = ?""",
+        (application_id, organisation_id),
+    ).fetchone()
+
+
+def create_career_interview(db, application_id: int, user_id: int, interview: dict[str, object]) -> int:
+    row = db.execute(
+        """INSERT INTO career_interviews
+           (application_id, scheduled_by, scheduled_at_utc, timezone, duration_minutes,
+            interview_type, location_or_link, message)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (application_id, user_id, interview["scheduled_at_utc"], interview["timezone"],
+         interview["duration_minutes"], interview["interview_type"],
+         interview["location_or_link"], interview["message"]),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_application_interviews(db, application_id: int):
+    return db.execute(
+        """SELECT i.*, u.username AS scheduler_username
+           FROM career_interviews i JOIN users u ON u.id = i.scheduled_by
+           WHERE i.application_id = ? ORDER BY i.scheduled_at_utc DESC, i.id DESC""",
+        (application_id,),
+    ).fetchall()
+
+
+def get_career_interview(db, application_id: int, interview_id: int):
+    return db.execute(
+        "SELECT * FROM career_interviews WHERE application_id = ? AND id = ?",
+        (application_id, interview_id),
+    ).fetchone()
+
+
+def set_career_interview_status(db, application_id: int, interview_id: int, status: str) -> bool:
+    cursor = db.execute(
+        """UPDATE career_interviews SET status = ?, updated_at = CURRENT_TIMESTAMP
+           WHERE application_id = ? AND id = ? AND status = 'scheduled'""",
+        (status, application_id, interview_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def create_career_notification(db, user_id: int, actor_id: int, kind: str,
+                               body: str, target_url: str = "") -> None:
+    if user_id == actor_id:
+        return
+    preferences = db.execute(
+        "SELECT notification_preferences, quiet_mode FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if preferences:
+        if preferences["quiet_mode"] and kind not in {"message", "mention", "follow", "pulse"}:
+            return
+        if preferences["notification_preferences"] == "none":
+            return
+        if preferences["notification_preferences"] == "essential" and kind not in {"message", "mention", "follow", "pulse"}:
+            return
+    db.execute(
+        "INSERT INTO notifications (user_id, actor_id, kind, body, target_url) VALUES (?, ?, ?, ?, ?)",
+        (user_id, actor_id, kind, body, target_url),
+    )
+    db.commit()
+
+
 def ensure_careers_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS career_documents (
+            id {identity}, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            storage_key VARCHAR(500) NOT NULL UNIQUE, original_filename VARCHAR(180) NOT NULL,
+            mime_type VARCHAR(100) NOT NULL, size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    columns = db.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'career_applications'").fetchall() if postgres else db.execute("PRAGMA table_info(career_applications)").fetchall()
+    has_cv_column = any(
+        (column["column_name"] if postgres else column["name"]) == "cv_document_id"
+        for column in columns
+    )
+    if not has_cv_column:
+        db.execute(
+            "ALTER TABLE career_applications ADD COLUMN cv_document_id INTEGER REFERENCES career_documents(id) ON DELETE SET NULL"
+        )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS career_interviews (
+            id {identity}, application_id INTEGER NOT NULL REFERENCES career_applications(id) ON DELETE CASCADE,
+            scheduled_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            scheduled_at_utc VARCHAR(40) NOT NULL, timezone VARCHAR(80) NOT NULL,
+            duration_minutes INTEGER NOT NULL DEFAULT 45 CHECK (duration_minutes IN (15, 30, 45, 60, 90, 120)),
+            interview_type VARCHAR(12) NOT NULL CHECK (interview_type IN ('video','phone','in_person')),
+            location_or_link VARCHAR(500) NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
+            status VARCHAR(12) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled','completed')),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
     db.execute(
         f"""CREATE TABLE IF NOT EXISTS career_profiles (
             id {identity}, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
@@ -230,6 +376,8 @@ def ensure_careers_schema(db, postgres: bool = False) -> None:
         )"""
     )
     for statement in (
+        "CREATE INDEX IF NOT EXISTS ix_career_documents_user ON career_documents (user_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_career_interviews_application ON career_interviews (application_id, scheduled_at_utc)",
         "CREATE INDEX IF NOT EXISTS ix_career_jobs_public ON career_jobs (status, published_at)",
         "CREATE INDEX IF NOT EXISTS ix_career_jobs_org_status ON career_jobs (organisation_id, status, updated_at)",
         "CREATE INDEX IF NOT EXISTS ix_career_applications_org_status ON career_applications (organisation_id, status, created_at)",
