@@ -22,6 +22,11 @@ from zrydy.repositories.businesses import (
     get_business_members, get_membership, list_user_businesses,
     remove_business_member,
 )
+from zrydy.services.market import validate_market_enquiry, validate_market_listing
+from zrydy.repositories.market import (
+    create_market_enquiry, create_market_listing, get_market_listing,
+    list_business_market_enquiries, list_business_market_listings, list_market_listings,
+)
 from zrydy_storage import MediaStorageError, media_storage
 
 try:
@@ -422,6 +427,34 @@ def init_postgres_db():
             PRIMARY KEY (business_id, user_id)
         )''',
         'CREATE INDEX IF NOT EXISTS business_members_user_idx ON business_members (user_id, business_id)',
+        """CREATE TABLE IF NOT EXISTS market_listings (
+            id SERIAL PRIMARY KEY,
+            business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+            created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            title VARCHAR(120) NOT NULL, description TEXT NOT NULL DEFAULT '',
+            listing_type VARCHAR(12) NOT NULL CHECK (listing_type IN ('product', 'service')),
+            category VARCHAR(60) NOT NULL,
+            price_type VARCHAR(16) NOT NULL CHECK (price_type IN ('fixed', 'starting_at', 'quote', 'negotiable')),
+            price_amount NUMERIC(12,2), currency_code VARCHAR(3),
+            status VARCHAR(12) NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published', 'archived')),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CHECK ((price_type IN ('fixed', 'starting_at') AND price_amount IS NOT NULL AND currency_code IS NOT NULL)
+                OR (price_type IN ('quote', 'negotiable') AND price_amount IS NULL AND currency_code IS NULL))
+        )""",
+        'CREATE INDEX IF NOT EXISTS market_listings_discovery_idx ON market_listings (status, listing_type, created_at)',
+        'CREATE INDEX IF NOT EXISTS market_listings_business_idx ON market_listings (business_id, status, created_at)',
+        """CREATE TABLE IF NOT EXISTS market_enquiries (
+            id SERIAL PRIMARY KEY,
+            listing_id INTEGER NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
+            business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+            sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            message TEXT NOT NULL,
+            status VARCHAR(12) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        'CREATE INDEX IF NOT EXISTS market_enquiries_business_idx ON market_enquiries (business_id, status, created_at)',
+        'CREATE INDEX IF NOT EXISTS market_enquiries_sender_idx ON market_enquiries (sender_id, created_at)',
         '''CREATE TABLE IF NOT EXISTS posts (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), caption TEXT,
             media_path TEXT, media_type TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -643,6 +676,38 @@ def init_db():
             )'''
         )
         db.execute('CREATE INDEX IF NOT EXISTS business_members_user_idx ON business_members (user_id, business_id)')
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS market_listings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+                created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+                title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+                listing_type TEXT NOT NULL CHECK (listing_type IN ('product', 'service')),
+                category TEXT NOT NULL,
+                price_type TEXT NOT NULL CHECK (price_type IN ('fixed', 'starting_at', 'quote', 'negotiable')),
+                price_amount NUMERIC, currency_code TEXT,
+                status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published', 'archived')),
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CHECK ((price_type IN ('fixed', 'starting_at') AND price_amount IS NOT NULL AND currency_code IS NOT NULL)
+                    OR (price_type IN ('quote', 'negotiable') AND price_amount IS NULL AND currency_code IS NULL))
+            )"""
+        )
+        db.execute('CREATE INDEX IF NOT EXISTS market_listings_discovery_idx ON market_listings (status, listing_type, created_at)')
+        db.execute('CREATE INDEX IF NOT EXISTS market_listings_business_idx ON market_listings (business_id, status, created_at)')
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS market_enquiries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                listing_id INTEGER NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
+                business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+                sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                message TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
+        db.execute('CREATE INDEX IF NOT EXISTS market_enquiries_business_idx ON market_enquiries (business_id, status, created_at)')
+        db.execute('CREATE INDEX IF NOT EXISTS market_enquiries_sender_idx ON market_enquiries (sender_id, created_at)')
         db.execute(
             '''
             CREATE TABLE IF NOT EXISTS posts (
@@ -1043,6 +1108,116 @@ def business_remove_team_member(slug, member_id):
     else:
         flash('That team member could not be removed.', 'error')
     return redirect(url_for('business_profile_page', slug=slug))
+
+
+@app.route('/market', methods=['GET'])
+def market_page():
+    query = request.args.get('q', '').strip()[:100]
+    listing_type = request.args.get('type', '').strip().casefold()
+    category = request.args.get('category', '').strip()[:60]
+    listings = list_market_listings(
+        get_db(), query=query, listing_type=listing_type, category=category,
+    )
+    return render_template(
+        'market.html', listings=listings, query=query,
+        listing_type=listing_type, category=category,
+    )
+
+
+@app.route('/market/listing/<int:listing_id>', methods=['GET'])
+def market_listing_page(listing_id):
+    listing = get_market_listing(get_db(), listing_id)
+    if listing is None:
+        abort(404)
+    membership = (
+        get_membership(get_db(), listing['business_id'], session.get('user_id'))
+        if session.get('user_id') else None
+    )
+    return render_template('market_listing.html', listing=listing, membership=membership)
+
+
+@app.route('/business/<slug>/market', methods=['GET'])
+@login_required
+def business_market_page(slug):
+    business = get_business_by_slug(get_db(), slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(get_db(), business['id'], session['user_id'])
+    if not membership:
+        abort(403)
+    listings = list_business_market_listings(get_db(), business['id'])
+    return render_template('business_market.html', business=business, membership=membership, listings=listings)
+
+
+@app.route('/business/<slug>/market/new', methods=['GET', 'POST'])
+@login_required
+def business_market_new_listing(slug):
+    db = get_db()
+    business = get_business_by_slug(db, slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(db, business['id'], session['user_id'])
+    if not membership or membership['role'] not in {'owner', 'admin'}:
+        abort(403)
+    if request.method == 'POST':
+        try:
+            listing = validate_market_listing(request.form)
+            listing_id = create_market_listing(db, business['id'], session['user_id'], listing)
+        except ValueError as exc:
+            flash(str(exc), 'error')
+        except Exception:
+            db.rollback()
+            app.logger.exception('Unable to create Market listing.')
+            flash('We could not publish this listing. Please check the details and try again.', 'error')
+        else:
+            flash('Your listing is now live in Zrydy Market.', 'success')
+            return redirect(url_for('market_listing_page', listing_id=listing_id))
+    return render_template('market_listing_new.html', business=business)
+
+
+@app.route('/market/listing/<int:listing_id>/enquire', methods=['POST'])
+@login_required
+def market_listing_enquire(listing_id):
+    db = get_db()
+    listing = get_market_listing(db, listing_id)
+    if listing is None:
+        abort(404)
+    if get_membership(db, listing['business_id'], session['user_id']):
+        abort(403)
+    try:
+        message = validate_market_enquiry(request.form.get('message', ''))
+    except ValueError as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('market_listing_page', listing_id=listing_id))
+    if app.config['AUTH_RATE_LIMITS_ENABLED'] and rate_limit_exceeded(
+        'market-enquiry', [f"user:{session['user_id']}"], 5, 3600
+    ):
+        abort(429)
+    if app.config['AUTH_RATE_LIMITS_ENABLED']:
+        record_rate_limit_events('market-enquiry', [f"user:{session['user_id']}"])
+    create_market_enquiry(db, listing_id, listing['business_id'], session['user_id'], message)
+    notify(
+        listing['business_owner_id'], session['user_id'], 'market_enquiry',
+        f"New enquiry about {listing['title']}.",
+        url_for('business_market_inbox', slug=listing['business_slug']),
+    )
+    db.commit()
+    flash('Your enquiry has been sent to the business.', 'success')
+    return redirect(url_for('market_listing_page', listing_id=listing_id))
+
+
+@app.route('/business/<slug>/market/inbox', methods=['GET'])
+@login_required
+def business_market_inbox(slug):
+    db = get_db()
+    business = get_business_by_slug(db, slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(db, business['id'], session['user_id'])
+    if not membership or membership['role'] not in {'owner', 'admin'}:
+        abort(403)
+    enquiries = list_business_market_enquiries(db, business['id'])
+    return render_template('business_market_inbox.html', business=business, enquiries=enquiries)
 
 
 @app.route('/settings', methods=['GET', 'POST'])
