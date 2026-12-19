@@ -36,7 +36,7 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;">
       {% for image in images %}
         <article class="glass-card" style="padding:1rem;border-radius:16px;">
-          <img src="{{ url_for('property.public_property_image', image_id=image.id) }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;">
+          <img src="{{ url_for('property.business_property_image', slug=business.slug, property_id=listing.id, image_id=image.id) }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;">
           <p><strong>{{ 'Cover photo' if image.is_cover else 'Gallery photo' }}</strong></p>
           <p>{{ image.alt_text or image.original_filename }}</p>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
