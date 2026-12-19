@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 
 _LISTING_TYPES = frozenset({"product", "service"})
@@ -10,7 +11,7 @@ _LISTING_STATUSES = frozenset({"draft", "published", "archived"})
 
 
 def normalize_listing(data: object) -> dict[str, object]:
-    if not isinstance(data, dict):
+    if not isinstance(data, Mapping):
         raise ValueError("Listing details must be provided.")
 
     title = str(data.get("title") or "").strip()
