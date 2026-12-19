@@ -12,6 +12,7 @@
     <select name="type"><option value="">Any property type</option>{% for value,label in [('house','House'),('apartment','Apartment'),('land','Land'),('commercial','Commercial'),('office','Office'),('warehouse','Warehouse'),('other','Other')] %}<option value="{{ value }}" {% if property_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
     <input name="city" value="{{ city }}" maxlength="100" placeholder="City">
+    <input name="currency" value="{{ price_currency }}" maxlength="3" placeholder="Currency for price filter">
     <input name="min_price" value="{{ min_price }}" inputmode="decimal" placeholder="Minimum price">
     <input name="max_price" value="{{ max_price }}" inputmode="decimal" placeholder="Maximum price">
     <button class="btn btn-primary" type="submit">Search properties</button>
