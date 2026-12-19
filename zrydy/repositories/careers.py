@@ -385,3 +385,29 @@ def ensure_careers_schema(db, postgres: bool = False) -> None:
     ):
         db.execute(statement)
     db.commit()
+
+
+
+def list_user_career_interviews(db, user_id: int):
+    return db.execute(
+        """SELECT i.*, j.title AS job_title, o.name AS business_name
+           FROM career_interviews i
+           JOIN career_applications a ON a.id = i.application_id
+           JOIN career_jobs j ON j.id = a.job_id
+           JOIN business_organisations o ON o.id = a.organisation_id
+           WHERE a.applicant_user_id = ?
+           ORDER BY i.scheduled_at_utc DESC, i.id DESC""",
+        (user_id,),
+    ).fetchall()
+
+
+def list_business_career_interviews(db, organisation_id: int):
+    return db.execute(
+        """SELECT i.*, a.applicant_user_id, j.title AS job_title
+           FROM career_interviews i
+           JOIN career_applications a ON a.id = i.application_id
+           JOIN career_jobs j ON j.id = a.job_id
+           WHERE a.organisation_id = ?
+           ORDER BY i.scheduled_at_utc DESC, i.id DESC""",
+        (organisation_id,),
+    ).fetchall()
