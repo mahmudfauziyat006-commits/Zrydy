@@ -90,11 +90,12 @@ def register_business_routes(app, get_db, login_required):
         business = get_business_for_user(get_db(), slug, session["user_id"])
         if business is None:
             abort(404)
-        require_team_permission(business["id"], "manage_members")
+        actor_role = require_team_permission(business["id"], "manage_members")
         invite_link = session.pop("business_invite_link", None)
         return render_template(
             "businesses/team.html",
             business=business,
+            actor_role=actor_role,
             members=list_business_members(get_db(), business["id"]),
             invitations=list_business_invitations(get_db(), business["id"]),
             invite_link=invite_link,
