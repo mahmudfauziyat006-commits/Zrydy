@@ -44,7 +44,7 @@ def list_public_property_listings(db, search: str = "", transaction_type: str = 
                                   property_type: str = "", country_code: str = "",
                                   city: str = "", min_price: str = "", max_price: str = "",
                                   price_currency: str = ""):
-    clauses = ["p.status = 'published'", "o.visibility = 'public'"]
+    clauses = ["p.status = 'published'", "p.verification_status <> 'rejected'", "o.visibility = 'public'"]
     params: list[object] = []
     if search:
         term = f"%{search.casefold()}%"
@@ -90,7 +90,7 @@ def get_public_property_listing(db, property_id: int):
         """SELECT p.*, o.name AS business_name, o.slug AS business_slug
            FROM property_listings p
            JOIN business_organisations o ON o.id = p.organisation_id
-           WHERE p.id = ? AND p.status = 'published' AND o.visibility = 'public'""",
+           WHERE p.id = ? AND p.status = 'published' AND p.verification_status <> 'rejected' AND o.visibility = 'public'""",
         (property_id,),
     ).fetchone()
 
@@ -305,11 +305,12 @@ def record_property_verification_decision(db, property_id: int, organisation_id:
         raise ValueError("Invalid property verification decision.")
     cursor = db.execute(
         """UPDATE property_listings SET verification_status = ?,
+           status = CASE WHEN ? = 'rejected' THEN 'draft' ELSE status END,
            updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND organisation_id = ? AND verification_status = 'pending'
              AND EXISTS (SELECT 1 FROM property_verification_evidence
                          WHERE property_id = ? AND organisation_id = ?)""",
-        (decision, property_id, organisation_id, property_id, organisation_id),
+        (decision, decision, property_id, organisation_id, property_id, organisation_id),
     )
     if cursor.rowcount != 1:
         db.rollback()
