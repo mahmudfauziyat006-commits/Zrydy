@@ -196,18 +196,18 @@ def test_careers_application_employer_review_cv_privacy_and_interviews(client):
     assert cover_letter.encode() in dashboard.data
     assert b"candidate-cv.pdf" in dashboard.data
 
-    # The employer cannot use the candidate-only document-library route.
-    assert client.get(f"/careers/documents/{document_id}/download").status_code == 404
-    employer_cv = client.get(
-        f"/businesses/northstar-digital/applications/1/cv"
-    )
-    assert employer_cv.status_code == 200
-    assert employer_cv.data.startswith(b"%PDF-")
-
     with app.app_context():
         application_id = get_db().execute(
             "SELECT id FROM career_applications WHERE job_id = ?", (job_id,)
         ).fetchone()["id"]
+
+    # The employer cannot use the candidate-only document-library route.
+    assert client.get(f"/careers/documents/{document_id}/download").status_code == 404
+    employer_cv = client.get(
+        f"/businesses/northstar-digital/applications/{application_id}/cv"
+    )
+    assert employer_cv.status_code == 200
+    assert employer_cv.data.startswith(b"%PDF-")
 
     updated = client.post(
         f"/businesses/northstar-digital/applications/{application_id}/update",
