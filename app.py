@@ -1008,6 +1008,8 @@ def business_add_team_member(slug):
         return redirect(url_for('business_profile_page', slug=slug))
     try:
         role = validate_team_role(request.form.get('role', 'member'))
+        if role == 'admin' and membership['role'] != 'owner':
+            abort(403)
         result = add_business_member(db, business['id'], username, role)
     except ValueError as exc:
         flash(str(exc), 'error')
@@ -1033,6 +1035,8 @@ def business_remove_team_member(slug, member_id):
         abort(403)
     target = get_membership(db, business['id'], member_id)
     if target and target['role'] == 'owner':
+        abort(403)
+    if membership['role'] == 'admin' and target and target['role'] == 'admin':
         abort(403)
     if remove_business_member(db, business['id'], member_id):
         flash('Team member removed.', 'success')
