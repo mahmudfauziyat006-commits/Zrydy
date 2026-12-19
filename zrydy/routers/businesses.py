@@ -73,7 +73,7 @@ def register_business_routes(app, get_db, login_required):
                 "SELECT slug FROM business_organisations WHERE id = ?", (organisation_id,)
             ).fetchone()
             flash("Your business profile has been created.", "success")
-            return redirect(url_for("businesses.detail", slug=created["slug"]))
+            return redirect(url_for("businesses.index"))
         return render_template("businesses/new.html", form={})
 
     @businesses.route("/<slug>", methods=["GET"])
