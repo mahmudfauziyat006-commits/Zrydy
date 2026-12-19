@@ -276,6 +276,7 @@ def register_property_routes(app, get_db, login_required):
         if upload is None or not upload.filename:
             flash("Choose a PDF, PNG or JPEG evidence file.", "error")
             return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
+        document = None
         try:
             evidence_type = normalize_evidence_type(request.form.get("evidence_type"))
             document = store_private_property_evidence(upload)
@@ -284,15 +285,23 @@ def register_property_routes(app, get_db, login_required):
                 evidence_type, document,
             )
         except (ValueError, MediaStorageError) as exc:
+            if document is not None:
+                try:
+                    if media_storage.enabled:
+                        media_storage.delete("private", document["storage_key"])
+                    else:
+                        private_property_evidence_path(document["storage_key"]).unlink(missing_ok=True)
+                except Exception:
+                    current_app.logger.exception("Orphaned Property evidence cleanup failed.")
             flash(str(exc), "error")
             return redirect(url_for("property.business_property_verification", slug=slug, property_id=property_id))
         except Exception:
             get_db().rollback()
             current_app.logger.exception("Property evidence metadata could not be saved.")
             try:
-                if media_storage.enabled:
+                if document is not None and media_storage.enabled:
                     media_storage.delete("private", document["storage_key"])
-                else:
+                elif document is not None:
                     private_property_evidence_path(document["storage_key"]).unlink(missing_ok=True)
             except Exception:
                 current_app.logger.exception("Orphaned Property evidence cleanup failed.")
