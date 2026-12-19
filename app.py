@@ -3332,8 +3332,14 @@ def logout():
     session.clear()
     return redirect(url_for('login'))
 
+from zrydy.repositories.businesses import ensure_business_schema
+from zrydy.routers.businesses import register_business_routes
+
+register_business_routes(app, get_db, login_required)
 
 init_db()
+with app.app_context():
+    ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
 
 
 if __name__ == '__main__':
