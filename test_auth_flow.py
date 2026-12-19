@@ -126,7 +126,7 @@ def test_forgot_password_cannot_reset_password_by_username(client):
             'full_name': 'Reset User',
             'username': 'resetuser',
             'email': 'reset@example.com',
-            'password': 'oldpass',
+            'password': 'oldpass123',
             'confirm_password': 'oldpass',
         },
         follow_redirects=True,
@@ -152,7 +152,7 @@ def test_forgot_password_cannot_reset_password_by_username(client):
         '/login',
         data={
             'username': 'resetuser',
-            'password': 'oldpass',
+            'password': 'oldpass123',
         },
         follow_redirects=True,
     )
@@ -217,7 +217,7 @@ def test_password_change_requires_current_password(client):
         'new_password': 'new-password-1234',
         'confirm_password': 'new-password-1234',
     }, follow_redirects=True)
-    assert b'Password changed successfully.' in changed.data
+    assert b'Password changed successfully!' in changed.data
 
     client.post('/logout')
     login = client.post('/login', data={
