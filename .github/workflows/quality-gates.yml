@@ -13,6 +13,7 @@ on:
       - feat/market-listings-customer-enquiries
       - feat/careers-jobs-applications
       - feat/careers-cv-interviews
+      - feat/property-listings-viewings
 
 permissions:
   contents: read
