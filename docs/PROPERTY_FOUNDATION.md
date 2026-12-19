@@ -40,8 +40,16 @@ This feature adds a property discovery and viewing-request workflow to the exist
 
 Public gallery photos are public media. Businesses are warned not to upload private documents, sensitive location details, or images of people without permission. Property evidence documents remain in private storage and are never part of the public gallery.
 
+## Saved searches and listing alerts
+- Signed-in users can save up to 20 named Property searches, including text, transaction, property type, country, city and currency-aware price filters.
+- Users can turn in-app alerts on or off for each saved search and delete their saved searches.
+- When a new listing is published, enabled saved searches are checked and matching users receive an in-app notification.
+- Alert events are deduplicated per saved-search/listing pair so re-publishing the same listing does not repeatedly notify the same search.
+- Users can only view, update and delete their own saved searches.
+- Alerts respect existing notification preferences and quiet-mode settings. They are in-app notifications only; no email or SMS delivery is claimed.
+
 ## Not included yet
-Automated document authenticity checks, independent registry integrations, formal agent identity checks, saved searches, listing alerts, availability calendars, and payment-provider integrations remain future work.
+Automated document authenticity checks, independent registry integrations, formal agent identity checks, availability calendars, and payment-provider integrations remain future work.
 
 ## Release safety
 The schema is additive and has an ownership marker for safe downgrade behavior. SQLite and PostgreSQL startup provisioning is idempotent. This work is stacked on the current Careers and business foundation branches and has not been deployed to production.
