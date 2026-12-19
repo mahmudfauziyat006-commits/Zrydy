@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · {{ business.business_type|title }}</p>
+  <div class="glass-card" style="padding:2rem;border-radius:20px;">
+    <p class="eyebrow">{{ business.visibility|title }} profile{% if business.member_role %} · Your role: {{ business.member_role|title }}{% endif %}</p>
+    <h1>{{ business.name }}</h1>
+    <p>{{ business.description or 'This business has not added a description yet.' }}</p>
+    {% if business.website %}<p><a href="{{ business.website }}" target="_blank" rel="noopener noreferrer">Visit website</a></p>{% endif %}
+    {% if business.contact_email %}<p><a href="mailto:{{ business.contact_email }}">Contact this business</a></p>{% endif %}
+    {% if business.country_code %}<p>Country: {{ business.country_code }}</p>{% endif %}
+  </div>
+  <p style="margin-top:1rem;"><a href="{{ url_for('businesses.index') }}">← Back to your businesses</a></p>
+</section>
+{% endblock %}
