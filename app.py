@@ -16,6 +16,12 @@ from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from zrydy.services.settings import DEFAULT_SETTINGS, dump_user_settings, load_user_settings
+from zrydy.services.businesses import slugify_business_name, validate_business_profile, validate_team_role
+from zrydy.repositories.businesses import (
+    add_business_member, create_business, get_business_by_slug,
+    get_business_members, get_membership, list_user_businesses,
+    remove_business_member,
+)
 from zrydy_storage import MediaStorageError, media_storage
 
 try:
@@ -402,6 +408,20 @@ def init_postgres_db():
             profile_picture TEXT DEFAULT '', phone TEXT DEFAULT '', is_admin INTEGER NOT NULL DEFAULT 0,
             settings_json TEXT NOT NULL DEFAULT '{}'
         )''',
+        '''CREATE TABLE IF NOT EXISTS business_profiles (
+            id SERIAL PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name VARCHAR(80) NOT NULL, slug VARCHAR(64) NOT NULL UNIQUE,
+            category VARCHAR(60) NOT NULL, description TEXT NOT NULL DEFAULT '',
+            website TEXT NOT NULL DEFAULT '', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )''',
+        '''CREATE TABLE IF NOT EXISTS business_members (
+            business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role VARCHAR(16) NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
+            joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (business_id, user_id)
+        )''',
+        'CREATE INDEX IF NOT EXISTS business_members_user_idx ON business_members (user_id, business_id)',
         '''CREATE TABLE IF NOT EXISTS posts (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), caption TEXT,
             media_path TEXT, media_type TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -604,6 +624,25 @@ def init_db():
         }.items():
             if column not in user_columns:
                 db.execute(f'ALTER TABLE users ADD COLUMN {column} {definition}')
+        db.execute(
+            '''CREATE TABLE IF NOT EXISTS business_profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+                category TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+                website TEXT NOT NULL DEFAULT '', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )'''
+        )
+        db.execute(
+            '''CREATE TABLE IF NOT EXISTS business_members (
+                business_id INTEGER NOT NULL REFERENCES business_profiles(id) ON DELETE CASCADE,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
+                joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (business_id, user_id)
+            )'''
+        )
+        db.execute('CREATE INDEX IF NOT EXISTS business_members_user_idx ON business_members (user_id, business_id)')
         db.execute(
             '''
             CREATE TABLE IF NOT EXISTS posts (
@@ -912,6 +951,98 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapped_view
+
+
+@app.route('/businesses', methods=['GET', 'POST'])
+@login_required
+def businesses_page():
+    db = get_db()
+    if request.method == 'POST':
+        name = request.form.get('name', '')
+        slug = request.form.get('slug', '') or slugify_business_name(name)
+        try:
+            profile = validate_business_profile(
+                name, slug, request.form.get('category', ''),
+                request.form.get('description', ''), request.form.get('website', ''),
+            )
+            create_business(db, session['user_id'], profile)
+        except ValueError as exc:
+            flash(str(exc), 'error')
+        except Exception as exc:
+            db.rollback()
+            if 'unique' in str(exc).lower() or 'duplicate' in str(exc).lower():
+                flash('That business address is already taken. Choose another one.', 'error')
+            else:
+                app.logger.exception('Unable to create business profile.')
+                flash('We could not create that business profile. Please try again.', 'error')
+        else:
+            flash('Your business profile is ready. You can now invite your team.', 'success')
+            return redirect(url_for('businesses_page'))
+    return render_template('businesses.html', businesses=list_user_businesses(db, session['user_id']))
+
+
+@app.route('/business/<slug>', methods=['GET'])
+def business_profile_page(slug):
+    db = get_db()
+    business = get_business_by_slug(db, slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(db, business['id'], session.get('user_id')) if session.get('user_id') else None
+    members = get_business_members(db, business['id']) if membership else []
+    return render_template('business_profile.html', business=business, membership=membership, members=members)
+
+
+@app.route('/business/<slug>/team', methods=['POST'])
+@login_required
+def business_add_team_member(slug):
+    db = get_db()
+    business = get_business_by_slug(db, slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(db, business['id'], session['user_id'])
+    if not membership or membership['role'] not in {'owner', 'admin'}:
+        abort(403)
+    username = request.form.get('username', '').strip()
+    if not username or len(username) > 80:
+        flash('Enter the Zrydy username of the person you want to invite.', 'error')
+        return redirect(url_for('business_profile_page', slug=slug))
+    try:
+        role = validate_team_role(request.form.get('role', 'member'))
+        if role == 'admin' and membership['role'] != 'owner':
+            abort(403)
+        result = add_business_member(db, business['id'], username, role)
+    except ValueError as exc:
+        flash(str(exc), 'error')
+    else:
+        if result == 'added':
+            flash('Team member added.', 'success')
+        elif result == 'already_member':
+            flash('That person is already on this team.', 'error')
+        else:
+            flash('We could not find an active Zrydy account with that username.', 'error')
+    return redirect(url_for('business_profile_page', slug=slug))
+
+
+@app.route('/business/<slug>/team/<int:member_id>/remove', methods=['POST'])
+@login_required
+def business_remove_team_member(slug, member_id):
+    db = get_db()
+    business = get_business_by_slug(db, slug)
+    if business is None:
+        abort(404)
+    membership = get_membership(db, business['id'], session['user_id'])
+    if not membership or membership['role'] not in {'owner', 'admin'}:
+        abort(403)
+    target = get_membership(db, business['id'], member_id)
+    if target and target['role'] == 'owner':
+        abort(403)
+    if membership['role'] == 'admin' and target and target['role'] == 'admin':
+        abort(403)
+    if remove_business_member(db, business['id'], member_id):
+        flash('Team member removed.', 'success')
+    else:
+        flash('That team member could not be removed.', 'error')
+    return redirect(url_for('business_profile_page', slug=slug))
 
 
 @app.route('/settings', methods=['GET', 'POST'])

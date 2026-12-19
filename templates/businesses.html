@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business profiles | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .business-hub{width:min(1080px,calc(100% - 32px));margin:40px auto 100px}
+    .business-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+    .business-card,.business-create{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:22px;min-width:0}
+    .business-card h2{margin:8px 0}.business-card a{color:inherit;text-decoration:none}
+    .business-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted-text,#9aa4b2);font-size:.88rem}
+    .business-create form{display:grid;gap:12px}.business-create label{display:grid;gap:6px;font-weight:600}
+    .business-create input,.business-create textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--border-color,#667085);background:var(--input-bg,transparent);color:inherit;font:inherit}
+    .business-create button{padding:12px 18px;border:0;border-radius:12px;background:var(--accent,#7867ff);color:white;font-weight:700;cursor:pointer}
+    .business-eyebrow{letter-spacing:.14em;font-size:.75rem;color:var(--accent,#9b8cff);font-weight:800}
+    @media(max-width:600px){.business-hub{margin-top:24px}.business-create,.business-card{padding:17px}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('businesses_page') }}">My businesses</a><a href="{{ url_for('settings_page') }}">Settings</a></div></nav>
+  <main id="main-content" class="business-hub">
+    <header class="creator-studio-heading">
+      <div><p class="business-eyebrow">ZRYDY FOR BUSINESS</p><h1>Build your business presence</h1><p>Create a public business identity, bring your team together, and prepare your organisation for Market, Careers and customer enquiries.</p></div>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    <section class="business-grid" aria-label="Your business profiles">
+      {% for business in businesses %}
+      <article class="business-card">
+        <p class="business-eyebrow">{{ business['category'] }}</p>
+        <h2><a href="{{ url_for('business_profile_page', slug=business['slug']) }}">{{ business['name'] }}</a></h2>
+        <p>{{ business['description'] or 'Your business profile is ready to introduce your organisation to Zrydy.' }}</p>
+        <div class="business-meta"><span>{{ business['team_size'] }} team members</span><span>{{ business['my_role']|title }}</span></div>
+        <p><a href="{{ url_for('business_profile_page', slug=business['slug']) }}">Open business workspace →</a></p>
+      </article>
+      {% else %}
+      <article class="business-card"><p class="business-eyebrow">YOUR WORKSPACE</p><h2>No business profiles yet</h2><p>Create your first business profile. You will automatically become its owner and can invite trusted teammates.</p></article>
+      {% endfor %}
+      <section class="business-create">
+        <p class="business-eyebrow">CREATE A BUSINESS</p><h2>Start your organisation</h2>
+        <form method="post" action="{{ url_for('businesses_page') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Business name<input name="name" maxlength="80" required placeholder="e.g. Northstar Creative"></label>
+          <label>Profile address<input name="slug" maxlength="64" pattern="[a-z0-9][a-z0-9-]*[a-z0-9]|[a-z0-9]{2,64}" placeholder="northstar-creative"><small>Used in your public link: /business/your-address. Leave blank to generate it.</small></label>
+          <label>Category<input name="category" maxlength="60" required placeholder="e.g. Design, Retail, Technology"></label>
+          <label>Description<textarea name="description" maxlength="600" rows="3" placeholder="What does your business do?"></textarea></label>
+          <label>Website (optional)<input type="url" name="website" maxlength="300" placeholder="https://example.com"></label>
+          <button type="submit">Create business profile</button>
+        </form>
+      </section>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

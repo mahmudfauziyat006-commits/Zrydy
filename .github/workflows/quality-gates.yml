@@ -58,6 +58,7 @@ jobs:
             test_auth_flow.py::test_password_change_requires_current_password \
             test_auth_flow.py::test_csrf_rejects_missing_tokens_and_accepts_valid_form_token \
             test_foundation.py::test_health_endpoint \
+            test_business_profiles.py \
             test_foundation.py::test_login_rate_limit_blocks_repeated_failures \
             test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
             test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \

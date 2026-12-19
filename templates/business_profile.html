@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ business['name'] }} | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .business-page{width:min(1000px,calc(100% - 32px));margin:40px auto 100px}
+    .business-panel{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:24px;margin:18px 0}
+    .business-eyebrow{letter-spacing:.14em;font-size:.75rem;color:var(--accent,#9b8cff);font-weight:800}
+    .business-actions{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.business-actions label{display:grid;gap:6px;flex:1;min-width:180px}
+    .business-actions input,.business-actions select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--border-color,#667085);background:var(--input-bg,transparent);color:inherit;font:inherit}
+    .business-actions button{padding:12px 18px;border:0;border-radius:12px;background:var(--accent,#7867ff);color:white;font-weight:700;cursor:pointer}
+    .team-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-color,rgba(255,255,255,.12))}
+    .team-row:last-child{border-bottom:0}.team-person{min-width:0}.team-person small{display:block;color:var(--muted-text,#9aa4b2)}
+    .team-role{font-size:.8rem;padding:5px 9px;border-radius:99px;background:rgba(120,103,255,.14)}
+    .remove-button{border:1px solid #b45353;color:#e88b8b;background:transparent;padding:8px 10px;border-radius:9px;cursor:pointer}
+    .business-description{white-space:pre-wrap;overflow-wrap:anywhere}
+    @media(max-width:600px){.business-page{margin-top:22px}.business-panel{padding:17px}.team-row{align-items:flex-start}.business-actions button{width:100%}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('businesses_page') }}">My businesses</a><a href="{{ url_for('settings_page') }}">Settings</a></div></nav>
+  <main id="main-content" class="business-page">
+    <p class="business-eyebrow">{{ business['category'] }} · BUSINESS PROFILE</p>
+    <h1>{{ business['name'] }}</h1>
+    <p class="business-description">{{ business['description'] or 'This business is building its presence on Zrydy.' }}</p>
+    {% if business['website'] %}<p><a href="{{ business['website'] }}" target="_blank" rel="noopener noreferrer">Visit business website ↗</a></p>{% endif %}
+    <p class="muted">Owned by {{ business['owner_name'] }} · {{ business['team_size'] }} team members</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="flash-message {{ category }}" role="status">{{ message }}</p>{% endfor %}{% endwith %}
+    {% if membership %}
+    <section class="business-panel">
+      <p class="business-eyebrow">TEAM WORKSPACE</p><h2>People behind {{ business['name'] }}</h2>
+      {% for member in members %}
+      <div class="team-row">
+        <div class="team-person"><strong>{{ member['full_name'] }}</strong><small>@{{ member['username'] }}</small></div>
+        <span class="team-role">{{ member['role']|title }}</span>
+        {% if membership['role'] in ['owner', 'admin'] and member['role'] != 'owner' %}
+        <form method="post" action="{{ url_for('business_remove_team_member', slug=business['slug'], member_id=member['user_id']) }}" onsubmit="return confirm('Remove this person from the business team?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="remove-button" type="submit">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% if membership['role'] in ['owner', 'admin'] %}
+    <section class="business-panel">
+      <p class="business-eyebrow">GROW YOUR TEAM</p><h2>Add a Zrydy member</h2>
+      <p>Add an existing active Zrydy account by username. No email address or password is shared.</p>
+      <form class="business-actions" method="post" action="{{ url_for('business_add_team_member', slug=business['slug']) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Zrydy username<input name="username" maxlength="80" required placeholder="username"></label>
+        <label>Access level<select name="role"><option value="member">Member — team access</option><option value="admin">Admin — manage team</option></select></label>
+        <button type="submit">Add to team</button>
+      </form>
+    </section>
+    {% endif %}
+    {% else %}
+    <section class="business-panel"><h2>Business team</h2><p>Team members can use this private workspace. Contact the business owner if you need access.</p></section>
+    {% endif %}
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
