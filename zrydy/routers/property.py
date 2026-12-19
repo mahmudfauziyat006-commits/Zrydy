@@ -58,6 +58,9 @@ def register_property_routes(app, get_db, login_required):
             property_type = ""
         if country_code and not (len(country_code) == 2 and country_code.isalpha()):
             country_code = ""
+        price_currency = request.args.get("currency", "").strip().upper()
+        if price_currency and not (len(price_currency) == 3 and price_currency.isalpha()):
+            price_currency = ""
         minimum = maximum = ""
         try:
             raw_min = request.args.get("min_price", "").strip()
@@ -68,18 +71,21 @@ def register_property_routes(app, get_db, login_required):
                 raise InvalidOperation
             if min_value is not None and max_value is not None and min_value > max_value:
                 raise InvalidOperation
+            if (min_value is not None or max_value is not None) and not price_currency:
+                raise InvalidOperation
             minimum = str(min_value) if min_value is not None else ""
             maximum = str(max_value) if max_value is not None else ""
         except (InvalidOperation, ValueError):
             minimum = maximum = ""
         properties = list_public_property_listings(
             get_db(), search, transaction_type, property_type,
-            country_code, city, minimum, maximum,
+            country_code, city, minimum, maximum, price_currency,
         )
         return render_template(
             "property/index.html", properties=properties, search=search,
             transaction_type=transaction_type, property_type=property_type,
             country_code=country_code, city=city, min_price=minimum, max_price=maximum,
+            price_currency=price_currency,
         )
 
     @property_bp.route("/property/<int:property_id>", methods=["GET"])
