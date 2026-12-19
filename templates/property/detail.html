@@ -6,7 +6,7 @@
   <article class="glass-card" style="padding:2rem;border-radius:20px;">
     <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:start;">
       <div><h1>{{ listing.title }}</h1><p>{{ listing.neighborhood or listing.city }}{% if listing.region %}, {{ listing.region }}{% endif %}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p></div>
-      <span class="badge">{{ listing.verification_status|title }}</span>
+      <span class="badge">{{ {'unverified':'Not reviewed','pending':'Under review','verified':'Evidence reviewed','rejected':'Review declined'}.get(listing.verification_status, listing.verification_status|title) }}</span>
     </div>
     <h2>{{ listing.price_currency }} {{ listing.price_amount }}{% if listing.price_period != 'one_time' %} / {{ listing.price_period }}{% endif %}</h2>
     <p><strong>{{ listing.business_name }}</strong></p>
@@ -17,7 +17,7 @@
       {% if listing.area_value %}<span>{{ listing.area_value }} {{ listing.area_unit }}</span>{% endif %}
     </div>
     <h3>Property details</h3><p style="white-space:pre-line;">{{ listing.description }}</p>
-    <p class="caption">The exact street address is not displayed publicly. Ask the business for details and verify property ownership, title, agent authority and all fees independently.</p>
+    <p class="caption">Zrydy's evidence review checks documents submitted to the platform; it is not a legal guarantee of title, ownership, identity or agent authority. Independently verify all details, fees and contract terms before paying or signing.</p>
   </article>
   {% if session.get('user_id') %}
     <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
