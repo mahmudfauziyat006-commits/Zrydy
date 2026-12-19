@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zrydy Market</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+  <style>
+    .market-page{width:min(1120px,calc(100% - 32px));margin:38px auto 100px}
+    .market-hero,.market-card,.market-filter{background:var(--card-bg,rgba(255,255,255,.06));border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:22px;padding:22px}
+    .market-hero{margin-bottom:20px}.market-eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:800;color:var(--accent,#9b8cff)}
+    .market-filter{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.market-filter input,.market-filter select{min-width:0;flex:1;padding:12px;border:1px solid var(--border-color,#667085);border-radius:12px;background:var(--input-bg,transparent);color:inherit;font:inherit}
+    .market-filter button,.market-button{padding:12px 18px;border:0;border-radius:12px;background:var(--accent,#7867ff);color:white;font-weight:700;text-decoration:none;cursor:pointer}
+    .market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+    .market-card{min-width:0}.market-card h2{margin:8px 0}.market-card a{color:inherit;text-decoration:none}.market-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted-text,#9aa4b2);font-size:.88rem}
+    .market-price{font-size:1.2rem;font-weight:800;margin:14px 0 6px}.market-empty{padding:32px;text-align:center}
+    @media(max-width:600px){.market-page{margin-top:22px}.market-hero,.market-card,.market-filter{padding:17px}.market-filter>*{flex-basis:100%}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "_zrydy_shell.html" %}
+  <nav class="topbar zrydy-topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('businesses_page') }}">Business</a><a href="{{ url_for('market_page') }}">Market</a></div></nav>
+  <main id="main-content" class="market-page">
+    <header class="market-hero"><p class="market-eyebrow">ZRYDY MARKET</p><h1>Discover products and services</h1><p>Explore businesses, compare offers and contact providers directly. Payments and checkout are not enabled in this first release.</p></header>
+    <form class="market-filter" method="get" action="{{ url_for('market_page') }}">
+      <input name="q" value="{{ query }}" maxlength="100" placeholder="Search products, services or businesses" aria-label="Search Market">
+      <select name="type" aria-label="Listing type"><option value="">All listings</option><option value="product" {% if listing_type == 'product' %}selected{% endif %}>Products</option><option value="service" {% if listing_type == 'service' %}selected{% endif %}>Services</option></select>
+      <input name="category" value="{{ category }}" maxlength="60" placeholder="Category" aria-label="Category">
+      <button type="submit">Search</button>
+    </form>
+    <section class="market-grid" aria-label="Market listings">
+      {% for listing in listings %}
+      <article class="market-card">
+        <p class="market-eyebrow">{{ listing['listing_type']|title }} · {{ listing['category'] }}</p>
+        <h2><a href="{{ url_for('market_listing_page', listing_id=listing['id']) }}">{{ listing['title'] }}</a></h2>
+        <p>{{ listing['description'][:180] }}{% if listing['description']|length > 180 %}…{% endif %}</p>
+        <p class="market-price">{% if listing['price_amount'] is not none %}{{ listing['currency_code'] }} {{ '%.2f'|format(listing['price_amount']) }}{% if listing['price_type'] == 'starting_at' %} <small>starting at</small>{% endif %}{% else %}{{ listing['price_type']|replace('_',' ')|title }}{% endif %}</p>
+        <div class="market-meta"><span><a href="{{ url_for('business_profile_page', slug=listing['business_slug']) }}">{{ listing['business_name'] }}</a></span></div>
+        <p><a class="market-button" href="{{ url_for('market_listing_page', listing_id=listing['id']) }}">View details</a></p>
+      </article>
+      {% else %}
+      <article class="market-card market-empty"><h2>No listings found yet</h2><p>Try a different search, or create a business profile and publish the first offer.</p><a href="{{ url_for('businesses_page') }}">Set up a business</a></article>
+      {% endfor %}
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
