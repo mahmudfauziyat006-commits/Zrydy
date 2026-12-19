@@ -144,10 +144,14 @@ def list_user_career_applications(db, user_id: int):
 def list_business_career_applications(db, organisation_id: int):
     return db.execute(
         """SELECT a.*, j.title AS job_title, u.username AS applicant_username,
-                  u.full_name AS applicant_name
+                  u.full_name AS applicant_name, cp.headline AS candidate_headline,
+                  cp.summary AS candidate_summary, cp.skills AS candidate_skills,
+                  cp.location AS candidate_location, cp.country_code AS candidate_country,
+                  cp.portfolio_url AS candidate_portfolio
            FROM career_applications a
            JOIN career_jobs j ON j.id = a.job_id
            JOIN users u ON u.id = a.applicant_user_id
+           LEFT JOIN career_profiles cp ON cp.user_id = a.applicant_user_id
            WHERE a.organisation_id = ?
            ORDER BY CASE a.status WHEN 'submitted' THEN 0 WHEN 'shortlisted' THEN 1
                                   WHEN 'interview' THEN 2 ELSE 3 END,
