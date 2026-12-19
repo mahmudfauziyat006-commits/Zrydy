@@ -51,7 +51,7 @@ def store_private_property_evidence(upload) -> dict[str, object]:
     if not signature_check(header):
         raise ValueError("The file contents do not match its extension.")
     supplied_type = (getattr(upload, "mimetype", "") or "").casefold()
-    if supplied_type and supplied_type != mime_type:
+    if supplied_type and supplied_type not in {mime_type, "application/octet-stream"}:
         raise ValueError("The uploaded file type does not match its file extension.")
 
     if media_storage.enabled:
