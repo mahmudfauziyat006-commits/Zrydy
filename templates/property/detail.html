@@ -1,0 +1,37 @@
+{% extends "businesses/layout.html" %}
+{% block title %}{{ listing.title }} · Zrydy Property{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:950px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · {{ listing.transaction_type|title }} · {{ listing.property_type|title }}</p>
+  <article class="glass-card" style="padding:2rem;border-radius:20px;">
+    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:start;">
+      <div><h1>{{ listing.title }}</h1><p>{{ listing.neighborhood or listing.city }}{% if listing.region %}, {{ listing.region }}{% endif %}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p></div>
+      <span class="badge">{{ listing.verification_status|title }}</span>
+    </div>
+    <h2>{{ listing.price_currency }} {{ listing.price_amount }}{% if listing.price_period != 'one_time' %} / {{ listing.price_period }}{% endif %}</h2>
+    <p><strong>{{ listing.business_name }}</strong></p>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0;">
+      {% if listing.bedrooms is not none %}<span>{{ listing.bedrooms }} bedrooms</span>{% endif %}
+      {% if listing.bathrooms is not none %}<span>{{ listing.bathrooms }} bathrooms</span>{% endif %}
+      {% if listing.parking_spaces is not none %}<span>{{ listing.parking_spaces }} parking spaces</span>{% endif %}
+      {% if listing.area_value %}<span>{{ listing.area_value }} {{ listing.area_unit }}</span>{% endif %}
+    </div>
+    <h3>Property details</h3><p style="white-space:pre-line;">{{ listing.description }}</p>
+    <p class="caption">The exact street address is not displayed publicly. Ask the business for details and verify property ownership, title, agent authority and all fees independently.</p>
+  </article>
+  {% if session.get('user_id') %}
+    <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
+      <h2>Request a viewing</h2>
+      <p>Choose a preferred time and provide your IANA time zone so the business can coordinate correctly.</p>
+      <form method="post" action="{{ url_for('property.request_viewing', property_id=listing.id) }}" style="display:grid;gap:.7rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Preferred date and local time<input type="datetime-local" name="preferred_at" required></label>
+        <label>Time zone<input name="timezone" maxlength="80" placeholder="e.g. Africa/Lagos or Europe/London" required></label>
+        <label>Message (optional)<textarea name="message" rows="3" maxlength="1500" placeholder="Tell the property team anything they should know."></textarea></label>
+        <button class="btn btn-primary" type="submit">Send viewing request</button>
+      </form>
+    </section>
+  {% else %}<p><a href="{{ url_for('login', next=request.path) }}">Sign in to request a viewing.</a></p>{% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('property.index') }}">← Back to Property</a></p>
+</section>
+{% endblock %}

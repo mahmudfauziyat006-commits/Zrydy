@@ -1,0 +1,49 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Property listings · {{ business.name }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1150px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · {{ business.name }}</p><h1>Property listings</h1>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('property.business_viewings', slug=business.slug) }}">Viewing requests</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
+  <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+    <h2>Create a property listing</h2>
+    <form method="post" action="{{ url_for('property.new_property', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Listing title<input name="title" maxlength="160" required></label>
+      <label>Transaction<select name="transaction_type"><option value="sale">For sale</option><option value="rent">For rent</option><option value="shortlet">Short-let</option></select></label>
+      <label>Property type<select name="property_type">{% for value,label in [('house','House'),('apartment','Apartment'),('land','Land'),('commercial','Commercial'),('office','Office'),('warehouse','Warehouse'),('other','Other')] %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Country code<input name="country_code" maxlength="2" placeholder="e.g. NG"></label>
+      <label>State / region<input name="region" maxlength="120"></label>
+      <label>City<input name="city" maxlength="100" required></label>
+      <label>Neighbourhood / area<input name="neighborhood" maxlength="120"></label>
+      <label>Bedrooms<input name="bedrooms" type="number" min="0" max="100"></label>
+      <label>Bathrooms<input name="bathrooms" type="number" min="0" max="100"></label>
+      <label>Parking spaces<input name="parking_spaces" type="number" min="0" max="500"></label>
+      <label>Area<input name="area_value" inputmode="decimal"></label>
+      <label>Area unit<select name="area_unit"><option value="">Not specified</option><option value="sqm">Square metres</option><option value="sqft">Square feet</option><option value="acres">Acres</option><option value="hectares">Hectares</option></select></label>
+      <label>Price amount<input name="price_amount" inputmode="decimal" required></label>
+      <label>Currency<input name="price_currency" maxlength="3" placeholder="e.g. NGN" required></label>
+      <label>Price period<select name="price_period"><option value="one_time">One-time (sale)</option><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="nightly">Nightly (short-let)</option></select></label>
+      <label>Publication status<select name="status"><option value="draft">Save draft</option>{% if can_publish %}<option value="published">Publish now</option>{% endif %}</select></label>
+      <label style="grid-column:1/-1;">Description<textarea name="description" rows="5" minlength="40" maxlength="8000" required></textarea></label>
+      <p class="caption" style="grid-column:1/-1;">Do not enter a private home address in the public description. Listings begin as unverified; this page does not certify ownership or title.</p>
+      <button class="btn btn-primary" type="submit">Create property listing</button>
+    </form>
+  </div>
+  <h2>Your properties · {{ properties|length }}</h2>
+  {% if properties %}
+    {% for property in properties %}
+      <article class="glass-card" style="padding:1.1rem;border-radius:16px;margin:.8rem 0;">
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;">
+          <div><p class="eyebrow">{{ property.transaction_type|title }} · {{ property.property_type|title }} · {{ property.status|title }} · {{ property.verification_status|title }}</p><h3>{{ property.title }}</h3><p>{{ property.city }}{% if property.region %}, {{ property.region }}{% endif %} · {{ property.price_currency }} {{ property.price_amount }}</p></div>
+          <form method="post" action="{{ url_for('property.update_property_status', slug=business.slug, property_id=property.id) }}" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status"><option value="draft" {% if property.status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if property.status == 'published' %}selected{% endif %}>Published</option><option value="archived" {% if property.status == 'archived' %}selected{% endif %}>Archived</option></select>
+            <button class="btn" type="submit">Update</button>
+          </form>
+        </div>
+        {% if property.status == 'published' %}<a href="{{ url_for('property.detail', property_id=property.id) }}">View public listing</a>{% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<p>No property listings yet.</p>{% endif %}
+</section>
+{% endblock %}
