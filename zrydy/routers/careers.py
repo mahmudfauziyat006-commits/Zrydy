@@ -270,7 +270,11 @@ def register_careers_routes(app, get_db, login_required):
         business = business_for_member(slug)
         require_recruitment_access(business)
         applications = list_business_career_applications(get_db(), business["id"])
-        return render_template("businesses/applications.html", business=business, applications=applications)
+        interviews = list_business_career_interviews(get_db(), business["id"])
+        return render_template(
+            "businesses/applications.html", business=business,
+            applications=applications, interviews=interviews,
+        )
 
     @careers.route("/businesses/<slug>/applications/<int:application_id>/update", methods=["POST"])
     @login_required
