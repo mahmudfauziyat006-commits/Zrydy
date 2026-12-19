@@ -400,6 +400,27 @@ def register_property_routes(app, get_db, login_required):
         flash("Property photo removed.", "success")
         return redirect(url_for("property.business_property_gallery", slug=slug, property_id=property_id))
 
+    @property_bp.route("/businesses/<slug>/properties/<int:property_id>/gallery/images/<int:image_id>", methods=["GET"])
+    @login_required
+    def business_property_image(slug, property_id, image_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        image = get_property_image(get_db(), image_id)
+        if image is None or int(image["organisation_id"]) != int(business["id"]) or int(image["property_id"]) != int(property_id):
+            abort(404)
+        if media_storage.enabled:
+            return redirect(media_storage.public_url(image["storage_key"]), code=302)
+        try:
+            path = public_property_image_path(image["storage_key"])
+        except ValueError:
+            abort(404)
+        if not path.is_file():
+            abort(404)
+        response = send_file(path, mimetype=image["mime_type"], as_attachment=False, max_age=0)
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     @property_bp.route("/property/images/<int:image_id>", methods=["GET"])
     def public_property_image(image_id):
         image = get_property_image(get_db(), image_id)
