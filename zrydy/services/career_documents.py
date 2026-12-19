@@ -61,6 +61,7 @@ def store_private_cv(upload) -> dict[str, object]:
         destination = (folder / Path(key)).resolve()
         if folder not in destination.parents:
             raise ValueError("Invalid private document path.")
+        destination.parent.mkdir(parents=True, exist_ok=True)
         stream.seek(0)
         with destination.open("xb") as target:
             shutil.copyfileobj(stream, target, length=1024 * 1024)
