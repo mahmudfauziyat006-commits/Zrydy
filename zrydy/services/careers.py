@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 
@@ -98,3 +100,52 @@ def normalize_application_update(data: object) -> dict[str, str]:
     if len(notes) > 2000:
         raise ValueError("Private employer notes must be 2,000 characters or fewer.")
     return {"status": status, "employer_notes": notes}
+
+
+
+def normalize_interview(data: object) -> dict[str, object]:
+    if not isinstance(data, Mapping):
+        raise ValueError("Interview details must be provided.")
+    local_value = str(data.get("scheduled_at") or "").strip()
+    timezone_name = str(data.get("timezone") or "").strip()
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("Choose a valid IANA time zone, such as Africa/Lagos.") from exc
+    try:
+        local_time = datetime.strptime(local_value, "%Y-%m-%dT%H:%M")
+    except ValueError as exc:
+        raise ValueError("Enter a valid interview date and time.") from exc
+    aware = local_time.replace(tzinfo=zone, fold=0)
+    # Reject nonexistent wall-clock times at daylight-saving transitions.
+    if aware.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) != local_time:
+        raise ValueError("That local time does not exist because of a clock change. Choose another time.")
+    now = datetime.now(timezone.utc)
+    scheduled_utc = aware.astimezone(timezone.utc)
+    if scheduled_utc < now + timedelta(minutes=5) or scheduled_utc > now + timedelta(days=180):
+        raise ValueError("Schedule the interview at least 5 minutes from now and within the next 180 days.")
+    try:
+        duration = int(data.get("duration_minutes") or 45)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Choose a valid interview duration.") from exc
+    if duration not in {15, 30, 45, 60, 90, 120}:
+        raise ValueError("Choose a supported interview duration.")
+    interview_type = str(data.get("interview_type") or "video").strip().casefold()
+    if interview_type not in {"video", "phone", "in_person"}:
+        raise ValueError("Choose video, phone, or in-person.")
+    location_or_link = str(data.get("location_or_link") or "").strip()
+    message = str(data.get("message") or "").strip()
+    if len(location_or_link) > 500 or len(message) > 1500:
+        raise ValueError("Interview details exceed the allowed length.")
+    if interview_type == "video" and location_or_link and not location_or_link.startswith(("https://", "http://")):
+        raise ValueError("Video interview links must begin with HTTPS or HTTP.")
+    if interview_type == "in_person" and not location_or_link:
+        raise ValueError("Enter the meeting location for an in-person interview.")
+    return {
+        "scheduled_at_utc": scheduled_utc.isoformat(timespec="seconds"),
+        "timezone": timezone_name,
+        "duration_minutes": duration,
+        "interview_type": interview_type,
+        "location_or_link": location_or_link,
+        "message": message,
+    }
