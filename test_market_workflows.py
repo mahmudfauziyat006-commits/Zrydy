@@ -1,6 +1,7 @@
 import pytest
 
 from app import app, get_db, init_db
+from zrydy.services.businesses import role_allows
 from zrydy.services.market import normalize_enquiry_message, normalize_enquiry_response, normalize_listing
 
 
@@ -57,6 +58,9 @@ def test_listing_validation_preserves_decimal_precision():
 
 
 def test_enquiry_and_quote_validation():
+    assert role_allows("owner", "manage_inquiries")
+    assert role_allows("editor", "manage_inquiries")
+    assert not role_allows("analyst", "manage_inquiries")
     assert normalize_enquiry_message("Please tell me more about availability.") == "Please tell me more about availability."
     response = normalize_enquiry_response({
         "response": "Yes, we can help with this request.",
