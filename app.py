@@ -112,6 +112,8 @@ app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=12)
 app.config['CSRF_ENABLED'] = True
 app.config['AUTH_RATE_LIMITS_ENABLED'] = True
 app.config['UPLOAD_FOLDER'] = str(UPLOAD_FOLDER)
+app.config['CAREER_PRIVATE_UPLOAD_FOLDER'] = str(PRIVATE_UPLOAD_FOLDER)
+app.config['PRODUCTION_MODE'] = production_mode
 app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
 app.config['MAX_VIDEO_MINUTES'] = 10
 
