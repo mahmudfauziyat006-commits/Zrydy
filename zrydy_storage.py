@@ -109,6 +109,7 @@ class SupabaseMediaStorage:
                     json={"expiresIn": max(60, min(int(expires_in), 900))},
                     headers={
                         "apikey": self.key,
+                        "Authorization": f"Bearer {self.key}",
                     },
                 )
                 response.raise_for_status()

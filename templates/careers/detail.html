@@ -17,6 +17,16 @@
       <p><a href="{{ url_for('careers.candidate_profile') }}">Review your candidate profile</a></p>
       <form method="post" action="{{ url_for('careers.apply', job_id=job.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if documents %}
+          <label for="cv-document">Attach a private CV (optional)
+            <select id="cv-document" name="cv_document_id">
+              <option value="">No CV attachment</option>
+              {% for document in documents %}<option value="{{ document.id }}">{{ document.original_filename }}</option>{% endfor %}
+            </select>
+          </label>
+        {% else %}
+          <p><a href="{{ url_for('careers.candidate_profile') }}">Upload a private CV</a> before applying if you want to attach one.</p>
+        {% endif %}
         <label for="cover-letter">Why are you a good fit?</label>
         <textarea id="cover-letter" name="cover_letter" rows="6" minlength="20" maxlength="3000" required placeholder="Introduce yourself and explain your relevant experience…"></textarea>
         <button class="btn btn-primary" type="submit">Submit application</button>
