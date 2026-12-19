@@ -6,6 +6,52 @@
     <div><p class="eyebrow">ZRYDY PROPERTY</p><h1>Find your next place</h1><p>Discover homes, rentals, short-lets, land and commercial spaces.</p></div>
     {% if session.get('user_id') %}<a class="btn" href="{{ url_for('property.my_viewings') }}">My viewing requests</a>{% endif %}
   </header>
+  {% if map_points %}
+    <section class="glass-card" style="padding:1rem;border-radius:18px;margin:1rem 0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <div><h2>Explore on the map</h2><p class="caption">{{ map_points|length }} listing(s) have approximate map pins.</p></div>
+        <small>Map data © OpenStreetMap contributors</small>
+      </div>
+      <div id="property-map" role="region" aria-label="Map of property listings" style="width:100%;height:360px;border-radius:14px;overflow:hidden;background:var(--surface-secondary,#eee);"></div>
+      <noscript><p>Enable JavaScript to view the interactive map. Property listings remain available below.</p></noscript>
+    </section>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+      (function () {
+        const points = {{ map_points|tojson }};
+        const container = document.getElementById("property-map");
+        if (!container || !window.L) {
+          if (container) container.textContent = "The map could not load. Use the property listings below.";
+          return;
+        }
+        const map = L.map(container, { scrollWheelZoom: false });
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        const bounds = [];
+        points.forEach(function (point) {
+          const marker = L.marker([point.latitude, point.longitude]).addTo(map);
+          const popup = document.createElement("div");
+          const heading = document.createElement("strong");
+          heading.textContent = point.title;
+          const link = document.createElement("a");
+          link.href = point.url;
+          link.textContent = "View property";
+          link.style.display = "block";
+          popup.appendChild(heading);
+          popup.appendChild(link);
+          marker.bindPopup(popup);
+          bounds.push([point.latitude, point.longitude]);
+        });
+        if (bounds.length === 1) map.setView(bounds[0], 13);
+        else map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
+      }());
+    </script>
+  {% else %}
+    <p class="caption">No map pins are available yet. Businesses can add approximate locations from their property gallery manager.</p>
+  {% endif %}
   <form method="get" action="{{ url_for('property.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr repeat(3,minmax(120px,1fr));gap:.7rem;padding:1rem;margin:1rem 0;">
     <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search property, area or business">
     <select name="transaction"><option value="">Sale, rent or short-let</option><option value="sale" {% if transaction_type == 'sale' %}selected{% endif %}>For sale</option><option value="rent" {% if transaction_type == 'rent' %}selected{% endif %}>For rent</option><option value="shortlet" {% if transaction_type == 'shortlet' %}selected{% endif %}>Short-let</option></select>
