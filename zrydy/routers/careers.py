@@ -288,9 +288,17 @@ def register_careers_routes(app, get_db, login_required):
         except ValueError as exc:
             flash(str(exc), "error")
             return redirect(url_for("careers.business_applications", slug=slug))
+        previous_status = get_business_career_application(get_db(), business["id"], application_id)["status"]
         update_career_application(
             get_db(), business["id"], application_id, update["status"], update["employer_notes"]
         )
+        if previous_status != update["status"]:
+            create_career_notification(
+                get_db(), get_business_career_application(get_db(), business["id"], application_id)["applicant_user_id"],
+                session["user_id"], "career",
+                "Your Zrydy Careers application status has been updated to " + update["status"] + ".",
+                url_for("careers.my_applications"),
+            )
         flash("Application status updated.", "success")
         return redirect(url_for("careers.business_applications", slug=slug))
 
