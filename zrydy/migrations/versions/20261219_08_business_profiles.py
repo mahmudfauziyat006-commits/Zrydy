@@ -10,6 +10,11 @@ depends_on = None
 
 
 def upgrade():
+    # The legacy Flask startup path also provisions these tables idempotently.
+    # If it has already done so, keep Alembic safe to run afterwards.
+    inspector = sa.inspect(op.get_bind())
+    if inspector.has_table("business_organisations") and inspector.has_table("business_memberships"):
+        return
     op.create_table(
         "business_organisations",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
