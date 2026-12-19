@@ -11,6 +11,7 @@ on:
       - feat/business-profiles-team-foundation
       - feat/market-listings-customer-enquiries
       - feat/careers-jobs-applications
+      - feat/careers-cv-interviews
 
 permissions:
   contents: read
@@ -68,6 +69,7 @@ jobs:
             test_business_routes.py \
             test_market_workflows.py \
             test_careers_workflows.py \
+            test_property_workflows.py \
             test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
             test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
