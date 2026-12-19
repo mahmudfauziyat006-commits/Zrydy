@@ -117,6 +117,10 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     directory = client.get("/property?city=Lagos&transaction=rent&type=apartment")
     assert directory.status_code == 200
     assert b"Modern two bedroom apartment" in directory.data
+    currency_match = client.get("/property?min_price=1000000&max_price=2000000&currency=NGN")
+    assert b"Modern two bedroom apartment" in currency_match.data
+    wrong_currency = client.get("/property?currency=USD")
+    assert b"Modern two bedroom apartment" not in wrong_currency.data
     details = client.get(f"/property/{property_id}")
     assert details.status_code == 200
     assert b"unverified" in details.data.lower()
