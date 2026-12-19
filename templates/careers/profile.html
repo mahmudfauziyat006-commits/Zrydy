@@ -1,0 +1,21 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Candidate profile · Zrydy Careers{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY CAREERS · YOUR PROFESSIONAL PROFILE</p><h1>Candidate profile</h1>
+  <p>This information is private to your account until you choose to share it through an application. Employers can see it only when they are authorised to review your application.</p>
+  <form method="post" action="{{ url_for('careers.candidate_profile') }}" class="glass-card" style="display:grid;gap:.8rem;padding:1.5rem;border-radius:18px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Professional headline<input name="headline" maxlength="120" value="{{ profile.headline if profile else '' }}" placeholder="e.g. Junior Python Developer"></label>
+    <label>Professional summary<textarea name="summary" rows="5" maxlength="2500" placeholder="Describe your experience, strengths, and career goals.">{{ profile.summary if profile else '' }}</textarea></label>
+    <label>Skills (separate with commas)<textarea name="skills" rows="3" maxlength="1000" placeholder="Python, customer service, project management">{{ profile.skills if profile else '' }}</textarea></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+      <label>City / region<input name="location" maxlength="120" value="{{ profile.location if profile else '' }}"></label>
+      <label>Country code<input name="country_code" maxlength="2" value="{{ profile.country_code if profile else '' }}" placeholder="e.g. NG"></label>
+    </div>
+    <label>Portfolio or professional website<input type="url" name="portfolio_url" maxlength="255" value="{{ profile.portfolio_url if profile else '' }}" placeholder="https://…"></label>
+    <button class="btn btn-primary" type="submit">Save candidate profile</button>
+  </form>
+  <p><a href="{{ url_for('careers.my_applications') }}">View my applications</a></p>
+</section>
+{% endblock %}

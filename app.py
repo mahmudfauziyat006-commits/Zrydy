@@ -569,6 +569,7 @@ def init_db():
             init_postgres_db()
             ensure_business_schema(get_db(), postgres=True)
             ensure_market_schema(get_db(), postgres=True)
+            ensure_careers_schema(get_db(), postgres=True)
             return
         db = get_db()
         db.execute(
@@ -827,6 +828,7 @@ def init_db():
         db.commit()
         ensure_business_schema(db, postgres=False)
         ensure_market_schema(db, postgres=False)
+        ensure_careers_schema(db, postgres=False)
 
 
 def get_user_by_username(username):
@@ -3308,11 +3310,6 @@ def feedback_page():
     return info_page('Feedback', 'Feedback', 'Tell us what you would like improved in the app.')
 
 
-@app.route('/careers')
-def careers_page():
-    return info_page('Careers', 'Careers', 'We are growing. Check back soon for openings.')
-
-
 @app.route('/press')
 def press_page():
     return info_page('Press', 'Press', 'Zrydy is building a mobile-first social space.')
@@ -3339,16 +3336,20 @@ def logout():
 
 from zrydy.repositories.businesses import ensure_business_schema
 from zrydy.repositories.market import ensure_market_schema
+from zrydy.repositories.careers import ensure_careers_schema
 from zrydy.routers.businesses import register_business_routes
 from zrydy.routers.market import register_market_routes
+from zrydy.routers.careers import register_careers_routes
 
 register_business_routes(app, get_db, login_required)
 register_market_routes(app, get_db, login_required)
+register_careers_routes(app, get_db, login_required)
 
 init_db()
 with app.app_context():
     ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
     ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_careers_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
 
 
 if __name__ == '__main__':
