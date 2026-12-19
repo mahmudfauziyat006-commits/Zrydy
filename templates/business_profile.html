@@ -47,7 +47,7 @@
     </section>
     {% if membership['role'] in ['owner', 'admin'] %}
     <section class="business-panel">
-      <p class="business-eyebrow">GROW YOUR TEAM</p><h2>Invite a Zrydy member</h2>
+      <p class="business-eyebrow">GROW YOUR TEAM</p><h2>Add a Zrydy member</h2>
       <p>Add an existing active Zrydy account by username. No email address or password is shared.</p>
       <form class="business-actions" method="post" action="{{ url_for('business_add_team_member', slug=business['slug']) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
