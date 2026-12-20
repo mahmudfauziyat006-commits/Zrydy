@@ -111,7 +111,7 @@ def store_public_market_image(upload) -> dict[str, object]:
 def public_market_image_path(storage_key: str) -> Path:
     folder = Path(current_app.config["UPLOAD_FOLDER"]).resolve()
     relative = Path(storage_key)
-    if relative.is_absolute() or ".." in relative.parts or relative.parts[:1] != ("property-images",):
+    if relative.is_absolute() or ".." in relative.parts or relative.parts[:1] != ("market-listing-images",):
         raise ValueError("Invalid public Market listing image reference.")
     target = (folder / relative).resolve()
     if folder not in target.parents:
