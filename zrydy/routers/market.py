@@ -57,6 +57,17 @@ def register_market_routes(app, get_db, login_required):
             return media_storage.public_url(image["storage_key"])
         return url_for("market.public_market_image", image_id=image["id"])
 
+    def remove_market_image_asset(stored):
+        if not stored:
+            return
+        try:
+            if media_storage.enabled:
+                media_storage.delete("public", stored["storage_key"])
+            else:
+                public_market_image_path(stored["storage_key"]).unlink(missing_ok=True)
+        except (OSError, MediaStorageError, ValueError):
+            current_app.logger.exception("Could not clean up an uncommitted Market image asset")
+
     @market.route("/market", methods=["GET"])
     def index():
         search = request.args.get("q", "").strip()[:100]
@@ -153,26 +164,33 @@ def register_market_routes(app, get_db, login_required):
             flash("Choose a photo to upload.", "error")
             return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
         stored = None
+        image_id = None
         try:
             stored = store_public_market_image(upload)
             image_id = create_market_listing_image(
                 db, business["id"], listing_id, session["user_id"], stored,
                 str(request.form.get("alt_text", "")).strip(),
             )
+            if image_id is None:
+                remove_market_image_asset(stored)
+                flash("This listing has reached its eight-photo limit.", "error")
+                return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
             if count_market_listing_images(db, listing_id) == 1 or request.form.get("make_cover") == "1":
                 set_market_listing_image_cover(db, business["id"], listing_id, image_id)
         except ValueError as exc:
+            if stored and image_id is None:
+                remove_market_image_asset(stored)
             flash(str(exc), "error")
             return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
         except MediaStorageError:
-            if stored:
-                try:
-                    if media_storage.enabled:
-                        media_storage.delete("public", stored["storage_key"])
-                    else:
-                        public_market_image_path(stored["storage_key"]).unlink(missing_ok=True)
-                except (OSError, MediaStorageError, ValueError):
-                    pass
+            if stored and image_id is None:
+                remove_market_image_asset(stored)
+            flash("The photo could not be stored. Please try again.", "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        except Exception:
+            if stored and image_id is None:
+                remove_market_image_asset(stored)
+            current_app.logger.exception("Could not save Market listing photo")
             flash("The photo could not be stored. Please try again.", "error")
             return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
         flash("Market listing photo added to the public gallery.", "success")
