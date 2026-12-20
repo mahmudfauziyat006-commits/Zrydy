@@ -90,6 +90,40 @@ def get_business_listing(db, organisation_id: int, listing_id: int):
     ).fetchone()
 
 
+def update_market_listing(db, organisation_id: int, listing_id: int,
+                         listing: dict[str, object]) -> bool:
+    current = get_business_listing(db, organisation_id, listing_id)
+    if current is None:
+        return False
+    base = slugify_business_name(str(listing["title"])) or "listing"
+    slug = base
+    suffix = 2
+    while db.execute(
+        """SELECT 1 FROM business_listings
+           WHERE organisation_id = ? AND slug = ? AND id <> ?""",
+        (organisation_id, slug, listing_id),
+    ).fetchone():
+        tail = f"-{suffix}"
+        slug = f"{base[:160 - len(tail)].rstrip('-')}{tail}"
+        suffix += 1
+    cursor = db.execute(
+        """UPDATE business_listings
+           SET title = ?, slug = ?, listing_type = ?, category = ?, description = ?,
+               price_type = ?, price_amount = ?, price_currency = ?, country_code = ?,
+               city = ?, status = ?,
+               published_at = CASE WHEN ? = 'published'
+                   THEN COALESCE(published_at, CURRENT_TIMESTAMP) ELSE published_at END,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE organisation_id = ? AND id = ?""",
+        (listing["title"], slug, listing["listing_type"], listing["category"],
+         listing["description"], listing["price_type"], listing["price_amount"],
+         listing["price_currency"], listing["country_code"], listing["city"],
+         listing["status"], listing["status"], organisation_id, listing_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
 def set_market_listing_status(db, organisation_id: int, listing_id: int, status: str) -> bool:
     cursor = db.execute(
         """UPDATE business_listings

@@ -24,3 +24,12 @@ Country and currency values are explicit listing inputs; this feature does not i
 
 ## Release safety
 The migration is additive and has a downgrade ownership marker. App startup schema provisioning is idempotent for SQLite and PostgreSQL. The feature is under review in a draft pull request and has not been deployed to production.
+
+
+## Listing management
+
+- Authorised owners, admins and editors can edit an existing product or service listing without changing its identity, so existing enquiries remain attached.
+- Title changes regenerate an organisation-scoped slug safely.
+- Publication timestamps are preserved when editing; the first publish time is recorded when a draft is published.
+- Editors retain their configured publish capability. Analysts can view listings and analytics but cannot edit or publish.
+- Businesses use draft, published and archived states rather than hard-deleting listings with customer enquiry history.
