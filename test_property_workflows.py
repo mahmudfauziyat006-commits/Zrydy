@@ -211,7 +211,7 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
         f"/property/viewings/{viewing_id}/cancel", follow_redirects=True,
     )
     assert cancelled.status_code == 200
-    assert b"viewing appointment has been cancelled" in cancelled.data.lower()
+    assert b"viewing request has been cancelled" in cancelled.data.lower()
 
 
 def test_business_can_manage_private_viewing_hours_and_blackouts(client):
