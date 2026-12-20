@@ -257,4 +257,4 @@ def test_business_can_manage_private_viewing_hours_and_blackouts(client):
 
     client.post("/logout")
     assert signup(client, "calendarstranger", "calendarstranger@example.com").status_code == 200
-    assert client.get("/businesses/calendar-realty/property-availability").status_code == 404
+    assert client.get("/businesses/calendar-realty/property-availability").status_code == 403
