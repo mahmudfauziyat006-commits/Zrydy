@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
+from flask import Blueprint, abort, current_app, flash, make_response, redirect, render_template, request, send_file, session, url_for
 
 from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.property import (
@@ -28,6 +28,7 @@ from zrydy.repositories.property import (
     create_property_notification,
     create_property_viewing_request,
     create_property_slot_viewing_request,
+    get_property_viewing_calendar_event,
     list_busy_property_viewing_times,
     get_business_property_listing,
     get_business_property_viewing,
@@ -368,6 +369,52 @@ def register_property_routes(app, get_db, login_required):
         viewings = list_user_property_viewings(get_db(), session["user_id"])
         return render_template("property/my_viewings.html", viewings=viewings)
 
+    @property_bp.route("/property/viewings/<int:viewing_id>/calendar.ics", methods=["GET"])
+    @login_required
+    def download_property_viewing_calendar(viewing_id):
+        event = get_property_viewing_calendar_event(get_db(), viewing_id)
+        if event is None or event["status"] not in {"requested", "confirmed"}:
+            abort(404)
+        is_requester = int(event["requester_user_id"]) == int(session["user_id"])
+        membership = get_membership(get_db(), event["organisation_id"], session["user_id"])
+        if not is_requester and (
+            not membership or not role_allows(membership["role"], "manage_inquiries")
+        ):
+            abort(404)
+
+        def escape_ics(value):
+            return (str(value or "").replace("\\", "\\\\")
+                    .replace("\n", "\\n").replace("\r", "")
+                    .replace(",", "\\,").replace(";", "\\;"))
+
+        start = datetime.fromisoformat(event["preferred_at_utc"])
+        if start.tzinfo is None:
+            abort(500)
+        start_utc = start.astimezone(timezone.utc)
+        end_utc = start_utc + timedelta(minutes=int(event["slot_minutes"]))
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        lines = [
+            "BEGIN:VCALENDAR", "VERSION:2.0",
+            "PRODID:-//Zrydy//Property Viewing//EN",
+            "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+            "UID:zrydy-property-viewing-" + str(viewing_id) + "@zrydy",
+            "DTSTAMP:" + stamp,
+            "DTSTART:" + start_utc.strftime("%Y%m%dT%H%M%SZ"),
+            "DTEND:" + end_utc.strftime("%Y%m%dT%H%M%SZ"),
+            "SUMMARY:" + escape_ics("Property viewing: " + event["property_title"]),
+            "LOCATION:" + escape_ics(event["city"] or ""),
+            "DESCRIPTION:" + escape_ics("Viewing arranged with " + event["business_name"]),
+            "STATUS:" + ("CONFIRMED" if event["status"] == "confirmed" else "TENTATIVE"),
+            "END:VEVENT", "END:VCALENDAR",
+        ]
+        response = make_response("\r\n".join(lines) + "\r\n")
+        response.headers["Content-Type"] = "text/calendar; charset=utf-8"
+        response.headers["Content-Disposition"] = (
+            "attachment; filename=zrydy-property-viewing-" + str(viewing_id) + ".ics"
+        )
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     @property_bp.route("/property/viewings/<int:viewing_id>/cancel", methods=["POST"])
     @login_required
     def cancel_viewing(viewing_id):
@@ -378,7 +425,7 @@ def register_property_routes(app, get_db, login_required):
         if viewing is None:
             abort(404)
         if not cancel_user_property_viewing(get_db(), session["user_id"], viewing_id):
-            flash("Only a requested viewing can be cancelled by the requester.", "error")
+            flash("Only a requested or confirmed viewing can be cancelled by the requester.", "error")
             return redirect(url_for("property.my_viewings"))
         owner = get_db().execute(
             "SELECT user_id FROM business_memberships WHERE organisation_id = ? AND role = 'owner' LIMIT 1",
@@ -390,7 +437,7 @@ def register_property_routes(app, get_db, login_required):
         if owner and organisation:
             create_property_notification(
                 get_db(), owner["user_id"], session["user_id"],
-                "A customer cancelled a property viewing request.",
+                "A customer cancelled a property viewing appointment.",
                 url_for("property.business_viewings", slug=organisation["slug"]),
             )
         flash("Your viewing request has been cancelled.", "success")
