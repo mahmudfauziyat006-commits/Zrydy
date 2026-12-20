@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, session, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
 
 from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.market import (
@@ -109,11 +109,29 @@ def register_market_routes(app, get_db, login_required):
             abort(404)
         images = [dict(row) for row in list_market_listing_images(get_db(), business["id"], listing_id)]
         for image in images:
-            image["url"] = market_image_url(image)
+            image["url"] = url_for(
+                "market.business_market_image", slug=slug, listing_id=listing_id,
+                image_id=image["id"],
+            )
         return render_template(
             "businesses/market_gallery.html", business=business, listing=listing,
             images=images,
         )
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery/<int:image_id>", methods=["GET"])
+    @login_required
+    def business_market_image(slug, listing_id, image_id):
+        business = business_for_member(slug)
+        require_permission(business, "edit_profile")
+        image = get_market_listing_image(get_db(), image_id)
+        if image is None or int(image["organisation_id"]) != int(business["id"]) or int(image["listing_id"]) != int(listing_id):
+            abort(404)
+        if media_storage.enabled:
+            return redirect(media_storage.public_url(image["storage_key"]))
+        path = public_market_image_path(image["storage_key"])
+        if not path.is_file():
+            abort(404)
+        return send_file(path, mimetype=image["mime_type"], conditional=True)
 
     @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery", methods=["POST"])
     @login_required
