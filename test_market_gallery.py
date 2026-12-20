@@ -15,6 +15,7 @@ def client(tmp_path):
     app.config["DATABASE"] = str(tmp_path / "market-gallery.db")
     app.config["SECRET_KEY"] = "market-gallery-test-secret"
     app.config["PUBLIC_BASE_URL"] = "https://zrydy.example.test"
+    app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
     init_db()
     with app.test_client() as test_client:
         yield test_client
