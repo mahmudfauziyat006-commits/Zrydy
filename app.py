@@ -4499,6 +4499,10 @@ def contact():
 def help_page():
     return info_page('Help', 'Help Center', 'Need support? Use the contact page or reach out to the admin team through the app.')
 
+# Keep the stable "help" endpoint used by the shared navigation shell.
+app.add_url_rule('/help', endpoint='help', view_func=help_page)
+
+
 
 @app.route('/faq')
 def faq_page():
