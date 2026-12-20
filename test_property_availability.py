@@ -98,3 +98,38 @@ def test_blackout_period_validation():
         normalize_blackout_period({
             "start_date": "2026-01-01", "end_date": "2027-01-05",
         })
+
+
+def test_generated_slots_exclude_business_blackout_dates():
+    normalized = normalize_availability_rules({
+        "timezone": "Africa/Lagos",
+        "weekly": {str(day): [{"start": "09:00", "end": "10:00"}] for day in range(7)},
+        "slot_minutes": 30, "minimum_notice_minutes": 60,
+        "booking_horizon_days": 7,
+    })
+    now = datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)
+    slots = generate_viewing_slots(
+        normalized, date(2026, 12, 21), date(2026, 12, 22),
+        now=now, unavailable_dates={date(2026, 12, 21)},
+    )
+    assert slots
+    assert all(item["starts_at_local"].startswith("2026-12-22") for item in slots)
+
+
+def test_busy_slot_uses_original_duration_after_calendar_duration_changes():
+    normalized = normalize_availability_rules({
+        "timezone": "Africa/Lagos",
+        "weekly": {"0": [{"start": "09:00", "end": "11:00"}]},
+        "slot_minutes": 30, "minimum_notice_minutes": 15,
+        "booking_horizon_days": 7,
+    })
+    now = datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)
+    slots = generate_viewing_slots(
+        normalized, date(2026, 12, 21), date(2026, 12, 21),
+        busy_utc=[(datetime(2026, 12, 21, 8, 0, tzinfo=timezone.utc), 60)],
+        now=now,
+    )
+    assert [item["starts_at_utc"] for item in slots] == [
+        "2026-12-21T09:00:00+00:00",
+        "2026-12-21T09:30:00+00:00",
+    ]

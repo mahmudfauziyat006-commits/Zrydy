@@ -135,6 +135,36 @@ def create_property_viewing_request(db, listing, requester_user_id: int,
     return int(row["id"] if hasattr(row, "keys") else row[0])
 
 
+def create_property_slot_viewing_request(db, listing, requester_user_id: int,
+                                            viewing: dict[str, object]) -> int | None:
+    """Create a request and claim its slot atomically; None means another customer won."""
+    try:
+        row = db.execute(
+            """INSERT INTO property_viewing_requests
+               (property_id, organisation_id, requester_user_id, preferred_at_utc, timezone, message)
+               VALUES (?, ?, ?, ?, ?, ?) RETURNING id""",
+            (listing["id"], listing["organisation_id"], requester_user_id,
+             viewing["preferred_at_utc"], viewing["timezone"], viewing["message"]),
+        ).fetchone()
+        viewing_id = int(row["id"] if hasattr(row, "keys") else row[0])
+        claim = db.execute(
+            """INSERT INTO property_viewing_slot_reservations
+               (property_id, starts_at_utc, viewing_request_id, slot_minutes)
+               VALUES (?, ?, ?, ?)
+               ON CONFLICT(property_id, starts_at_utc) DO NOTHING
+               RETURNING id""",
+            (listing["id"], viewing["preferred_at_utc"], viewing_id, int(viewing["slot_minutes"])),
+        ).fetchone()
+        if claim is None:
+            db.rollback()
+            return None
+        db.commit()
+        return viewing_id
+    except Exception:
+        db.rollback()
+        raise
+
+
 def list_user_property_viewings(db, user_id: int):
     return db.execute(
         """SELECT v.*, p.title AS property_title, p.city, p.country_code,
@@ -177,6 +207,11 @@ def set_property_viewing_status(db, organisation_id: int, viewing_id: int,
            WHERE organisation_id = ? AND id = ? AND status IN ('requested','confirmed')""",
         (status, response, organisation_id, viewing_id),
     )
+    if cursor.rowcount > 0 and status in {"declined", "completed"}:
+        db.execute(
+            "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        )
     db.commit()
     return cursor.rowcount > 0
 
@@ -187,6 +222,11 @@ def cancel_user_property_viewing(db, user_id: int, viewing_id: int) -> bool:
            WHERE requester_user_id = ? AND id = ? AND status = 'requested'""",
         (user_id, viewing_id),
     )
+    if cursor.rowcount > 0:
+        db.execute(
+            "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        )
     db.commit()
     return cursor.rowcount > 0
 
@@ -557,13 +597,16 @@ def delete_property_viewing_blackout(db, organisation_id: int, blackout_id: int)
     return cursor.rowcount > 0
 
 
-def list_busy_property_viewing_times(db, organisation_id: int, start_utc: str, end_utc: str):
+def list_busy_property_viewing_times(db, organisation_id: int, start_utc: str,
+                                        end_utc: str, default_slot_minutes: int = 30):
     return db.execute(
-        """SELECT preferred_at_utc FROM property_viewing_requests
-           WHERE organisation_id = ? AND status IN ('requested','confirmed')
-             AND preferred_at_utc >= ? AND preferred_at_utc < ?
-           ORDER BY preferred_at_utc""",
-        (organisation_id, start_utc, end_utc),
+        """SELECT v.preferred_at_utc, COALESCE(r.slot_minutes, ?) AS slot_minutes
+           FROM property_viewing_requests v
+           LEFT JOIN property_viewing_slot_reservations r ON r.viewing_request_id = v.id
+           WHERE v.organisation_id = ? AND v.status IN ('requested','confirmed')
+             AND v.preferred_at_utc >= ? AND v.preferred_at_utc < ?
+           ORDER BY v.preferred_at_utc""",
+        (default_slot_minutes, organisation_id, start_utc, end_utc),
     ).fetchall()
 
 
@@ -728,4 +771,16 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
         "CREATE INDEX IF NOT EXISTS ix_property_viewings_requester ON property_viewing_requests (requester_user_id, created_at)",
     ):
         db.execute(statement)
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_viewing_slot_reservations (
+            id {identity},
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            starts_at_utc VARCHAR(40) NOT NULL,
+            viewing_request_id INTEGER NOT NULL UNIQUE REFERENCES property_viewing_requests(id) ON DELETE CASCADE,
+            slot_minutes INTEGER NOT NULL DEFAULT 30 CHECK (slot_minutes IN (15,30,45,60,90,120)),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (property_id, starts_at_utc)
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_viewing_slot_reservations_time ON property_viewing_slot_reservations (starts_at_utc)")
     db.commit()

@@ -205,7 +205,8 @@ def property_search_matches(saved_search: Mapping, listing: Mapping) -> bool:
     return True
 
 
-def normalize_viewing_request(data: object) -> dict[str, object]:
+def normalize_viewing_request(data: object, minimum_notice_minutes: int = 60,
+                              booking_horizon_days: int = 90) -> dict[str, object]:
     if not isinstance(data, Mapping):
         raise ValueError("Viewing request details must be provided.")
     local_value = str(data.get("preferred_at") or "").strip()
@@ -223,8 +224,9 @@ def normalize_viewing_request(data: object) -> dict[str, object]:
         raise ValueError("That local time does not exist because of a clock change. Choose another time.")
     utc_value = aware.astimezone(timezone.utc)
     now = datetime.now(timezone.utc)
-    if utc_value < now + timedelta(hours=1) or utc_value > now + timedelta(days=90):
-        raise ValueError("Request a viewing at least one hour from now and within the next 90 days.")
+    if (utc_value < now + timedelta(minutes=minimum_notice_minutes)
+            or utc_value > now + timedelta(days=booking_horizon_days)):
+        raise ValueError("Choose a viewing time within the business's notice and booking window.")
     message = str(data.get("message") or "").strip()
     if len(message) > 1500:
         raise ValueError("Viewing message must be 1,500 characters or fewer.")
