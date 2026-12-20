@@ -139,6 +139,14 @@ def create_property_slot_viewing_request(db, listing, requester_user_id: int,
                                             viewing: dict[str, object]) -> int | None:
     """Create a request and claim its slot atomically; None means another customer won."""
     try:
+        # Serialize bookings and reschedule proposals for this property.
+        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (listing["id"],))
+        if _property_viewing_slot_conflicts(
+            db, int(listing["id"]), str(viewing["preferred_at_utc"]),
+            int(viewing["slot_minutes"]),
+        ):
+            db.rollback()
+            return None
         row = db.execute(
             """INSERT INTO property_viewing_requests
                (property_id, organisation_id, requester_user_id, preferred_at_utc, timezone, message)
@@ -182,9 +190,14 @@ def list_user_property_viewings(db, user_id: int):
     return db.execute(
         """SELECT v.*, p.title AS property_title, p.city, p.country_code,
                   o.name AS business_name
+           , rp.id AS pending_reschedule_id,
+                  rp.proposed_at_utc, rp.timezone AS proposed_timezone,
+                  rp.message AS reschedule_message
            FROM property_viewing_requests v
            JOIN property_listings p ON p.id = v.property_id
            JOIN business_organisations o ON o.id = v.organisation_id
+           LEFT JOIN property_viewing_reschedule_proposals rp
+             ON rp.viewing_request_id = v.id AND rp.status = 'pending'
            WHERE v.requester_user_id = ?
            ORDER BY v.preferred_at_utc DESC, v.id DESC""",
         (user_id,),
@@ -195,9 +208,13 @@ def list_business_property_viewings(db, organisation_id: int):
     return db.execute(
         """SELECT v.*, p.title AS property_title, p.city, u.username AS requester_username,
                   u.full_name AS requester_name
+           , rp.id AS pending_reschedule_id,
+                  rp.proposed_at_utc, rp.timezone AS proposed_timezone
            FROM property_viewing_requests v
            JOIN property_listings p ON p.id = v.property_id
            JOIN users u ON u.id = v.requester_user_id
+           LEFT JOIN property_viewing_reschedule_proposals rp
+             ON rp.viewing_request_id = v.id AND rp.status = 'pending'
            WHERE v.organisation_id = ?
            ORDER BY CASE v.status WHEN 'requested' THEN 0 WHEN 'confirmed' THEN 1 ELSE 2 END,
                     v.preferred_at_utc, v.id""",
@@ -225,6 +242,12 @@ def set_property_viewing_status(db, organisation_id: int, viewing_id: int,
             "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
             (viewing_id,),
         )
+        db.execute(
+            """UPDATE property_viewing_reschedule_proposals
+               SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
+               WHERE viewing_request_id = ? AND status = 'pending'""",
+            (viewing_id,),
+        )
     db.commit()
     return cursor.rowcount > 0
 
@@ -238,6 +261,12 @@ def cancel_user_property_viewing(db, user_id: int, viewing_id: int) -> bool:
     if cursor.rowcount > 0:
         db.execute(
             "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        )
+        db.execute(
+            """UPDATE property_viewing_reschedule_proposals
+               SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
+               WHERE viewing_request_id = ? AND status = 'pending'""",
             (viewing_id,),
         )
     db.commit()
@@ -618,9 +647,166 @@ def list_busy_property_viewing_times(db, organisation_id: int, start_utc: str,
            LEFT JOIN property_viewing_slot_reservations r ON r.viewing_request_id = v.id
            WHERE v.organisation_id = ? AND v.status IN ('requested','confirmed')
              AND v.preferred_at_utc >= ? AND v.preferred_at_utc < ?
-           ORDER BY v.preferred_at_utc""",
-        (default_slot_minutes, organisation_id, start_utc, end_utc),
+           UNION ALL
+           SELECT p.proposed_at_utc AS preferred_at_utc, p.slot_minutes
+           FROM property_viewing_reschedule_proposals p
+           JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+           WHERE v.organisation_id = ? AND p.status = 'pending'
+             AND p.proposed_at_utc >= ? AND p.proposed_at_utc < ?
+           ORDER BY preferred_at_utc""",
+        (default_slot_minutes, organisation_id, start_utc, end_utc,
+         organisation_id, start_utc, end_utc),
     ).fetchall()
+
+
+def _property_viewing_slot_conflicts(db, property_id: int, starts_at_utc: str,
+                                    slot_minutes: int, exclude_viewing_id: int | None = None,
+                                    exclude_proposal_id: int | None = None) -> bool:
+    proposed_start = datetime.fromisoformat(starts_at_utc)
+    if proposed_start.tzinfo is None:
+        raise ValueError("Viewing appointment times must include a timezone.")
+    proposed_start = proposed_start.astimezone(timezone.utc)
+    proposed_end = proposed_start + timedelta(minutes=int(slot_minutes))
+    rows = db.execute(
+        """SELECT v.id AS viewing_id, v.preferred_at_utc AS starts_at_utc,
+                  COALESCE(r.slot_minutes, 30) AS slot_minutes, NULL AS proposal_id
+           FROM property_viewing_requests v
+           LEFT JOIN property_viewing_slot_reservations r ON r.viewing_request_id = v.id
+           WHERE v.property_id = ? AND v.status IN ('requested','confirmed')
+           UNION ALL
+           SELECT v.id AS viewing_id, p.proposed_at_utc AS starts_at_utc,
+                  p.slot_minutes, p.id AS proposal_id
+           FROM property_viewing_reschedule_proposals p
+           JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+           WHERE v.property_id = ? AND p.status = 'pending'""",
+        (property_id, property_id),
+    ).fetchall()
+    for row in rows:
+        if row["proposal_id"] is None and exclude_viewing_id is not None:
+            if int(row["viewing_id"]) == int(exclude_viewing_id):
+                continue
+        if row["proposal_id"] is not None and exclude_proposal_id is not None:
+            if int(row["proposal_id"]) == int(exclude_proposal_id):
+                continue
+        busy_start = datetime.fromisoformat(row["starts_at_utc"])
+        if busy_start.tzinfo is None:
+            raise ValueError("Existing viewing appointments must include a timezone.")
+        busy_start = busy_start.astimezone(timezone.utc)
+        busy_end = busy_start + timedelta(minutes=int(row["slot_minutes"]))
+        if proposed_start < busy_end and busy_start < proposed_end:
+            return True
+    return False
+
+
+def create_property_viewing_reschedule_proposal(
+    db, organisation_id: int, viewing_id: int, proposer_user_id: int,
+    proposed_at_utc: str, timezone_name: str, slot_minutes: int, message: str = "",
+) -> int | None:
+    try:
+        viewing = db.execute(
+            """SELECT id, property_id, status FROM property_viewing_requests
+               WHERE id = ? AND organisation_id = ?""",
+            (viewing_id, organisation_id),
+        ).fetchone()
+        if viewing is None or viewing["status"] not in {"requested", "confirmed"}:
+            db.rollback()
+            return None
+        property_id = int(viewing["property_id"])
+        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        if _property_viewing_slot_conflicts(
+            db, property_id, proposed_at_utc, slot_minutes,
+        ):
+            db.rollback()
+            return None
+        row = db.execute(
+            """INSERT INTO property_viewing_reschedule_proposals
+               (viewing_request_id, property_id, proposed_at_utc, timezone,
+                slot_minutes, proposed_by_user_id, message, status)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+               ON CONFLICT DO NOTHING RETURNING id""",
+            (viewing_id, property_id, proposed_at_utc, timezone_name,
+             int(slot_minutes), proposer_user_id, message[:1500]),
+        ).fetchone()
+        if row is None:
+            db.rollback()
+            return None
+        proposal_id = int(row["id"] if hasattr(row, "keys") else row[0])
+        db.commit()
+        return proposal_id
+    except Exception:
+        db.rollback()
+        raise
+
+
+def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
+                                                proposal_id: int) -> bool:
+    try:
+        proposal = db.execute(
+            """SELECT p.*, v.requester_user_id, v.status AS viewing_status
+               FROM property_viewing_reschedule_proposals p
+               JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+               WHERE p.id = ? AND v.requester_user_id = ?""",
+            (proposal_id, requester_user_id),
+        ).fetchone()
+        if proposal is None or proposal["status"] != "pending" or proposal["viewing_status"] not in {"requested", "confirmed"}:
+            db.rollback()
+            return False
+        property_id = int(proposal["property_id"])
+        viewing_id = int(proposal["viewing_request_id"])
+        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        if _property_viewing_slot_conflicts(
+            db, property_id, proposal["proposed_at_utc"], int(proposal["slot_minutes"]),
+            exclude_viewing_id=viewing_id, exclude_proposal_id=proposal_id,
+        ):
+            db.rollback()
+            return False
+        db.execute(
+            "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        )
+        claim = db.execute(
+            """INSERT INTO property_viewing_slot_reservations
+               (property_id, starts_at_utc, viewing_request_id, slot_minutes)
+               VALUES (?, ?, ?, ?)
+               ON CONFLICT(property_id, starts_at_utc) DO NOTHING RETURNING id""",
+            (property_id, proposal["proposed_at_utc"], viewing_id, int(proposal["slot_minutes"])),
+        ).fetchone()
+        if claim is None:
+            db.rollback()
+            return False
+        db.execute(
+            """UPDATE property_viewing_requests
+               SET preferred_at_utc = ?, timezone = ?, status = 'confirmed',
+                   updated_at = CURRENT_TIMESTAMP
+               WHERE id = ? AND requester_user_id = ?""",
+            (proposal["proposed_at_utc"], proposal["timezone"], viewing_id, requester_user_id),
+        )
+        db.execute(
+            """UPDATE property_viewing_reschedule_proposals
+               SET status = 'accepted', responded_at = CURRENT_TIMESTAMP
+               WHERE id = ? AND status = 'pending'""",
+            (proposal_id,),
+        )
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
+def decline_property_viewing_reschedule_proposal(db, requester_user_id: int,
+                                                 proposal_id: int) -> bool:
+    cursor = db.execute(
+        """UPDATE property_viewing_reschedule_proposals
+           SET status = 'declined', responded_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'pending'
+             AND viewing_request_id IN (
+                 SELECT id FROM property_viewing_requests WHERE requester_user_id = ?
+             )""",
+        (proposal_id, requester_user_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
 
 
 def ensure_property_schema(db, postgres: bool = False) -> None:
@@ -796,4 +982,23 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
         )"""
     )
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_viewing_slot_reservations_time ON property_viewing_slot_reservations (starts_at_utc)")
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_viewing_reschedule_proposals (
+            id {identity},
+            viewing_request_id INTEGER NOT NULL REFERENCES property_viewing_requests(id) ON DELETE CASCADE,
+            property_id INTEGER NOT NULL REFERENCES property_listings(id) ON DELETE CASCADE,
+            proposed_at_utc VARCHAR(40) NOT NULL,
+            timezone VARCHAR(80) NOT NULL,
+            slot_minutes INTEGER NOT NULL CHECK (slot_minutes IN (15,30,45,60,90,120)),
+            proposed_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            message TEXT NOT NULL DEFAULT '',
+            status VARCHAR(12) NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending','accepted','declined','cancelled')),
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            responded_at TIMESTAMP
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_reschedule_viewing_status ON property_viewing_reschedule_proposals (viewing_request_id, status)")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_property_reschedule_pending_viewing ON property_viewing_reschedule_proposals (viewing_request_id) WHERE status = 'pending'")
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_property_reschedule_pending_slot ON property_viewing_reschedule_proposals (property_id, proposed_at_utc) WHERE status = 'pending'")
     db.commit()
