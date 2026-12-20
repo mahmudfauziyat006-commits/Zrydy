@@ -3,7 +3,7 @@
 {% block content %}
 <section class="page-shell" style="max-width:1150px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY PROPERTY · {{ business.name }}</p><h1>Property listings</h1>
-  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('property.business_viewings', slug=business.slug) }}">Viewing requests</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('property.business_viewings', slug=business.slug) }}">Viewing requests</a><a class="btn" href="{{ url_for('property.business_property_availability', slug=business.slug) }}">Viewing availability</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
   <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
     <h2>Create a property listing</h2>
     <form method="post" action="{{ url_for('property.new_property', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
