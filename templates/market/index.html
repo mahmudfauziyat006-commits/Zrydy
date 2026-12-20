@@ -17,6 +17,7 @@
       {% for listing in listings %}
         <article class="glass-card" style="padding:1.25rem;border-radius:18px;">
           <p class="eyebrow">{{ listing.listing_type|title }} · {{ listing.category }}</p>
+          {% if listing.cover_image_url %}<img src="{{ listing.cover_image_url }}" alt="{{ listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;margin:.5rem 0;">{% endif %}
           <h2><a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">{{ listing.title }}</a></h2>
           <p>{{ listing.description[:180] }}{% if listing.description|length > 180 %}…{% endif %}</p>
           <p><strong>{{ listing.business_name }}</strong></p>

@@ -52,7 +52,13 @@ def list_public_market_listings(db, search: str = "", listing_type: str = "", co
     return db.execute(
         """SELECT l.id, l.title, l.slug, l.listing_type, l.category, l.description,
                   l.price_type, l.price_amount, l.price_currency, l.country_code, l.city,
-                  l.created_at, o.name AS business_name, o.slug AS business_slug
+                  l.created_at, o.name AS business_name, o.slug AS business_slug,
+                  (SELECT i.id FROM business_listing_images i
+                   WHERE i.listing_id = l.id AND i.is_cover = 1 ORDER BY i.id LIMIT 1) AS cover_image_id,
+                  (SELECT i.storage_key FROM business_listing_images i
+                   WHERE i.listing_id = l.id AND i.is_cover = 1 ORDER BY i.id LIMIT 1) AS cover_storage_key,
+                  (SELECT COUNT(*) FROM business_listing_images i
+                   WHERE i.listing_id = l.id) AS image_count
            FROM business_listings l
            JOIN business_organisations o ON o.id = l.organisation_id
            WHERE """ + " AND ".join(clauses) + """
@@ -64,7 +70,11 @@ def list_public_market_listings(db, search: str = "", listing_type: str = "", co
 def get_public_market_listing(db, listing_id: int):
     return db.execute(
         """SELECT l.*, o.name AS business_name, o.slug AS business_slug,
-                  o.country_code AS business_country
+                  o.country_code AS business_country,
+                  (SELECT i.id FROM business_listing_images i
+                   WHERE i.listing_id = l.id AND i.is_cover = 1 ORDER BY i.id LIMIT 1) AS cover_image_id,
+                  (SELECT i.storage_key FROM business_listing_images i
+                   WHERE i.listing_id = l.id AND i.is_cover = 1 ORDER BY i.id LIMIT 1) AS cover_storage_key
            FROM business_listings l
            JOIN business_organisations o ON o.id = l.organisation_id
            WHERE l.id = ? AND l.status = 'published' AND o.visibility = 'public'
@@ -75,10 +85,14 @@ def get_public_market_listing(db, listing_id: int):
 
 def list_business_listings(db, organisation_id: int):
     return db.execute(
-        """SELECT * FROM business_listings
-           WHERE organisation_id = ?
-           ORDER BY CASE status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END,
-                    updated_at DESC, id DESC""",
+        """SELECT l.*,
+                  (SELECT COUNT(*) FROM business_listing_images i WHERE i.listing_id = l.id) AS image_count,
+                  (SELECT i.id FROM business_listing_images i
+                   WHERE i.listing_id = l.id AND i.is_cover = 1 ORDER BY i.id LIMIT 1) AS cover_image_id
+           FROM business_listings l
+           WHERE l.organisation_id = ?
+           ORDER BY CASE l.status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END,
+                    l.updated_at DESC, l.id DESC""",
         (organisation_id,),
     ).fetchall()
 
@@ -88,6 +102,101 @@ def get_business_listing(db, organisation_id: int, listing_id: int):
         "SELECT * FROM business_listings WHERE organisation_id = ? AND id = ?",
         (organisation_id, listing_id),
     ).fetchone()
+
+
+def count_market_listing_images(db, listing_id: int) -> int:
+    row = db.execute(
+        "SELECT COUNT(*) AS total FROM business_listing_images WHERE listing_id = ?",
+        (listing_id,),
+    ).fetchone()
+    return int(row["total"])
+
+
+def create_market_listing_image(db, organisation_id: int, listing_id: int,
+                                uploaded_by: int, image: dict[str, object],
+                                alt_text: str = "") -> int | None:
+    # Lock the listing row and recheck the gallery cap to prevent concurrent ninth uploads.
+    db.execute(
+        "UPDATE business_listings SET id = id WHERE id = ? AND organisation_id = ?",
+        (listing_id, organisation_id),
+    )
+    sort_order = count_market_listing_images(db, listing_id)
+    if sort_order >= 8:
+        db.rollback()
+        return None
+    row = db.execute(
+        """INSERT INTO business_listing_images
+           (listing_id, organisation_id, uploaded_by, storage_key,
+            original_filename, mime_type, size_bytes, alt_text, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (listing_id, organisation_id, uploaded_by, image["storage_key"],
+         image["original_filename"], image["mime_type"], image["size_bytes"],
+         alt_text[:250], sort_order),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_market_listing_images(db, organisation_id: int, listing_id: int):
+    return db.execute(
+        """SELECT id, listing_id, storage_key, original_filename, mime_type,
+                  size_bytes, alt_text, is_cover, sort_order, created_at
+           FROM business_listing_images
+           WHERE organisation_id = ? AND listing_id = ?
+           ORDER BY is_cover DESC, sort_order, id""",
+        (organisation_id, listing_id),
+    ).fetchall()
+
+
+def list_public_market_listing_images(db, listing_id: int):
+    return db.execute(
+        """SELECT i.id, i.listing_id, i.storage_key, i.original_filename,
+                  i.mime_type, i.alt_text, i.is_cover, i.sort_order
+           FROM business_listing_images i
+           JOIN business_listings l ON l.id = i.listing_id
+           JOIN business_organisations o ON o.id = l.organisation_id
+           WHERE i.listing_id = ? AND l.status = 'published' AND o.visibility = 'public'
+           ORDER BY i.is_cover DESC, i.sort_order, i.id""",
+        (listing_id,),
+    ).fetchall()
+
+
+def get_market_listing_image(db, image_id: int):
+    return db.execute(
+        "SELECT * FROM business_listing_images WHERE id = ?", (image_id,)
+    ).fetchone()
+
+
+def set_market_listing_image_cover(db, organisation_id: int, listing_id: int,
+                                   image_id: int) -> bool:
+    image = db.execute(
+        """SELECT id FROM business_listing_images
+           WHERE id = ? AND organisation_id = ? AND listing_id = ?""",
+        (image_id, organisation_id, listing_id),
+    ).fetchone()
+    if image is None:
+        return False
+    db.execute(
+        "UPDATE business_listing_images SET is_cover = 0 WHERE organisation_id = ? AND listing_id = ?",
+        (organisation_id, listing_id),
+    )
+    db.execute(
+        "UPDATE business_listing_images SET is_cover = 1 WHERE id = ? AND organisation_id = ?",
+        (image_id, organisation_id),
+    )
+    db.commit()
+    return True
+
+
+def delete_market_listing_image(db, organisation_id: int, listing_id: int,
+                                image_id: int) -> bool:
+    cursor = db.execute(
+        """DELETE FROM business_listing_images
+           WHERE id = ? AND organisation_id = ? AND listing_id = ?""",
+        (image_id, organisation_id, listing_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
 
 
 def update_market_listing(db, organisation_id: int, listing_id: int,
@@ -230,7 +339,25 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         )"""
     )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS business_listing_images (
+            id {identity},
+            listing_id INTEGER NOT NULL REFERENCES business_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            uploaded_by INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            storage_key VARCHAR(500) NOT NULL UNIQUE,
+            original_filename VARCHAR(180) NOT NULL,
+            mime_type VARCHAR(100) NOT NULL,
+            size_bytes INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 8388608),
+            alt_text VARCHAR(250) NOT NULL DEFAULT '',
+            is_cover INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
     for statement in (
+        "CREATE INDEX IF NOT EXISTS ix_business_listing_images_gallery ON business_listing_images (listing_id, is_cover, sort_order, id)",
+        "CREATE INDEX IF NOT EXISTS ix_business_listing_images_org ON business_listing_images (organisation_id, listing_id)",
         "CREATE INDEX IF NOT EXISTS ix_business_listings_org_status ON business_listings (organisation_id, status, updated_at)",
         "CREATE INDEX IF NOT EXISTS ix_business_listings_public ON business_listings (status, published_at)",
         "CREATE INDEX IF NOT EXISTS ix_business_inquiries_org_status ON business_inquiries (organisation_id, status, created_at)",
