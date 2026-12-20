@@ -4485,7 +4485,7 @@ def feedback_page():
     return info_page('Feedback', 'Feedback', 'Tell us what you would like improved in the app.')
 
 
-@app.route('/careers')
+@app.route('/careers-legacy')
 def careers_page():
     return info_page('Careers', 'Careers', 'We are growing. Check back soon for openings.')
 
@@ -4515,7 +4515,29 @@ def logout():
     return redirect(url_for('login'))
 
 
+
+# Modular business, Market, Careers and Property features.
+from zrydy.repositories.businesses import ensure_business_schema
+from zrydy.repositories.market import ensure_market_schema
+from zrydy.repositories.careers import ensure_careers_schema
+from zrydy.repositories.property import ensure_property_schema
+from zrydy.routers.businesses import register_business_routes
+from zrydy.routers.market import register_market_routes
+from zrydy.routers.careers import register_careers_routes
+from zrydy.routers.property import register_property_routes
+
+register_business_routes(app, get_db, login_required)
+register_market_routes(app, get_db, login_required)
+register_careers_routes(app, get_db, login_required)
+register_property_routes(app, get_db, login_required)
+
 init_db()
+with app.app_context():
+    ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_careers_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_property_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+
 
 
 if __name__ == '__main__':
