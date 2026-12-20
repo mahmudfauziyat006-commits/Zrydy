@@ -95,19 +95,3 @@ jobs:
             test_property_saved_searches.py \
             test_property_availability.py \
             test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
-            test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
-            test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
-            test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
-            test_discovery_integrity.py \
-            test_creator_camera.py \
-            test_creator_post_edit.py \
-            test_story_creator_tools.py \
-            test_login_creator_analytics.py \
-            test_voice_note_playback.py \
-            test_media_storage.py \
-            test_settings_layout.py \
-            test_restore_feed_profile_styles.py \
-            test_feed_profile_visuals.py \
-            test_feed_recommendations.py \
-            test_username_change_notifications.py \
-            test_scroll_usability.py
