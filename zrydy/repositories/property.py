@@ -141,9 +141,9 @@ def create_property_slot_viewing_request(db, listing, requester_user_id: int,
     """Create a request and claim its slot atomically; None means another customer won."""
     try:
         # Serialize bookings and reschedule proposals for this property.
-        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (listing["id"],))
+        db.execute("UPDATE business_organisations SET id = id WHERE id = ?", (listing["organisation_id"],))
         if _property_viewing_slot_conflicts(
-            db, int(listing["id"]), str(viewing["preferred_at_utc"]),
+            db, int(listing["organisation_id"]), str(viewing["preferred_at_utc"]),
             int(viewing["slot_minutes"]),
         ):
             db.rollback()
@@ -660,7 +660,7 @@ def list_busy_property_viewing_times(db, organisation_id: int, start_utc: str,
     ).fetchall()
 
 
-def _property_viewing_slot_conflicts(db, property_id: int, starts_at_utc: str,
+def _property_viewing_slot_conflicts(db, organisation_id: int, starts_at_utc: str,
                                     slot_minutes: int, exclude_viewing_id: int | None = None,
                                     exclude_proposal_id: int | None = None) -> bool:
     proposed_start = datetime.fromisoformat(starts_at_utc)
@@ -679,8 +679,8 @@ def _property_viewing_slot_conflicts(db, property_id: int, starts_at_utc: str,
                   p.slot_minutes, p.id AS proposal_id
            FROM property_viewing_reschedule_proposals p
            JOIN property_viewing_requests v ON v.id = p.viewing_request_id
-           WHERE v.property_id = ? AND p.status = 'pending'""",
-        (property_id, property_id),
+           WHERE v.organisation_id = ? AND p.status = 'pending'""",
+        (organisation_id, organisation_id),
     ).fetchall()
     for row in rows:
         if row["proposal_id"] is None and exclude_viewing_id is not None:
@@ -713,7 +713,7 @@ def create_property_viewing_reschedule_proposal(
             db.rollback()
             return None
         property_id = int(viewing["property_id"])
-        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        db.execute("UPDATE business_organisations SET id = id WHERE id = ?", (organisation_id,))
         viewing = db.execute(
             """SELECT status FROM property_viewing_requests
                WHERE id = ? AND organisation_id = ?""",
@@ -723,7 +723,7 @@ def create_property_viewing_reschedule_proposal(
             db.rollback()
             return None
         if _property_viewing_slot_conflicts(
-            db, property_id, proposed_at_utc, slot_minutes,
+            db, organisation_id, proposed_at_utc, slot_minutes,
         ):
             db.rollback()
             return None
@@ -751,7 +751,7 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
                                                 proposal_id: int) -> bool:
     try:
         proposal = db.execute(
-            """SELECT p.*, v.requester_user_id, v.status AS viewing_status
+            """SELECT p.*, v.requester_user_id, v.organisation_id, v.status AS viewing_status
                FROM property_viewing_reschedule_proposals p
                JOIN property_viewing_requests v ON v.id = p.viewing_request_id
                WHERE p.id = ? AND v.requester_user_id = ?""",
@@ -762,9 +762,10 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
             return False
         property_id = int(proposal["property_id"])
         viewing_id = int(proposal["viewing_request_id"])
-        db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        organisation_id = int(proposal["organisation_id"])
+        db.execute("UPDATE business_organisations SET id = id WHERE id = ?", (organisation_id,))
         proposal = db.execute(
-            """SELECT p.*, v.requester_user_id, v.status AS viewing_status
+            """SELECT p.*, v.requester_user_id, v.organisation_id, v.status AS viewing_status
                FROM property_viewing_reschedule_proposals p
                JOIN property_viewing_requests v ON v.id = p.viewing_request_id
                WHERE p.id = ? AND v.requester_user_id = ?""",
@@ -774,7 +775,7 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
             db.rollback()
             return False
         if _property_viewing_slot_conflicts(
-            db, property_id, proposal["proposed_at_utc"], int(proposal["slot_minutes"]),
+            db, organisation_id, proposal["proposed_at_utc"], int(proposal["slot_minutes"]),
             exclude_viewing_id=viewing_id, exclude_proposal_id=proposal_id,
         ):
             db.rollback()
