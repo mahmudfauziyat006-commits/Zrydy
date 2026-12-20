@@ -9,6 +9,7 @@ on:
       - feat/property-verification-evidence
       - feat/property-gallery-map
       - feat/property-saved-search-alerts
+      - feat/property-viewing-availability
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ on:
       - feat/property-verification-evidence
       - feat/property-gallery-map
       - feat/property-saved-search-alerts
+      - feat/property-viewing-availability
 
 permissions:
   contents: read
@@ -81,6 +83,7 @@ jobs:
             test_property_verification.py \
             test_property_gallery_map.py \
             test_property_saved_searches.py \
+            test_property_availability.py \
             test_social_actions.py::test_dashboard_mentions_share_and_video_duration_limit \
             test_interactive_features.py::test_profile_upload_rejects_active_or_mismatched_content \
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
