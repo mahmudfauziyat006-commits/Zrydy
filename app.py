@@ -1677,11 +1677,10 @@ def friends():
 def dashboard():
     if 'user_id' in session:
         user = get_user_by_id(session['user_id'])
-        if (
-            user is None
-            or user['is_suspended']
-            or (('is_banned' in user.keys()) and user['is_banned'])
-        ):
+        if user is None:
+            session.clear()
+            return redirect(url_for('login', session_expired='1'))
+        if user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
             session.clear()
             flash('Your account is unavailable or has been closed. Please log in again.', 'error')
             return redirect(url_for('login'))
