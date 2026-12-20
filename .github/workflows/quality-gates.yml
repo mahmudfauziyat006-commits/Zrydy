@@ -14,7 +14,9 @@ on:
       - feat/property-customer-slot-booking
       - feat/property-viewing-calendar-export
       - feature/free-supabase-media-storage
+      - preview/property-reschedule-market-edit
       - preview/property-stack-test-app
+      - preview/property-reschedule-market-edit
   pull_request:
     branches:
       - main
