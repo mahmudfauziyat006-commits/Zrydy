@@ -979,8 +979,7 @@ def login_required(view):
     def wrapped_view(*args, **kwargs):
         if 'user_id' not in session or get_user_by_id(session['user_id']) is None:
             session.clear()
-            flash('Your session expired. Please log in again.', 'error')
-            return redirect(url_for('login'))
+            return redirect(url_for('login', session_expired='1'))
         active_user = get_user_by_id(session['user_id'])
         if active_user and active_user['is_suspended']:
             if session.get('admin_impersonator_id'):
