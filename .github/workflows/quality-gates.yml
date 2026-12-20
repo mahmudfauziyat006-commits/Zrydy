@@ -16,6 +16,7 @@ on:
       - feature/free-supabase-media-storage
       - preview/property-stack-test-app
       - preview/property-reschedule-market-edit
+      - preview/market-listing-gallery
   pull_request:
     branches:
       - main
@@ -34,6 +35,7 @@ on:
       - feature/free-supabase-media-storage
       - preview/property-stack-test-app
       - preview/property-reschedule-market-edit
+      - preview/market-listing-gallery
 
 permissions:
   contents: read
@@ -90,6 +92,7 @@ jobs:
             test_business_team_workflows.py \
             test_business_routes.py \
             test_market_workflows.py \
+            test_market_gallery.py \
             test_careers_workflows.py \
             test_property_workflows.py \
             test_property_verification.py \
