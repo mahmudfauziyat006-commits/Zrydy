@@ -1,0 +1,32 @@
+{% extends "businesses/layout.html" %}
+{% block title %}{{ listing.title }} · Zrydy Market{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · {{ listing.listing_type|title }} · {{ listing.category }}</p>
+  <article class="glass-card" style="padding:2rem;border-radius:20px;">
+    <h1>{{ listing.title }}</h1>
+    <p>{{ listing.description }}</p>
+    <p><strong>{{ listing.business_name }}</strong></p>
+    {% if listing.price_type in ['fixed','from'] and listing.price_amount is not none %}<p><strong>{{ 'From ' if listing.price_type == 'from' }}{{ listing.price_currency }} {{ listing.price_amount }}</strong></p>
+    {% elif listing.price_type == 'free' %}<p><strong>Free</strong></p>
+    {% elif listing.price_type == 'negotiable' %}<p><strong>Price negotiable</strong></p>
+    {% else %}<p><strong>Request a quote</strong></p>{% endif %}
+    {% if listing.city or listing.country_code %}<p>{{ listing.city or '' }}{% if listing.city and listing.country_code %}, {% endif %}{{ listing.country_code or '' }}</p>{% endif %}
+  </article>
+  {% if session.get('user_id') %}
+    <div class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
+      <h2>Contact this business</h2>
+      <p>Your message is sent privately to the business team. Do not include passwords or sensitive financial details.</p>
+      <form method="post" action="{{ url_for('market.create_enquiry', listing_id=listing.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="enquiry-message">Your enquiry</label>
+        <textarea id="enquiry-message" name="message" rows="5" minlength="10" maxlength="2000" required placeholder="Tell the business what you need…"></textarea>
+        <button class="btn btn-primary" type="submit">Send enquiry</button>
+      </form>
+    </div>
+  {% else %}
+    <p><a href="{{ url_for('login', next=request.path) }}">Sign in to contact this business.</a></p>
+  {% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('market.index') }}">← Back to Market</a></p>
+</section>
+{% endblock %}

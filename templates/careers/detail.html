@@ -1,0 +1,38 @@
+{% extends "businesses/layout.html" %}
+{% block title %}{{ job.title }} · Zrydy Careers{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY CAREERS · {{ job.job_type|replace('_',' ')|title }} · {{ job.workplace|title }}</p>
+  <article class="glass-card" style="padding:2rem;border-radius:20px;">
+    <h1>{{ job.title }}</h1><p><strong>{{ job.business_name }}</strong></p>
+    <p>{{ job.location or ('Remote' if job.workplace == 'remote' else 'Location not specified') }}{% if job.country_code %} · {{ job.country_code }}{% endif %}</p>
+    {% if job.salary_min is not none or job.salary_max is not none %}<p>Salary: {{ job.salary_currency }} {% if job.salary_min is not none %}{{ job.salary_min }}{% endif %} – {% if job.salary_max is not none %}{{ job.salary_max }}{% endif %}</p>{% endif %}
+    <h2>About the role</h2><p style="white-space:pre-line;">{{ job.description }}</p>
+    {% if job.requirements %}<h2>Requirements</h2><p style="white-space:pre-line;">{{ job.requirements }}</p>{% endif %}
+  </article>
+  {% if session.get('user_id') %}
+    <div class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
+      <h2>Apply for this role</h2>
+      <p>Use your Zrydy candidate profile to prepare your application. Do not pay application or interview fees.</p>
+      <p><a href="{{ url_for('careers.candidate_profile') }}">Review your candidate profile</a></p>
+      <form method="post" action="{{ url_for('careers.apply', job_id=job.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if documents %}
+          <label for="cv-document">Attach a private CV (optional)
+            <select id="cv-document" name="cv_document_id">
+              <option value="">No CV attachment</option>
+              {% for document in documents %}<option value="{{ document.id }}">{{ document.original_filename }}</option>{% endfor %}
+            </select>
+          </label>
+        {% else %}
+          <p><a href="{{ url_for('careers.candidate_profile') }}">Upload a private CV</a> before applying if you want to attach one.</p>
+        {% endif %}
+        <label for="cover-letter">Why are you a good fit?</label>
+        <textarea id="cover-letter" name="cover_letter" rows="6" minlength="20" maxlength="3000" required placeholder="Introduce yourself and explain your relevant experience…"></textarea>
+        <button class="btn btn-primary" type="submit">Submit application</button>
+      </form>
+    </div>
+  {% else %}<p><a href="{{ url_for('login', next=request.path) }}">Sign in to apply.</a></p>{% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('careers.index') }}">← Back to Careers</a></p>
+</section>
+{% endblock %}

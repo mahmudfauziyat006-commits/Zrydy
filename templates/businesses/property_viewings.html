@@ -1,0 +1,29 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Property viewing requests · {{ business.name }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · PRIVATE BUSINESS INBOX</p><h1>Viewing requests</h1>
+  <p>Only authorised business team members can see customer details and respond.</p>
+  <p><a href="{{ url_for('property.business_properties', slug=business.slug) }}">← Back to properties</a></p>
+  {% if viewings %}
+    {% for viewing in viewings %}
+      <article class="glass-card" style="padding:1.2rem;border-radius:16px;margin:1rem 0;">
+        <p class="eyebrow">{{ viewing.status|title }} · {{ viewing.preferred_at_utc }} UTC · {{ viewing.timezone }}</p>
+        <h2>{{ viewing.property_title }}</h2>
+        <p><strong>{{ viewing.requester_name or viewing.requester_username }}</strong> · @{{ viewing.requester_username }}</p>
+        {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
+        {% if viewing.business_response %}<p><strong>Your response:</strong> {{ viewing.business_response }}</p>{% endif %}
+        {% if viewing.status in ['requested', 'confirmed'] %}<p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>{% endif %}
+        {% if viewing.status == 'requested' or viewing.status == 'confirmed' %}
+          <form method="post" action="{{ url_for('property.respond_viewing', slug=business.slug, viewing_id=viewing.id) }}" style="display:grid;gap:.6rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Response<select name="status"><option value="confirmed">Confirm</option><option value="declined">Decline</option><option value="completed">Mark completed</option></select></label>
+            <label>Message to customer<textarea name="business_response" rows="3" maxlength="1500"></textarea></label>
+            <button class="btn btn-primary" type="submit">Save response and notify</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>No viewing requests yet.</p></div>{% endif %}
+</section>
+{% endblock %}

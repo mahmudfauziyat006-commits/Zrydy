@@ -1,0 +1,67 @@
+{% extends "businesses/layout.html" %}
+{% block title %}{{ listing.title }} · Zrydy Property{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:950px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · {{ listing.transaction_type|title }} · {{ listing.property_type|title }}</p>
+  {% if images %}
+    <section aria-label="Property photo gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.7rem;margin:1rem 0;">
+      {% for image in images %}
+        <img src="{{ image.url }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;">
+      {% endfor %}
+    </section>
+  {% endif %}
+  <article class="glass-card" style="padding:2rem;border-radius:20px;">
+    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:start;">
+      <div><h1>{{ listing.title }}</h1><p>{{ listing.neighborhood or listing.city }}{% if listing.region %}, {{ listing.region }}{% endif %}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p></div>
+      <span class="badge">{{ {'unverified':'Not reviewed','pending':'Under review','verified':'Evidence reviewed','rejected':'Review declined'}.get(listing.verification_status, listing.verification_status|title) }}</span>
+    </div>
+    <h2>{{ listing.price_currency }} {{ listing.price_amount }}{% if listing.price_period != 'one_time' %} / {{ listing.price_period }}{% endif %}</h2>
+    <p><strong>{{ listing.business_name }}</strong></p>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0;">
+      {% if listing.bedrooms is not none %}<span>{{ listing.bedrooms }} bedrooms</span>{% endif %}
+      {% if listing.bathrooms is not none %}<span>{{ listing.bathrooms }} bathrooms</span>{% endif %}
+      {% if listing.parking_spaces is not none %}<span>{{ listing.parking_spaces }} parking spaces</span>{% endif %}
+      {% if listing.area_value %}<span>{{ listing.area_value }} {{ listing.area_unit }}</span>{% endif %}
+    </div>
+    <h3>Property details</h3><p style="white-space:pre-line;">{{ listing.description }}</p>
+    {% if listing.latitude is not none and listing.longitude is not none %}<p><a href="https://www.openstreetmap.org/?mlat={{ listing.latitude }}&mlon={{ listing.longitude }}#map=16/{{ listing.latitude }}/{{ listing.longitude }}" target="_blank" rel="noopener noreferrer">View approximate area on OpenStreetMap</a></p>{% endif %}
+    <p class="caption">Zrydy's evidence review checks documents submitted to the platform; it is not a legal guarantee of title, ownership, identity or agent authority. Map pins are approximate. Independently verify all details, fees and contract terms before paying or signing.</p>
+  </article>
+  {% if session.get('user_id') %}
+    <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
+      <h2>Request a viewing</h2>
+      {% if availability_configured %}
+        <p>Choose one of the available appointments. Times below use the business time zone: <strong>{{ availability_timezone }}</strong>.</p>
+        {% if available_slots %}
+          <form method="post" action="{{ url_for('property.request_viewing', property_id=listing.id) }}" style="display:grid;gap:.7rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="timezone" value="{{ availability_timezone }}">
+            <label>Available viewing time
+              <select name="preferred_at" required>
+                <option value="">Choose a time</option>
+                {% for slot in available_slots %}
+                  <option value="{{ slot.starts_at_local[:16] }}">{{ slot.starts_at_local.replace('T',' ') }} ({{ availability_timezone }})</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>Message (optional)<textarea name="message" rows="3" maxlength="1500" placeholder="Tell the property team anything they should know."></textarea></label>
+            <button class="btn btn-primary" type="submit">Request this viewing slot</button>
+          </form>
+        {% else %}
+          <p>No viewing slots are available in the next two weeks. Please check again later or contact the business.</p>
+        {% endif %}
+      {% else %}
+        <p>This business has not published a viewing calendar yet. You can still request a preferred time.</p>
+        <form method="post" action="{{ url_for('property.request_viewing', property_id=listing.id) }}" style="display:grid;gap:.7rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Preferred date and local time<input type="datetime-local" name="preferred_at" required></label>
+          <label>Time zone<input name="timezone" maxlength="80" placeholder="e.g. Africa/Lagos or Europe/London" required></label>
+          <label>Message (optional)<textarea name="message" rows="3" maxlength="1500" placeholder="Tell the property team anything they should know."></textarea></label>
+          <button class="btn btn-primary" type="submit">Send viewing request</button>
+        </form>
+      {% endif %}
+    </section>
+  {% else %}<p><a href="{{ url_for('login', next=request.path) }}">Sign in to request a viewing.</a></p>{% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('property.index') }}">← Back to Property</a></p>
+</section>
+{% endblock %}

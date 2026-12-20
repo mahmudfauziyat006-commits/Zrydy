@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Zrydy Business{% endblock %}</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261208-feed-polish1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-restore-feed-profile-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-visual-fix.css', v='20261212-mobile-parity-v2') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "base.html" %}
+  <main id="main-content" class="zrydy-business-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="zrydy-flash-messages" role="status" aria-live="polite" style="max-width:1000px;margin:1rem auto;padding:0 1rem;">
+          {% for category, message in messages %}
+            <div class="flash-message flash-{{ category }}" style="padding:.85rem 1rem;margin:.5rem 0;border-radius:12px;" data-category="{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

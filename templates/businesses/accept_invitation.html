@@ -1,0 +1,16 @@
+{% extends "businesses/layout.html" %}
+{% block content %}
+<section class="page-shell" style="max-width:620px;margin:3rem auto;padding:1rem;">
+  <div class="glass-card" style="padding:2rem;border-radius:20px;">
+    <p class="eyebrow">ZRYDY MARKET · TEAM INVITATION</p>
+    <h1>Join a business team</h1>
+    <p>This private invitation is linked to <strong>{{ invited_email }}</strong>.</p>
+    <p>Continue only if this is the email address the business invited. Invitations can be used once and expire after seven days.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">Accept invitation</button>
+      <a class="btn" href="{{ url_for('businesses.index') }}">Not now</a>
+    </form>
+  </div>
+</section>
+{% endblock %}

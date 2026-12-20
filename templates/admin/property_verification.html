@@ -1,0 +1,47 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Property evidence review · Zrydy Admin{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY ADMIN · TRUST & SAFETY</p>
+  <h1>Property evidence review</h1>
+  <p>Review documents submitted by property businesses. An approval means evidence was reviewed by Zrydy; it is not a legal certification of title, ownership, identity or agent authority.</p>
+  <h2>Awaiting review · {{ queue|length }}</h2>
+  {% for listing in queue %}
+    <article class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+      <p class="eyebrow">{{ listing.business_name }} · {{ listing.city }}{% if listing.country_code %}, {{ listing.country_code }}{% endif %}</p>
+      <h2>{{ listing.title }}</h2>
+      <p>{{ listing.evidence_count }} evidence file(s) · Submitted {{ listing.submitted_at }}</p>
+      <h3>Submitted evidence</h3>
+      {% for item in listing.evidence %}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:.7rem 0;border-bottom:1px solid var(--border-color,rgba(127,127,127,.2));">
+          <span>{{ item.evidence_type|replace('_',' ')|title }} · {{ item.original_filename }} · {{ (item.size_bytes / 1024)|round|int }} KB</span>
+          <a href="{{ url_for('property.download_admin_property_evidence', evidence_id=item.id) }}">Download privately</a>
+        </div>
+      {% endfor %}
+      <form method="post" action="{{ url_for('property.review_property_verification', property_id=listing.id) }}" style="display:grid;gap:.7rem;margin-top:1rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Review notes (required)<textarea name="reason" rows="3" minlength="10" maxlength="1000" required placeholder="Record what was checked and any limitations."></textarea></label>
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap;">
+          <button class="btn btn-primary" name="decision" value="verified" type="submit">Approve evidence review</button>
+          <button class="btn" name="decision" value="rejected" type="submit">Reject and return to draft</button>
+        </div>
+      </form>
+      {% if listing.events %}
+        <details style="margin-top:1rem;"><summary>Previous activity</summary>
+          {% for event in listing.events %}<p>{{ event.action|replace('_',' ')|title }} · {{ event.reason }} · {{ event.created_at }}</p>{% endfor %}
+        </details>
+      {% endif %}
+    </article>
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>There are no property submissions awaiting review.</p></div>{% endfor %}
+  <h2>Recent audit history</h2>
+  {% for event in history %}
+    <article class="glass-card" style="padding:.9rem;border-radius:12px;margin:.6rem 0;">
+      <strong>{{ event.action|replace('_',' ')|title }} · {{ event.property_title }}</strong>
+      <p>{{ event.business_name }} · {{ event.previous_status|title }} → {{ event.new_status|title }}</p>
+      <p>{{ event.reason }}</p>
+      <p class="caption">{{ event.actor_username or 'Former account' }} · {{ event.created_at }}</p>
+    </article>
+  {% else %}<p>No activity recorded yet.</p>{% endfor %}
+  <p><a href="{{ url_for('admin') }}">← Back to platform administration</a></p>
+</section>
+{% endblock %}

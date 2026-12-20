@@ -1,0 +1,77 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Viewing availability · {{ business.name }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · BUSINESS CALENDAR</p>
+  <h1>Viewing availability</h1>
+  <p>Set the hours when customers may request property viewings. Times are interpreted in the business time zone.</p>
+  <p><a href="{{ url_for('property.business_properties', slug=business.slug) }}">← Back to properties</a></p>
+  <section class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+    <h2>Weekly opening hours</h2>
+    <form method="post" style="display:grid;gap:1rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save_rules">
+      <label>Business time zone
+        <input name="timezone" maxlength="80" required placeholder="Africa/Lagos"
+          value="{{ rules.timezone if rules else 'Africa/Lagos' }}">
+      </label>
+      <p class="caption">Use an IANA time zone such as Africa/Lagos, Europe/London or America/New_York. This prevents appointments shifting when customers are in other countries.</p>
+      {% set days = [('Monday',0),('Tuesday',1),('Wednesday',2),('Thursday',3),('Friday',4),('Saturday',5),('Sunday',6)] %}
+      {% for label, day in days %}
+        {% set windows = rules.weekly.get(day|string, []) if rules else [] %}
+        <div style="display:grid;grid-template-columns:minmax(100px,1fr) repeat(2,minmax(120px,1fr));gap:.7rem;align-items:center;">
+          <strong>{{ label }}</strong>
+          <label>Opens<input type="time" name="day_{{ day }}_start" value="{{ windows[0].start if windows else '' }}"></label>
+          <label>Closes<input type="time" name="day_{{ day }}_end" value="{{ windows[0].end if windows else '' }}"></label>
+        </div>
+      {% endfor %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
+        <label>Viewing slot length
+          <select name="slot_minutes">
+            {% for value in [15,30,45,60,90,120] %}<option value="{{ value }}" {% if rules and rules.slot_minutes == value or not rules and value == 30 %}selected{% endif %}>{{ value }} minutes</option>{% endfor %}
+          </select>
+        </label>
+        <label>Minimum notice
+          <select name="minimum_notice_minutes">
+            {% for value,label in [(15,'15 minutes'),(30,'30 minutes'),(60,'1 hour'),(120,'2 hours'),(360,'6 hours'),(1440,'1 day'),(2880,'2 days'),(10080,'7 days')] %}
+              <option value="{{ value }}" {% if rules and rules.minimum_notice_minutes == value or not rules and value == 60 %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Booking horizon
+          <select name="booking_horizon_days">
+            {% for value in [7,14,30,60,90] %}<option value="{{ value }}" {% if rules and rules.booking_horizon_days == value or not rules and value == 30 %}selected{% endif %}>Next {{ value }} days</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <button class="btn btn-primary" type="submit">Save weekly hours</button>
+    </form>
+  </section>
+  <section class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+    <h2>Unavailable dates</h2>
+    <p>Block holidays, maintenance periods or dates when your team cannot host viewings.</p>
+    <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;align-items:end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="add_blackout">
+      <label>From<input type="date" name="start_date" required></label>
+      <label>Through<input type="date" name="end_date" required></label>
+      <label>Reason (optional)<input name="reason" maxlength="160" placeholder="Public holiday"></label>
+      <button class="btn btn-primary" type="submit">Add unavailable dates</button>
+    </form>
+    {% if blackouts %}
+      <div style="display:grid;gap:.6rem;margin-top:1rem;">
+        {% for item in blackouts %}
+          <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:12px;padding:.8rem;">
+            <span><strong>{{ item.start_date }}</strong> — <strong>{{ item.end_date }}</strong>{% if item.reason %}<br><small>{{ item.reason }}</small>{% endif %}</span>
+            <form method="post" action="{{ url_for('property.remove_property_viewing_blackout', slug=business.slug, blackout_id=item.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn" type="submit">Remove</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}<p>No unavailable dates have been added.</p>{% endif %}
+  </section>
+  <p class="caption">Saving hours does not automatically confirm a customer's appointment. Existing viewing requests are preserved. Availability is the business's stated schedule and should be kept up to date.</p>
+</section>
+{% endblock %}

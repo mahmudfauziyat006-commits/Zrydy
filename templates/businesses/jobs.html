@@ -1,0 +1,42 @@
+{% extends "businesses/layout.html" %}
+{% block title %}{{ business.name }} vacancies · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY CAREERS · {{ business.name }}</p><h1>Vacancy management</h1>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('careers.business_applications', slug=business.slug) }}">Applicant dashboard</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
+  <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+    <h2>Create a vacancy</h2>
+    <form method="post" action="{{ url_for('careers.new_business_job', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Job title<input name="title" maxlength="160" required></label>
+      <label>Employment type<select name="job_type"><option value="full_time">Full-time</option><option value="part_time">Part-time</option><option value="contract">Contract</option><option value="internship">Internship</option><option value="apprenticeship">Apprenticeship</option><option value="freelance">Freelance</option></select></label>
+      <label>Workplace<select name="workplace"><option value="onsite">On-site</option><option value="hybrid">Hybrid</option><option value="remote">Remote</option></select></label>
+      <label>Location<input name="location" maxlength="120" placeholder="City or region"></label>
+      <label>Country code<input name="country_code" maxlength="2" placeholder="e.g. NG"></label>
+      <label>Minimum salary<input name="salary_min" inputmode="decimal"></label>
+      <label>Maximum salary<input name="salary_max" inputmode="decimal"></label>
+      <label>Salary currency<input name="salary_currency" maxlength="3" placeholder="e.g. NGN"></label>
+      <label>Publish status<select name="status"><option value="draft">Save as draft</option>{% if can_publish %}<option value="published">Publish now</option>{% endif %}</select></label>
+      <label style="grid-column:1/-1;">Role description<textarea name="description" rows="5" minlength="40" maxlength="8000" required></textarea></label>
+      <label style="grid-column:1/-1;">Requirements<textarea name="requirements" rows="4" maxlength="4000"></textarea></label>
+      <button class="btn btn-primary" type="submit">Create vacancy</button>
+    </form>
+  </div>
+  <h2>Your vacancies · {{ jobs|length }}</h2>
+  {% if jobs %}
+    {% for job in jobs %}
+      <article class="glass-card" style="padding:1.1rem;border-radius:16px;margin:.8rem 0;">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;">
+          <div><p class="eyebrow">{{ job.job_type|replace('_',' ')|title }} · {{ job.workplace|title }} · {{ job.status|title }}</p><h3>{{ job.title }}</h3><p>{{ job.location or 'Location not specified' }}</p></div>
+          <form method="post" action="{{ url_for('careers.update_job_status', slug=business.slug, job_id=job.id) }}" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status" aria-label="Status for {{ job.title }}"><option value="draft" {% if job.status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if job.status == 'published' %}selected{% endif %}>Published</option><option value="closed" {% if job.status == 'closed' %}selected{% endif %}>Closed</option></select>
+            <button class="btn" type="submit">Update</button>
+          </form>
+        </div>
+        {% if job.status == 'published' %}<a href="{{ url_for('careers.job_detail', job_id=job.id) }}">View public vacancy</a>{% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<p>No vacancies yet.</p>{% endif %}
+</section>
+{% endblock %}

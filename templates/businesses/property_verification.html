@@ -1,0 +1,47 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Property evidence · {{ listing.title }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:950px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · PRIVATE EVIDENCE</p>
+  <h1>Evidence for {{ listing.title }}</h1>
+  <p>{{ listing.city }}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p>
+  <p><strong>Current review status:</strong> {{ {'unverified':'Not submitted','pending':'Awaiting platform review','verified':'Evidence reviewed','rejected':'Review declined'}.get(listing.verification_status, listing.verification_status|title) }}</p>
+  <div class="glass-card" style="padding:1.4rem;border-radius:18px;margin:1rem 0;">
+    <h2>Submit supporting evidence</h2>
+    <p>Upload documents that support your authority to advertise this property. Accepted formats: PDF, PNG and JPEG. Maximum 15 MB per file, up to eight files per listing.</p>
+    <p class="caption">Only authorised members of this business and platform reviewers can access these private files. Do not upload unrelated personal information. Review is not a legal guarantee of title, ownership, identity or absence of disputes.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('property.upload_property_evidence', slug=business.slug, property_id=listing.id) }}" style="display:grid;gap:.8rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Evidence category
+        <select name="evidence_type" required>
+          <option value="ownership_document">Ownership / title document</option>
+          <option value="agent_authority">Agent or representative authority</option>
+          <option value="identity_document">Identity document</option>
+          <option value="business_registration">Business registration</option>
+          <option value="other">Other supporting evidence</option>
+        </select>
+      </label>
+      <label>Document<input type="file" name="evidence_file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" required></label>
+      <button class="btn btn-primary" type="submit">Upload privately for review</button>
+    </form>
+  </div>
+  <h2>Submitted documents · {{ evidence|length }}</h2>
+  {% for item in evidence %}
+    <article class="glass-card" style="padding:1rem;border-radius:14px;margin:.7rem 0;">
+      <strong>{{ item.evidence_type|replace('_',' ')|title }}</strong>
+      <p>{{ item.original_filename }} · {{ (item.size_bytes / 1024)|round|int }} KB</p>
+      <a href="{{ url_for('property.download_business_property_evidence', slug=business.slug, property_id=listing.id, evidence_id=item.id) }}">Download your submitted document</a>
+      <p class="caption">{{ item.created_at }}</p>
+    </article>
+  {% else %}<p>No evidence has been submitted yet.</p>{% endfor %}
+  <h2>Review history</h2>
+  {% for event in events %}
+    <article class="glass-card" style="padding:1rem;border-radius:14px;margin:.7rem 0;">
+      <strong>{{ event.action|replace('_',' ')|title }}</strong>
+      <p>{{ event.reason }}</p>
+      <p class="caption">{{ event.actor_username or 'Platform' }} · {{ event.created_at }} · {{ event.previous_status|title }} → {{ event.new_status|title }}</p>
+    </article>
+  {% else %}<p>No review history yet.</p>{% endfor %}
+  <p><a href="{{ url_for('property.business_properties', slug=business.slug) }}">← Back to your property listings</a></p>
+</section>
+{% endblock %}
