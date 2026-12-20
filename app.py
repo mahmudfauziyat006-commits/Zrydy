@@ -484,6 +484,7 @@ def init_postgres_db():
         db.execute(statement)
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS settings_json TEXT NOT NULL DEFAULT '{}'")
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended INTEGER NOT NULL DEFAULT 0")
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned INTEGER NOT NULL DEFAULT 0")
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspension_reason TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP")
@@ -493,6 +494,18 @@ def init_postgres_db():
         id SERIAL PRIMARY KEY, admin_id INTEGER NOT NULL, target_user_id INTEGER,
         action TEXT NOT NULL, details TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS moderation_queue (
+        id SERIAL PRIMARY KEY, source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
+        reason TEXT NOT NULL, details TEXT DEFAULT '', status TEXT NOT NULL DEFAULT 'open',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, reviewed_at TIMESTAMP
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS moderation_audit_log (
+        id SERIAL PRIMARY KEY, moderator_id INTEGER NOT NULL REFERENCES users(id),
+        moderator_username TEXT NOT NULL, report_id INTEGER, target_type TEXT NOT NULL,
+        target_id INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS moderation_queue_status_created_idx ON moderation_queue (status, created_at DESC, id DESC)")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_path TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT 'text'")
     db.execute("ALTER TABLE polls ADD COLUMN IF NOT EXISTS story_id INTEGER REFERENCES stories(id)")
@@ -583,6 +596,8 @@ def init_db():
             db.execute('ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ""')
         if 'is_suspended' not in user_columns:
             db.execute('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0')
+        if 'is_banned' not in user_columns:
+            db.execute('ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0')
         if 'suspension_reason' not in user_columns:
             db.execute('ALTER TABLE users ADD COLUMN suspension_reason TEXT DEFAULT ""')
         for column, definition in {
@@ -845,6 +860,20 @@ def init_db():
             target_user_id INTEGER, action TEXT NOT NULL, details TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS moderation_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, source_type TEXT NOT NULL,
+            source_id INTEGER NOT NULL, reason TEXT NOT NULL, details TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            reviewed_at TIMESTAMP
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS moderation_audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, moderator_id INTEGER NOT NULL,
+            moderator_username TEXT NOT NULL, report_id INTEGER, target_type TEXT NOT NULL,
+            target_id INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(moderator_id) REFERENCES users(id)
+        )''')
+        db.execute('CREATE INDEX IF NOT EXISTS moderation_queue_status_created_idx ON moderation_queue (status, created_at DESC, id DESC)')
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
