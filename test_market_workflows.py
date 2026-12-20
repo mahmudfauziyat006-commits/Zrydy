@@ -164,3 +164,128 @@ def test_market_listing_enquiry_and_private_business_inbox(client):
     assert my_enquiries.status_code == 200
     assert reply.encode() in my_enquiries.data
     assert b"25,000" in my_enquiries.data or b"25000" in my_enquiries.data
+
+
+def test_business_can_edit_market_listing_and_editor_can_publish_but_analyst_cannot(client):
+    assert signup(client, "marketeditowner", "marketeditowner@example.com").status_code == 200
+    client.post(
+        "/businesses/new",
+        data={"name": "Market Edit Studio", "business_type": "services", "visibility": "public"},
+        follow_redirects=True,
+    )
+    created = client.post(
+        "/businesses/market-edit-studio/listings/new",
+        data={
+            "title": "Original laptop repair", "listing_type": "service",
+            "category": "Repairs",
+            "description": "Professional laptop diagnosis and repair for local customers.",
+            "price_type": "from", "price_amount": "12000",
+            "price_currency": "NGN", "country_code": "NG", "city": "Lagos",
+            "status": "published",
+        },
+        follow_redirects=True,
+    )
+    assert created.status_code == 200
+    with app.app_context():
+        owner_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'marketeditowner'"
+        ).fetchone()["id"]
+        organisation_id = get_db().execute(
+            "SELECT id FROM business_organisations WHERE slug = 'market-edit-studio'"
+        ).fetchone()["id"]
+        listing_id = get_db().execute(
+            "SELECT id FROM business_listings WHERE organisation_id = ?",
+            (organisation_id,),
+        ).fetchone()["id"]
+
+    client.post("/logout")
+    assert signup(client, "marketeditor", "marketeditor@example.com").status_code == 200
+    with app.app_context():
+        editor_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'marketeditor'"
+        ).fetchone()["id"]
+        get_db().execute(
+            """INSERT INTO business_memberships
+               (organisation_id, user_id, role, invited_by, joined_at)
+               VALUES (?, ?, 'editor', ?, CURRENT_TIMESTAMP)""",
+            (organisation_id, editor_id, owner_id),
+        )
+        get_db().commit()
+
+    updated = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/edit",
+        data={
+            "title": "Updated laptop repair service", "listing_type": "service",
+            "category": "Computer repairs",
+            "description": "Updated service details with diagnostics, repairs and support.",
+            "price_type": "fixed", "price_amount": "15000",
+            "price_currency": "NGN", "country_code": "NG", "city": "Ikeja",
+            "status": "archived",
+        },
+        follow_redirects=True,
+    )
+    assert updated.status_code == 200
+    assert b"Market listing updated" in updated.data
+    with app.app_context():
+        listing = get_db().execute(
+            "SELECT title, slug, status, city, price_amount FROM business_listings WHERE id = ?",
+            (listing_id,),
+        ).fetchone()
+        assert listing["title"] == "Updated laptop repair service"
+        assert listing["slug"] == "updated-laptop-repair-service"
+        assert listing["status"] == "archived"
+        assert listing["city"] == "Ikeja"
+        assert str(listing["price_amount"]) == "15000"
+
+    editor_publish = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/status",
+        data={"status": "published"}, follow_redirects=True,
+    )
+    assert editor_publish.status_code == 200
+    with app.app_context():
+        assert get_db().execute(
+            "SELECT status FROM business_listings WHERE id = ?", (listing_id,)
+        ).fetchone()["status"] == "published"
+    public_detail = client.get(f"/market/listings/{listing_id}")
+    assert public_detail.status_code == 200
+    assert b"Updated laptop repair service" in public_detail.data
+
+    client.post("/logout")
+    assert signup(client, "marketanalyst", "marketanalyst@example.com").status_code == 200
+    with app.app_context():
+        analyst_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'marketanalyst'"
+        ).fetchone()["id"]
+        get_db().execute(
+            """INSERT INTO business_memberships
+               (organisation_id, user_id, role, invited_by, joined_at)
+               VALUES (?, ?, 'analyst', ?, CURRENT_TIMESTAMP)""",
+            (organisation_id, analyst_id, owner_id),
+        )
+        get_db().commit()
+    forbidden_edit = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/edit",
+        data={
+            "title": "Intrusion", "listing_type": "service", "category": "Other",
+            "description": "An analyst cannot edit listing content.",
+            "price_type": "quote", "status": "draft",
+        },
+    )
+    assert forbidden_edit.status_code == 403
+    forbidden_status = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/status",
+        data={"status": "archived"},
+    )
+    assert forbidden_status.status_code == 403
+
+    client.post("/logout")
+    assert signup(client, "marketoutsider", "marketoutsider@example.com").status_code == 200
+    forbidden_edit = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/edit",
+        data={
+            "title": "Intrusion", "listing_type": "service", "category": "Other",
+            "description": "This edit should not be permitted for an unrelated user.",
+            "price_type": "quote", "status": "draft",
+        },
+    )
+    assert forbidden_edit.status_code in {403, 404}

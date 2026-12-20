@@ -11,6 +11,25 @@
         <p>{{ viewing.city }}{% if viewing.country_code %} · {{ viewing.country_code }}{% endif %}</p>
         <p><strong>Preferred time:</strong> {{ viewing.preferred_at_utc }} UTC</p>
         <p><strong>Time zone:</strong> {{ viewing.timezone }}</p>
+        {% if viewing.pending_reschedule_id %}
+          <section class="glass-card" style="padding:1rem;margin:.8rem 0;">
+            <p class="eyebrow">NEW TIME PROPOSED</p>
+            <p><strong>Proposed time:</strong> {{ viewing.proposed_at_utc }} UTC</p>
+            <p><strong>Business time zone:</strong> {{ viewing.proposed_timezone }}</p>
+            {% if viewing.reschedule_message %}<p>{{ viewing.reschedule_message }}</p>{% endif %}
+            <p>Your original appointment remains booked until you accept this proposal.</p>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+              <form method="post" action="{{ url_for('property.accept_viewing_reschedule', proposal_id=viewing.pending_reschedule_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-primary" type="submit">Accept new time</button>
+              </form>
+              <form method="post" action="{{ url_for('property.decline_viewing_reschedule', proposal_id=viewing.pending_reschedule_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn" type="submit">Keep original time</button>
+              </form>
+            </div>
+          </section>
+        {% endif %}
         {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
         {% if viewing.business_response %}<p><strong>Business response:</strong> {{ viewing.business_response }}</p>{% endif %}
         {% if viewing.status in ['requested', 'confirmed'] %}
