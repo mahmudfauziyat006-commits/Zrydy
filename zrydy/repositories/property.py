@@ -165,6 +165,19 @@ def create_property_slot_viewing_request(db, listing, requester_user_id: int,
         raise
 
 
+def get_property_viewing_calendar_event(db, viewing_id: int):
+    return db.execute(
+        """SELECT v.*, p.title AS property_title, p.city, p.country_code,
+                  o.name AS business_name, COALESCE(r.slot_minutes, 30) AS slot_minutes
+           FROM property_viewing_requests v
+           JOIN property_listings p ON p.id = v.property_id
+           JOIN business_organisations o ON o.id = v.organisation_id
+           LEFT JOIN property_viewing_slot_reservations r ON r.viewing_request_id = v.id
+           WHERE v.id = ?""",
+        (viewing_id,),
+    ).fetchone()
+
+
 def list_user_property_viewings(db, user_id: int):
     return db.execute(
         """SELECT v.*, p.title AS property_title, p.city, p.country_code,
@@ -219,7 +232,7 @@ def set_property_viewing_status(db, organisation_id: int, viewing_id: int,
 def cancel_user_property_viewing(db, user_id: int, viewing_id: int) -> bool:
     cursor = db.execute(
         """UPDATE property_viewing_requests SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
-           WHERE requester_user_id = ? AND id = ? AND status = 'requested'""",
+           WHERE requester_user_id = ? AND id = ? AND status IN ('requested','confirmed')""",
         (user_id, viewing_id),
     )
     if cursor.rowcount > 0:

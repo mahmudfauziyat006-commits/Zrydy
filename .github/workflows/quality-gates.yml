@@ -12,6 +12,7 @@ on:
       - feat/property-viewing-availability
       - feat/property-viewing-booking-calendar
       - feat/property-customer-slot-booking
+      - feat/property-viewing-calendar-export
   pull_request:
     branches:
       - main
@@ -26,6 +27,7 @@ on:
       - feat/property-viewing-availability
       - feat/property-viewing-booking-calendar
       - feat/property-customer-slot-booking
+      - feat/property-viewing-calendar-export
 
 permissions:
   contents: read
