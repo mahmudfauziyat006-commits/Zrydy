@@ -4417,9 +4417,6 @@ def admin_action():
             delete_stored_media(scope, media_key, UPLOAD_FOLDER)
         except (OSError, MediaStorageError):
             app.logger.warning('Could not remove moderated media: %s', media_key)
-    return redirect(url_for('admin'))    else:
-        flash('That admin action is not available yet.', 'error')
-    db.commit()
     return redirect(url_for('admin'))
 
 
