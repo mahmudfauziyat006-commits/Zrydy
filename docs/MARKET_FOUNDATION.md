@@ -33,3 +33,14 @@ The migration is additive and has a downgrade ownership marker. App startup sche
 - Publication timestamps are preserved when editing; the first publish time is recorded when a draft is published.
 - Editors retain their configured publish capability. Analysts can view listings and analytics but cannot edit or publish.
 - Businesses use draft, published and archived states rather than hard-deleting listings with customer enquiry history.
+
+
+## Public listing photo galleries
+
+- Published listings on public business profiles can display up to eight product or service photos.
+- JPG, PNG and WebP files are checked by extension, MIME type and file signature, decoded and re-encoded with Pillow, with EXIF metadata removed.
+- Each image is limited to 8 MB and 25 million pixels; animated or invalid files are rejected.
+- Businesses can set a cover image, add accessible alt text and remove photos.
+- Gallery images use the existing public Supabase Storage bucket in production; local files are used only in development.
+- Public gallery images are not private documents. Upload only images the business has permission to publish.
+- Migration `20261219_19` adds the Market gallery image table and indexes.

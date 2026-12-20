@@ -5,6 +5,13 @@
   <p class="eyebrow">ZRYDY MARKET · {{ listing.listing_type|title }} · {{ listing.category }}</p>
   <article class="glass-card" style="padding:2rem;border-radius:20px;">
     <h1>{{ listing.title }}</h1>
+    {% if images %}
+      <div class="market-gallery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin:1rem 0;">
+        {% for image in images %}
+          <img src="{{ image.url }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;">
+        {% endfor %}
+      </div>
+    {% endif %}
     <p>{{ listing.description }}</p>
     <p><strong>{{ listing.business_name }}</strong></p>
     {% if listing.price_type in ['fixed','from'] and listing.price_amount is not none %}<p><strong>{{ 'From ' if listing.price_type == 'from' }}{{ listing.price_currency }} {{ listing.price_amount }}</strong></p>

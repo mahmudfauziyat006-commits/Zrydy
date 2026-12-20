@@ -39,6 +39,9 @@
         </div>
         {% if listing.status == 'published' %}<a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">View public listing</a>{% endif %}
         {% if can_edit %}
+          <p><a href="{{ url_for('market.business_listing_gallery', slug=business.slug, listing_id=listing.id) }}">Manage photos ({{ listing.image_count or 0 }}/8)</a></p>
+        {% endif %}
+        {% if can_edit %}
           <details style="margin-top:1rem;">
             <summary>Edit listing</summary>
             <form method="post" action="{{ url_for('market.edit_business_listing', slug=business.slug, listing_id=listing.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin-top:.8rem;">
