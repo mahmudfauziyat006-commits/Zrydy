@@ -1,0 +1,27 @@
+{% extends "businesses/layout.html" %}
+{% block title %}My property viewings · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY</p><h1>My viewing requests</h1>
+  {% if viewings %}
+    {% for viewing in viewings %}
+      <article class="glass-card" style="padding:1.2rem;border-radius:16px;margin:1rem 0;">
+        <p class="eyebrow">{{ viewing.status|title }} · {{ viewing.business_name }}</p>
+        <h2>{{ viewing.property_title }}</h2>
+        <p>{{ viewing.city }}{% if viewing.country_code %} · {{ viewing.country_code }}{% endif %}</p>
+        <p><strong>Preferred time:</strong> {{ viewing.preferred_at_utc }} UTC</p>
+        <p><strong>Time zone:</strong> {{ viewing.timezone }}</p>
+        {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
+        {% if viewing.business_response %}<p><strong>Business response:</strong> {{ viewing.business_response }}</p>{% endif %}
+        {% if viewing.status in ['requested', 'confirmed'] %}
+          <p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>
+          <form method="post" action="{{ url_for('property.cancel_viewing', viewing_id=viewing.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">Cancel request</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}<div class="glass-card" style="padding:2rem;"><p>You have not requested a property viewing yet.</p><a href="{{ url_for('property.index') }}">Explore properties</a></div>{% endif %}
+</section>
+{% endblock %}

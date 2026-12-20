@@ -15,6 +15,9 @@
         <button class="auth-theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode">Light mode</button>
         <img src="{{ url_for('static', filename='zrydy-icon.svg', v='1') }}" alt="Zrydy app icon" width="66" height="66">
         <h1>Welcome Back</h1>
+        {% if request.args.get('session_expired') == '1' %}
+            <div class="flash error" role="alert">Your session expired. Please log in again.</div>
+        {% endif %}
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}

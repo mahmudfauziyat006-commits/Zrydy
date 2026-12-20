@@ -1,0 +1,39 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Candidate profile · Zrydy Careers{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY CAREERS · YOUR PROFESSIONAL PROFILE</p><h1>Candidate profile</h1>
+  <p>This information is private to your account until you choose to share it through an application. Employers can see it only when they are authorised to review your application.</p>
+  <form method="post" action="{{ url_for('careers.candidate_profile') }}" class="glass-card" style="display:grid;gap:.8rem;padding:1.5rem;border-radius:18px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Professional headline<input name="headline" maxlength="120" value="{{ profile.headline if profile else '' }}" placeholder="e.g. Junior Python Developer"></label>
+    <label>Professional summary<textarea name="summary" rows="5" maxlength="2500" placeholder="Describe your experience, strengths, and career goals.">{{ profile.summary if profile else '' }}</textarea></label>
+    <label>Skills (separate with commas)<textarea name="skills" rows="3" maxlength="1000" placeholder="Python, customer service, project management">{{ profile.skills if profile else '' }}</textarea></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem;">
+      <label>City / region<input name="location" maxlength="120" value="{{ profile.location if profile else '' }}"></label>
+      <label>Country code<input name="country_code" maxlength="2" value="{{ profile.country_code if profile else '' }}" placeholder="e.g. NG"></label>
+    </div>
+    <label>Portfolio or professional website<input type="url" name="portfolio_url" maxlength="255" value="{{ profile.portfolio_url if profile else '' }}" placeholder="https://…"></label>
+    <button class="btn btn-primary" type="submit">Save candidate profile</button>
+  </form>
+  <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">
+    <h2>Private CV / resume library</h2>
+    <p>PDF and DOCX only · maximum 10 MB. Files are private. They are shared with an employer only when you attach one to an application. Downloads require an authorised account and use a short-lived private link.</p>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('careers.upload_candidate_document') }}" style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="file" name="cv_file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+      <button class="btn btn-primary" type="submit">Upload private CV</button>
+    </form>
+    {% if documents %}
+      <h3>Your uploaded documents</h3>
+      {% for document in documents %}
+        <div style="display:flex;justify-content:space-between;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.65rem 0;border-bottom:1px solid var(--border-color,rgba(128,128,128,.2));">
+          <span>{{ document.original_filename }} · {{ (document.size_bytes / 1024)|round|int }} KB</span>
+          <a href="{{ url_for('careers.download_candidate_document', document_id=document.id) }}">Download privately</a>
+        </div>
+      {% endfor %}
+    {% else %}<p>No CV uploaded yet.</p>{% endif %}
+  </section>
+  <p><a href="{{ url_for('careers.my_applications') }}">View my applications</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Zrydy Careers{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <header style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;">
+    <div><p class="eyebrow">FIND YOUR NEXT OPPORTUNITY</p><h1>Zrydy Careers</h1><p>Discover jobs, internships, apprenticeships, freelance and remote opportunities.</p></div>
+    {% if session.get('user_id') %}<div style="display:flex;gap:.5rem;flex-wrap:wrap;"><a class="btn" href="{{ url_for('careers.candidate_profile') }}">Candidate profile</a><a class="btn" href="{{ url_for('careers.my_applications') }}">My applications</a></div>{% endif %}
+  </header>
+  <form method="get" action="{{ url_for('careers.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:.7rem;padding:1rem;margin:1rem 0;">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Job title, skills, employer">
+    <select name="type"><option value="">All job types</option>
+      {% for value,label in [('full_time','Full-time'),('part_time','Part-time'),('contract','Contract'),('internship','Internship'),('apprenticeship','Apprenticeship'),('freelance','Freelance')] %}<option value="{{ value }}" {% if job_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="workplace"><option value="">Any workplace</option><option value="remote" {% if workplace == 'remote' %}selected{% endif %}>Remote</option><option value="hybrid" {% if workplace == 'hybrid' %}selected{% endif %}>Hybrid</option><option value="onsite" {% if workplace == 'onsite' %}selected{% endif %}>On-site</option></select>
+    <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
+    <button class="btn btn-primary" type="submit">Find jobs</button>
+  </form>
+  <p class="caption">Safety reminder: legitimate employers should not ask applicants to pay application or interview fees. Be cautious with requests for money or sensitive account details.</p>
+  {% if jobs %}
+    <div class="business-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
+      {% for job in jobs %}
+        <article class="glass-card" style="padding:1.25rem;border-radius:18px;">
+          <p class="eyebrow">{{ job.job_type|replace('_',' ')|title }} · {{ job.workplace|title }}</p>
+          <h2><a href="{{ url_for('careers.job_detail', job_id=job.id) }}">{{ job.title }}</a></h2>
+          <p><strong>{{ job.business_name }}</strong></p>
+          <p>{{ job.description[:170] }}{% if job.description|length > 170 %}…{% endif %}</p>
+          {% if job.salary_min is not none or job.salary_max is not none %}<p>{{ job.salary_currency }} {% if job.salary_min is not none %}{{ job.salary_min }}{% endif %} – {% if job.salary_max is not none %}{{ job.salary_max }}{% endif %}</p>{% endif %}
+          <small>{{ job.location or ('Remote' if job.workplace == 'remote' else 'Location not specified') }}{% if job.country_code %} · {{ job.country_code }}{% endif %}</small>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}<div class="glass-card" style="padding:2rem;"><h2>No matching vacancies yet</h2><p>Try adjusting your search filters and check again later.</p></div>{% endif %}
+</section>
+{% endblock %}

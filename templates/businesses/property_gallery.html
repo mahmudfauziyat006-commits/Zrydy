@@ -1,0 +1,54 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Photo gallery · {{ listing.title }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1050px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY PROPERTY · PUBLIC PHOTO GALLERY</p>
+  <h1>{{ listing.title }}</h1>
+  <p>{{ listing.city }}{% if listing.country_code %} · {{ listing.country_code }}{% endif %}</p>
+  <div class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+    <h2>Approximate map location</h2>
+    <p>Enter a nearby area pin, not a private home or building entrance. Zrydy rounds coordinates to three decimal places before saving. Only published public listings with a location appear on the discovery map.</p>
+    <form method="post" action="{{ url_for('property.update_property_map_location', slug=business.slug, property_id=listing.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Approximate latitude<input name="latitude" inputmode="decimal" value="{{ listing.latitude or '' }}" placeholder="e.g. 6.6018"></label>
+      <label>Approximate longitude<input name="longitude" inputmode="decimal" value="{{ listing.longitude or '' }}" placeholder="e.g. 3.3515"></label>
+      <button class="btn btn-primary" type="submit">Save map location</button>
+      <p class="caption" style="grid-column:1/-1;">Leave both fields blank to remove the map pin. Coordinates are rounded to 0.001 degrees to avoid exposing a precise address.</p>
+    </form>
+  </div>
+  <div class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+    <h2>Add a property photo</h2>
+    <p>JPG, PNG or WebP · up to 8 MB · maximum eight photos. Images are re-encoded to remove EXIF metadata before being published. Gallery images are public and should not contain personal documents, people who have not consented, or sensitive location details.</p>
+    {% if listing.status != 'published' or business.visibility != 'public' %}
+      <p class="caption">Publish the property and make the business profile public before uploading gallery images.</p>
+    {% else %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('property.upload_property_image', slug=business.slug, property_id=listing.id) }}" style="display:grid;gap:.8rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Photo<input type="file" name="property_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
+        <label>Accessible photo description<input name="alt_text" maxlength="250" placeholder="Describe the room or feature shown"></label>
+        <label><input type="checkbox" name="make_cover" value="1"> Set as cover photo</label>
+        <button class="btn btn-primary" type="submit">Add photo to public gallery</button>
+      </form>
+    {% endif %}
+  </div>
+  <h2>Gallery · {{ images|length }} / 8</h2>
+  {% if images %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;">
+      {% for image in images %}
+        <article class="glass-card" style="padding:1rem;border-radius:16px;">
+          <img src="{{ url_for('property.business_property_image', slug=business.slug, property_id=listing.id, image_id=image.id) }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;">
+          <p><strong>{{ 'Cover photo' if image.is_cover else 'Gallery photo' }}</strong></p>
+          <p>{{ image.alt_text or image.original_filename }}</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            {% if not image.is_cover %}
+              <form method="post" action="{{ url_for('property.make_property_image_cover', slug=business.slug, property_id=listing.id, image_id=image.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Make cover</button></form>
+            {% endif %}
+            <form method="post" action="{{ url_for('property.remove_property_image', slug=business.slug, property_id=listing.id, image_id=image.id) }}" onsubmit="return confirm('Remove this public property photo?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Remove photo</button></form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}<p>No gallery photos have been added.</p>{% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('property.business_properties', slug=business.slug) }}">← Back to property listings</a></p>
+</section>
+{% endblock %}

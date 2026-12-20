@@ -1,0 +1,66 @@
+{% extends "businesses/layout.html" %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · TEAM MANAGEMENT</p>
+  <h1>{{ business.name }} team</h1>
+  <p>Enter the exact email address on their Zrydy account. Zrydy creates a private link for you to share; each invitation expires after seven days and can only be accepted by the matching email account.</p>
+  {% if invite_link %}
+    <div class="glass-card" style="padding:1rem;border-radius:16px;margin:1rem 0;">
+      <strong>Invitation link created</strong>
+      <p>Copy this link and send it to the invited person. It is shown only once here.</p>
+      <input aria-label="Private invitation link" readonly value="{{ invite_link }}" onclick="this.select()" style="width:100%;padding:.8rem;">
+    </div>
+  {% endif %}
+  <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+    <h2>Invite a team member</h2>
+    <form method="post" action="{{ url_for('businesses.invite', slug=business.slug) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;align-items:end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Email address<input type="email" name="email" maxlength="254" required placeholder="person@example.com"></label>
+      <label>Access role<select name="role"><option value="editor">Editor — create and publish</option><option value="analyst">Analyst — view analytics</option>{% if actor_role == 'owner' %}<option value="admin">Admin — manage team</option>{% endif %}</select></label>
+      <button class="btn btn-primary" type="submit">Create invitation</button>
+    </form>
+  </div>
+  <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+    <h2>Current team · {{ members|length }}</h2>
+    {% for member in members %}
+      <div style="display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:.9rem 0;border-bottom:1px solid var(--border-color,rgba(128,128,128,.2));">
+        <div><strong>{{ member.full_name or member.username }}</strong><p style="margin:.2rem 0;">@{{ member.username }} · {{ member.email }}</p></div>
+        {% if member.role == 'owner' %}<span>Owner · full control</span>
+        {% elif actor_role == 'owner' or member.role != 'admin' %}
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
+            <form method="post" action="{{ url_for('businesses.change_member_role', slug=business.slug, member_id=member.user_id) }}" style="display:flex;gap:.4rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" aria-label="Role for {{ member.username }}">
+                {% for role in ['admin','editor','analyst'] %}{% if actor_role == 'owner' or role != 'admin' %}<option value="{{ role }}" {% if member.role == role %}selected{% endif %}>{{ role|title }}</option>{% endif %}{% endfor %}
+              </select>
+              <button class="btn" type="submit">Save role</button>
+            </form>
+            <form method="post" action="{{ url_for('businesses.remove_member', slug=business.slug, member_id=member.user_id) }}" onsubmit="return confirm('Remove this person from the business team?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn" type="submit">Remove</button>
+            </form>
+          </div>
+        {% else %}<span>Admin · managed by the owner</span>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+    <h2>Pending invitations</h2>
+    {% if invitations %}
+      {% for invitation in invitations %}
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 0;">
+          <span>{{ invitation.email }} · {{ invitation.role|title }} · expires {{ invitation.expires_at }}</span>
+          {% if actor_role == 'owner' or invitation.role != 'admin' %}
+          <form method="post" action="{{ url_for('businesses.revoke_invite', slug=business.slug, invitation_id=invitation.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">Revoke</button>
+          </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}<p>No pending invitations.</p>{% endif %}
+  </div>
+  <p><a href="{{ url_for('businesses.detail', slug=business.slug) }}">← Back to business profile</a></p>
+</section>
+{% endblock %}

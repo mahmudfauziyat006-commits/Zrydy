@@ -1,0 +1,30 @@
+{% extends "businesses/layout.html" %}
+{% block content %}
+<section class="page-shell" style="max-width:760px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET</p><h1>Create a business profile</h1>
+  <p>Your personal account stays separate. You will automatically become the owner of this business profile.</p>
+  <form method="post" class="glass-card" style="padding:1.5rem;border-radius:18px;display:grid;gap:1rem;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Business name<input name="name" maxlength="120" required value="{{ form.get('name','') }}" placeholder="e.g. Northstar Creative"></label>
+    <label>Business category
+      <select name="business_type">
+        {% for value,label in [('business','General business'),('retail','Retail'),('technology','Technology'),('services','Professional services'),('food','Food and hospitality'),('property','Property'),('education','Education'),('health','Health and wellness'),('creative','Creative') ] %}
+          <option value="{{ value }}" {% if form.get('business_type','business') == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Description<textarea name="description" maxlength="2000" rows="4" placeholder="What does your business do?">{{ form.get('description','') }}</textarea></label>
+    <label>Website<input type="url" name="website" maxlength="255" value="{{ form.get('website','') }}" placeholder="https://example.com"></label>
+    <label>Business contact email<input type="email" name="contact_email" maxlength="254" value="{{ form.get('contact_email','') }}" placeholder="hello@example.com"></label>
+    <label>Country code (optional)<input name="country_code" maxlength="2" pattern="[A-Za-z]{2}" value="{{ form.get('country_code','') }}" placeholder="e.g. NG"></label>
+    <label>Profile visibility
+      <select name="visibility">
+        {% for value,label in [('public','Public — discoverable'),('unlisted','Unlisted — link only'),('private','Private — team only')] %}
+          <option value="{{ value }}" {% if form.get('visibility','public') == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;"><button class="btn btn-primary" type="submit">Create business profile</button><a class="btn" href="{{ url_for('businesses.index') }}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

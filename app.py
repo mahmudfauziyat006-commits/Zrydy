@@ -484,6 +484,7 @@ def init_postgres_db():
         db.execute(statement)
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS settings_json TEXT NOT NULL DEFAULT '{}'")
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended INTEGER NOT NULL DEFAULT 0")
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned INTEGER NOT NULL DEFAULT 0")
     db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS suspension_reason TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS edited_at TIMESTAMP")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMP")
@@ -493,6 +494,18 @@ def init_postgres_db():
         id SERIAL PRIMARY KEY, admin_id INTEGER NOT NULL, target_user_id INTEGER,
         action TEXT NOT NULL, details TEXT DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS moderation_queue (
+        id SERIAL PRIMARY KEY, source_type TEXT NOT NULL, source_id INTEGER NOT NULL,
+        reason TEXT NOT NULL, details TEXT DEFAULT '', status TEXT NOT NULL DEFAULT 'open',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, reviewed_at TIMESTAMP
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS moderation_audit_log (
+        id SERIAL PRIMARY KEY, moderator_id INTEGER NOT NULL REFERENCES users(id),
+        moderator_username TEXT NOT NULL, report_id INTEGER, target_type TEXT NOT NULL,
+        target_id INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS moderation_queue_status_created_idx ON moderation_queue (status, created_at DESC, id DESC)")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_path TEXT DEFAULT ''")
     db.execute("ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type TEXT DEFAULT 'text'")
     db.execute("ALTER TABLE polls ADD COLUMN IF NOT EXISTS story_id INTEGER REFERENCES stories(id)")
@@ -561,6 +574,11 @@ def init_db():
     with app.app_context():
         if app.config['DATABASE_URL']:
             init_postgres_db()
+            db = get_db()
+            ensure_business_schema(db, postgres=True)
+            ensure_market_schema(db, postgres=True)
+            ensure_careers_schema(db, postgres=True)
+            ensure_property_schema(db, postgres=True)
             return
         db = get_db()
         db.execute(
@@ -583,6 +601,8 @@ def init_db():
             db.execute('ALTER TABLE users ADD COLUMN phone TEXT DEFAULT ""')
         if 'is_suspended' not in user_columns:
             db.execute('ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0')
+        if 'is_banned' not in user_columns:
+            db.execute('ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0')
         if 'suspension_reason' not in user_columns:
             db.execute('ALTER TABLE users ADD COLUMN suspension_reason TEXT DEFAULT ""')
         for column, definition in {
@@ -845,9 +865,27 @@ def init_db():
             target_user_id INTEGER, action TEXT NOT NULL, details TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS moderation_queue (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, source_type TEXT NOT NULL,
+            source_id INTEGER NOT NULL, reason TEXT NOT NULL, details TEXT DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            reviewed_at TIMESTAMP
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS moderation_audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, moderator_id INTEGER NOT NULL,
+            moderator_username TEXT NOT NULL, report_id INTEGER, target_type TEXT NOT NULL,
+            target_id INTEGER NOT NULL, action TEXT NOT NULL, reason TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(moderator_id) REFERENCES users(id)
+        )''')
+        db.execute('CREATE INDEX IF NOT EXISTS moderation_queue_status_created_idx ON moderation_queue (status, created_at DESC, id DESC)')
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
+        ensure_business_schema(db, postgres=False)
+        ensure_market_schema(db, postgres=False)
+        ensure_careers_schema(db, postgres=False)
+        ensure_property_schema(db, postgres=False)
 
 
 def get_user_by_username(username):
@@ -941,8 +979,7 @@ def login_required(view):
     def wrapped_view(*args, **kwargs):
         if 'user_id' not in session or get_user_by_id(session['user_id']) is None:
             session.clear()
-            flash('Your session expired. Please log in again.', 'error')
-            return redirect(url_for('login'))
+            return redirect(url_for('login', session_expired='1'))
         active_user = get_user_by_id(session['user_id'])
         if active_user and active_user['is_suspended']:
             if session.get('admin_impersonator_id'):
@@ -1640,11 +1677,10 @@ def friends():
 def dashboard():
     if 'user_id' in session:
         user = get_user_by_id(session['user_id'])
-        if (
-            user is None
-            or user['is_suspended']
-            or (('is_banned' in user.keys()) and user['is_banned'])
-        ):
+        if user is None:
+            session.clear()
+            return redirect(url_for('login', session_expired='1'))
+        if user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
             session.clear()
             flash('Your account is unavailable or has been closed. Please log in again.', 'error')
             return redirect(url_for('login'))
@@ -4417,9 +4453,6 @@ def admin_action():
             delete_stored_media(scope, media_key, UPLOAD_FOLDER)
         except (OSError, MediaStorageError):
             app.logger.warning('Could not remove moderated media: %s', media_key)
-    return redirect(url_for('admin'))    else:
-        flash('That admin action is not available yet.', 'error')
-    db.commit()
     return redirect(url_for('admin'))
 
 
@@ -4459,6 +4492,10 @@ def contact():
 def help_page():
     return info_page('Help', 'Help Center', 'Need support? Use the contact page or reach out to the admin team through the app.')
 
+# Keep the stable "help" endpoint used by the shared navigation shell.
+app.add_url_rule('/help', endpoint='help', view_func=help_page)
+
+
 
 @app.route('/faq')
 def faq_page():
@@ -4485,7 +4522,7 @@ def feedback_page():
     return info_page('Feedback', 'Feedback', 'Tell us what you would like improved in the app.')
 
 
-@app.route('/careers')
+@app.route('/careers-legacy')
 def careers_page():
     return info_page('Careers', 'Careers', 'We are growing. Check back soon for openings.')
 
@@ -4515,7 +4552,29 @@ def logout():
     return redirect(url_for('login'))
 
 
+
+# Modular business, Market, Careers and Property features.
+from zrydy.repositories.businesses import ensure_business_schema
+from zrydy.repositories.market import ensure_market_schema
+from zrydy.repositories.careers import ensure_careers_schema
+from zrydy.repositories.property import ensure_property_schema
+from zrydy.routers.businesses import register_business_routes
+from zrydy.routers.market import register_market_routes
+from zrydy.routers.careers import register_careers_routes
+from zrydy.routers.property import register_property_routes
+
+register_business_routes(app, get_db, login_required)
+register_market_routes(app, get_db, login_required)
+register_careers_routes(app, get_db, login_required)
+register_property_routes(app, get_db, login_required)
+
 init_db()
+with app.app_context():
+    ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_careers_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+    ensure_property_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
+
 
 
 if __name__ == '__main__':
