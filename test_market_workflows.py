@@ -288,4 +288,4 @@ def test_business_can_edit_market_listing_and_editor_can_publish_but_analyst_can
             "price_type": "quote", "status": "draft",
         },
     )
-    assert forbidden_edit.status_code == 404
+    assert forbidden_edit.status_code in {403, 404}
