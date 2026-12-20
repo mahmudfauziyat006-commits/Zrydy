@@ -13,6 +13,7 @@
         <p><strong>{{ viewing.requester_name or viewing.requester_username }}</strong> · @{{ viewing.requester_username }}</p>
         {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
         {% if viewing.business_response %}<p><strong>Your response:</strong> {{ viewing.business_response }}</p>{% endif %}
+        {% if viewing.status in ['requested', 'confirmed'] %}<p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>{% endif %}
         {% if viewing.status == 'requested' or viewing.status == 'confirmed' %}
           <form method="post" action="{{ url_for('property.respond_viewing', slug=business.slug, viewing_id=viewing.id) }}" style="display:grid;gap:.6rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
