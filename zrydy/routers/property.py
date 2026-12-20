@@ -1,7 +1,8 @@
 """Zrydy Property listings, business management, and private viewing requests."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, session, url_for
@@ -26,6 +27,8 @@ from zrydy.repositories.property import (
     create_property_listing,
     create_property_notification,
     create_property_viewing_request,
+    create_property_slot_viewing_request,
+    list_busy_property_viewing_times,
     get_business_property_listing,
     get_business_property_viewing,
     get_property_evidence,
@@ -62,7 +65,7 @@ from zrydy.services.property_images import (
 )
 from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.property_availability import (
-    normalize_availability_form, normalize_blackout_period,
+    normalize_availability_form, normalize_blackout_period, generate_viewing_slots, normalize_availability_rules,
 )
 from zrydy.services.property import (
     normalize_property_coordinates,
@@ -111,6 +114,50 @@ def register_property_routes(app, get_db, login_required):
                 "A new Zrydy Property listing matches your saved search: " + saved_search["name"] + ".",
                 url_for("property.detail", property_id=property_id),
             )
+
+    def available_property_slots(listing, start_date=None, end_date=None):
+        rules = get_property_viewing_availability(get_db(), listing["organisation_id"])
+        if not rules:
+            return []
+        rules = normalize_availability_rules(rules)
+        zone = ZoneInfo(rules["timezone"])
+        now = datetime.now(timezone.utc)
+        today = now.astimezone(zone).date()
+        first_day = start_date or today
+        last_day = end_date or min(
+            today + timedelta(days=13),
+            today + timedelta(days=int(rules["booking_horizon_days"])),
+        )
+        if first_day < today or last_day < first_day:
+            return []
+        if (last_day - first_day).days > int(rules["booking_horizon_days"]):
+            return []
+        start_local = datetime(first_day.year, first_day.month, first_day.day, tzinfo=zone)
+        end_local = datetime(last_day.year, last_day.month, last_day.day, tzinfo=zone) + timedelta(days=1)
+        busy_rows = list_busy_property_viewing_times(
+            get_db(), listing["organisation_id"],
+            start_local.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            end_local.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            int(rules["slot_minutes"]),
+        )
+        busy = [
+            (datetime.fromisoformat(row["preferred_at_utc"]), int(row["slot_minutes"]))
+            for row in busy_rows
+        ]
+        blocked = set()
+        for blackout in list_property_viewing_blackouts(get_db(), listing["organisation_id"]):
+            from datetime import date
+            start = date.fromisoformat(blackout["start_date"])
+            end = date.fromisoformat(blackout["end_date"])
+            day = start
+            while day <= end:
+                if first_day <= day <= last_day:
+                    blocked.add(day)
+                day += timedelta(days=1)
+        return generate_viewing_slots(
+            rules, first_day, last_day, busy_utc=busy, now=now,
+            unavailable_dates=blocked,
+        )
 
     def send_private_evidence(document):
         if media_storage.enabled:
@@ -210,7 +257,13 @@ def register_property_routes(app, get_db, login_required):
                 else url_for("property.public_property_image", image_id=image["id"])
             )
             images.append(image)
-        return render_template("property/detail.html", listing=listing, images=images)
+        rules = get_property_viewing_availability(get_db(), listing["organisation_id"])
+        available_slots = available_property_slots(listing) if rules else []
+        return render_template(
+            "property/detail.html", listing=listing, images=images,
+            availability_configured=bool(rules), available_slots=available_slots,
+            availability_timezone=rules["timezone"] if rules else "",
+        )
 
     @property_bp.route("/property/<int:property_id>/viewings", methods=["POST"])
     @login_required
@@ -229,12 +282,34 @@ def register_property_routes(app, get_db, login_required):
         if int(recent["total"]) >= 5:
             flash("You have reached the viewing-request limit for this business. Please try again tomorrow.", "error")
             return redirect(url_for("property.detail", property_id=property_id))
+        rules = get_property_viewing_availability(get_db(), listing["organisation_id"])
         try:
-            viewing = normalize_viewing_request(request.form)
+            viewing = normalize_viewing_request(
+                request.form,
+                minimum_notice_minutes=int(rules["minimum_notice_minutes"]) if rules else 60,
+                booking_horizon_days=int(rules["booking_horizon_days"]) if rules else 90,
+            )
         except ValueError as exc:
             flash(str(exc), "error")
             return redirect(url_for("property.detail", property_id=property_id))
-        viewing_id = create_property_viewing_request(get_db(), listing, session["user_id"], viewing)
+        if rules:
+            selected_utc = datetime.fromisoformat(viewing["preferred_at_utc"])
+            selected_local_date = selected_utc.astimezone(ZoneInfo(rules["timezone"])).date()
+            valid_slots = available_property_slots(listing, selected_local_date, selected_local_date)
+            if not any(slot["starts_at_utc"] == viewing["preferred_at_utc"] for slot in valid_slots):
+                flash("That viewing slot is no longer available. Please choose another time.", "error")
+                return redirect(url_for("property.detail", property_id=property_id))
+            viewing["slot_minutes"] = int(rules["slot_minutes"])
+            viewing_id = create_property_slot_viewing_request(
+                get_db(), listing, session["user_id"], viewing,
+            )
+            if viewing_id is None:
+                flash("Someone else has just booked that slot. Please choose another available time.", "error")
+                return redirect(url_for("property.detail", property_id=property_id))
+        else:
+            viewing_id = create_property_viewing_request(
+                get_db(), listing, session["user_id"], viewing,
+            )
         owner = get_db().execute(
             "SELECT user_id FROM business_memberships WHERE organisation_id = ? AND role = 'owner' LIMIT 1",
             (listing["organisation_id"],),

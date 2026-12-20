@@ -258,3 +258,108 @@ def test_business_can_manage_private_viewing_hours_and_blackouts(client):
     client.post("/logout")
     assert signup(client, "calendarstranger", "calendarstranger@example.com").status_code == 200
     assert client.get("/businesses/calendar-realty/property-availability").status_code == 403
+
+
+def test_customer_books_only_available_slots_and_cancel_releases_claim(client):
+    import re
+    from datetime import date
+
+    assert signup(client, "slotowner", "slotowner@example.com").status_code == 200
+    client.post(
+        "/businesses/new",
+        data={"name": "Slot Homes", "business_type": "real_estate", "visibility": "public"},
+        follow_redirects=True,
+    )
+    tomorrow = date.today() + timedelta(days=1)
+    schedule = {
+        "action": "save_rules", "timezone": "Africa/Lagos",
+        "slot_minutes": "30", "minimum_notice_minutes": "60",
+        "booking_horizon_days": "30",
+    }
+    for weekday in range(7):
+        schedule[f"day_{weekday}_start"] = "09:00" if weekday == tomorrow.weekday() else ""
+        schedule[f"day_{weekday}_end"] = "10:00" if weekday == tomorrow.weekday() else ""
+    saved = client.post(
+        "/businesses/slot-homes/property-availability",
+        data=schedule, follow_redirects=True,
+    )
+    assert saved.status_code == 200
+
+    created = client.post(
+        "/businesses/slot-homes/properties/new",
+        data={
+            "title": "Viewing slot test apartment", "transaction_type": "rent",
+            "property_type": "apartment",
+            "description": "A comfortable apartment close to public transport and local shops.",
+            "country_code": "NG", "region": "Lagos State", "city": "Lagos",
+            "price_amount": "500000", "price_currency": "NGN",
+            "price_period": "monthly", "status": "published",
+        },
+        follow_redirects=True,
+    )
+    assert created.status_code == 200
+    with app.app_context():
+        property_id = get_db().execute(
+            "SELECT id FROM property_listings WHERE slug = 'viewing-slot-test-apartment'"
+        ).fetchone()["id"]
+
+    client.post("/logout")
+    assert signup(client, "slotcustomer", "slotcustomer@example.com").status_code == 200
+    details = client.get(f"/property/{property_id}")
+    assert details.status_code == 200
+    match = re.search(rb'<option value="(20[0-9]{2}-[0-9]{2}-[0-9]{2}T09:00)">', details.data)
+    assert match, "Expected the business calendar to offer a 09:00 slot tomorrow."
+    preferred_at = match.group(1).decode()
+
+    booked = client.post(
+        f"/property/{property_id}/viewings",
+        data={"preferred_at": preferred_at, "timezone": "Africa/Lagos"},
+        follow_redirects=True,
+    )
+    assert booked.status_code == 200
+    assert b"viewing request has been sent" in booked.data.lower()
+
+    with app.app_context():
+        row = get_db().execute(
+            "SELECT id FROM property_viewing_requests WHERE property_id = ?",
+            (property_id,),
+        ).fetchone()
+        viewing_id = row["id"]
+        claims = get_db().execute(
+            "SELECT COUNT(*) AS total FROM property_viewing_slot_reservations WHERE property_id = ?",
+            (property_id,),
+        ).fetchone()["total"]
+        assert claims == 1
+
+    client.post("/logout")
+    assert signup(client, "slotcustomer2", "slotcustomer2@example.com").status_code == 200
+    duplicate = client.post(
+        f"/property/{property_id}/viewings",
+        data={"preferred_at": preferred_at, "timezone": "Africa/Lagos"},
+        follow_redirects=True,
+    )
+    assert duplicate.status_code == 200
+    assert b"no longer available" in duplicate.data.lower()
+    with app.app_context():
+        total = get_db().execute(
+            "SELECT COUNT(*) AS total FROM property_viewing_requests WHERE property_id = ?",
+            (property_id,),
+        ).fetchone()["total"]
+        assert total == 1
+
+    client.post("/logout")
+    client.post(
+        "/login", data={"username": "slotcustomer", "password": "secret123"},
+        follow_redirects=True,
+    )
+    cancelled = client.post(
+        f"/property/viewings/{viewing_id}/cancel", follow_redirects=True,
+    )
+    assert cancelled.status_code == 200
+    assert b"viewing request has been cancelled" in cancelled.data.lower()
+    with app.app_context():
+        remaining = get_db().execute(
+            "SELECT COUNT(*) AS total FROM property_viewing_slot_reservations WHERE property_id = ?",
+            (property_id,),
+        ).fetchone()["total"]
+        assert remaining == 0

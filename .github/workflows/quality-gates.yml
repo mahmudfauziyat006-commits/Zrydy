@@ -11,6 +11,7 @@ on:
       - feat/property-saved-search-alerts
       - feat/property-viewing-availability
       - feat/property-viewing-booking-calendar
+      - feat/property-customer-slot-booking
   pull_request:
     branches:
       - main
@@ -24,6 +25,7 @@ on:
       - feat/property-saved-search-alerts
       - feat/property-viewing-availability
       - feat/property-viewing-booking-calendar
+      - feat/property-customer-slot-booking
 
 permissions:
   contents: read

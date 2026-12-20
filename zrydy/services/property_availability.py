@@ -73,7 +73,8 @@ def _valid_local_instants(local_naive: datetime, zone: ZoneInfo) -> list[datetim
 
 def generate_viewing_slots(rules: dict, start_date: date, end_date: date,
                            busy_utc: list[datetime] | tuple[datetime, ...] = (),
-                           now: datetime | None = None) -> list[dict]:
+                           now: datetime | None = None,
+                           unavailable_dates=()) -> list[dict]:
     """Generate available slots in the business timezone, returning UTC and local ISO values."""
     if end_date < start_date:
         raise ValueError("End date must not be before start date.")
@@ -85,9 +86,17 @@ def generate_viewing_slots(rules: dict, start_date: date, end_date: date,
     duration = timedelta(minutes=int(rules["slot_minutes"]))
     busy = []
     for item in busy_utc:
-        if item.tzinfo is None:
+        if isinstance(item, tuple):
+            appointment, busy_minutes = item
+        elif isinstance(item, dict):
+            appointment = item.get("starts_at")
+            busy_minutes = item.get("duration_minutes", rules["slot_minutes"])
+        else:
+            appointment, busy_minutes = item, rules["slot_minutes"]
+        if appointment.tzinfo is None:
             raise ValueError("Busy appointment times must include a timezone.")
-        busy.append(item.astimezone(timezone.utc))
+        busy_start = appointment.astimezone(timezone.utc)
+        busy.append((busy_start, busy_start + timedelta(minutes=int(busy_minutes))))
     result = []
     day = start_date
     while day <= end_date:
@@ -101,12 +110,17 @@ def generate_viewing_slots(rules: dict, start_date: date, end_date: date,
                 if len(instants) == 1:
                     utc_start = instants[0].astimezone(timezone.utc)
                     utc_end = utc_start + duration
-                    if utc_start >= earliest and not any(utc_start < b + duration and b < utc_end for b in busy):
+                    if utc_start >= earliest and not any(utc_start < busy_end and busy_start < utc_end
+                                            for busy_start, busy_end in busy):
                         result.append({"starts_at_utc": utc_start.isoformat(timespec="seconds"),
                                        "starts_at_local": instants[0].isoformat(timespec="minutes"),
                                        "timezone": rules["timezone"]})
                 cursor += duration
         day += timedelta(days=1)
+    blocked = {item if isinstance(item, date) else date.fromisoformat(str(item)) for item in unavailable_dates}
+    if blocked:
+        result = [slot for slot in result
+                  if date.fromisoformat(slot["starts_at_local"][:10]) not in blocked]
     return result
 
 
