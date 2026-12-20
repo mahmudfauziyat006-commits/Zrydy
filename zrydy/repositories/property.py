@@ -505,6 +505,68 @@ def create_property_search_alert_event(db, saved_search_id: int,
     return row is not None
 
 
+
+def get_property_viewing_availability(db, organisation_id: int):
+    row = db.execute(
+        "SELECT rules_json FROM property_viewing_availability WHERE organisation_id = ?",
+        (organisation_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    import json
+    return json.loads(row["rules_json"])
+
+
+def save_property_viewing_availability(db, organisation_id: int, rules: dict) -> None:
+    import json
+    payload = json.dumps(rules, sort_keys=True, separators=(",", ":"))
+    db.execute(
+        """INSERT INTO property_viewing_availability (organisation_id, rules_json)
+           VALUES (?, ?) ON CONFLICT(organisation_id) DO UPDATE
+           SET rules_json = excluded.rules_json, updated_at = CURRENT_TIMESTAMP""",
+        (organisation_id, payload),
+    )
+    db.commit()
+
+
+def list_property_viewing_blackouts(db, organisation_id: int):
+    return db.execute(
+        """SELECT id, start_date, end_date, reason FROM property_viewing_blackouts
+           WHERE organisation_id = ? ORDER BY start_date, id""",
+        (organisation_id,),
+    ).fetchall()
+
+
+def create_property_viewing_blackout(db, organisation_id: int, blackout: dict) -> int:
+    row = db.execute(
+        """INSERT INTO property_viewing_blackouts
+           (organisation_id, start_date, end_date, reason)
+           VALUES (?, ?, ?, ?) RETURNING id""",
+        (organisation_id, blackout["start_date"], blackout["end_date"], blackout["reason"]),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def delete_property_viewing_blackout(db, organisation_id: int, blackout_id: int) -> bool:
+    cursor = db.execute(
+        "DELETE FROM property_viewing_blackouts WHERE id = ? AND organisation_id = ?",
+        (blackout_id, organisation_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def list_busy_property_viewing_times(db, organisation_id: int, start_utc: str, end_utc: str):
+    return db.execute(
+        """SELECT preferred_at_utc FROM property_viewing_requests
+           WHERE organisation_id = ? AND status IN ('requested','confirmed')
+             AND preferred_at_utc >= ? AND preferred_at_utc < ?
+           ORDER BY preferred_at_utc""",
+        (organisation_id, start_utc, end_utc),
+    ).fetchall()
+
+
 def ensure_property_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
@@ -622,6 +684,25 @@ def ensure_property_schema(db, postgres: bool = False) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_saved_searches_user ON property_saved_searches (user_id, created_at)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_saved_searches_alerts ON property_saved_searches (alert_enabled, id)")
     db.execute("CREATE INDEX IF NOT EXISTS ix_property_search_alert_events_property ON property_search_alert_events (property_id, created_at)")
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS property_viewing_availability (
+            organisation_id INTEGER PRIMARY KEY REFERENCES business_organisations(id) ON DELETE CASCADE,
+            rules_json TEXT NOT NULL,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS property_viewing_blackouts (
+            id {identity},
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            start_date VARCHAR(10) NOT NULL,
+            end_date VARCHAR(10) NOT NULL,
+            reason VARCHAR(160) NOT NULL DEFAULT '',
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CHECK (end_date >= start_date)
+        )"""
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS ix_property_viewing_blackouts_org_dates ON property_viewing_blackouts (organisation_id, start_date, end_date)")
     db.execute(
         f"""CREATE TABLE IF NOT EXISTS property_images (
             id {identity},

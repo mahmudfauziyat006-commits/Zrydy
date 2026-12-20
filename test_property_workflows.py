@@ -189,3 +189,72 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     assert my_viewings.status_code == 200
     assert b"Confirmed" in my_viewings.data
     assert b"Please call when you arrive" in my_viewings.data
+
+
+def test_business_can_manage_private_viewing_hours_and_blackouts(client):
+    assert signup(client, "calendarowner", "calendarowner@example.com").status_code == 200
+    created = client.post(
+        "/businesses/new",
+        data={"name": "Calendar Realty", "business_type": "real_estate", "visibility": "public"},
+        follow_redirects=True,
+    )
+    assert created.status_code == 200
+
+    page = client.get("/businesses/calendar-realty/property-availability")
+    assert page.status_code == 200
+    assert b"Weekly opening hours" in page.data
+
+    saved = client.post(
+        "/businesses/calendar-realty/property-availability",
+        data={
+            "action": "save_rules", "timezone": "Africa/Lagos",
+            "day_0_start": "09:00", "day_0_end": "17:00",
+            "day_1_start": "09:00", "day_1_end": "17:00",
+            "day_2_start": "", "day_2_end": "",
+            "day_3_start": "09:00", "day_3_end": "17:00",
+            "day_4_start": "09:00", "day_4_end": "16:00",
+            "day_5_start": "", "day_5_end": "",
+            "day_6_start": "", "day_6_end": "",
+            "slot_minutes": "30", "minimum_notice_minutes": "60",
+            "booking_horizon_days": "30",
+        },
+        follow_redirects=True,
+    )
+    assert saved.status_code == 200
+    assert b"Weekly viewing hours saved" in saved.data
+
+    blackout = client.post(
+        "/businesses/calendar-realty/property-availability",
+        data={
+            "action": "add_blackout", "start_date": "2026-12-24",
+            "end_date": "2026-12-26", "reason": "Holiday closure",
+        },
+        follow_redirects=True,
+    )
+    assert blackout.status_code == 200
+    assert b"Holiday closure" in blackout.data
+
+    with app.app_context():
+        from zrydy.repositories.property import (
+            get_property_viewing_availability, list_property_viewing_blackouts,
+        )
+        business = get_db().execute(
+            "SELECT id FROM business_organisations WHERE slug = 'calendar-realty'"
+        ).fetchone()
+        rules = get_property_viewing_availability(get_db(), business["id"])
+        assert rules["timezone"] == "Africa/Lagos"
+        assert rules["weekly"]["0"][0] == {"start": "09:00", "end": "17:00"}
+        blackouts = list_property_viewing_blackouts(get_db(), business["id"])
+        assert len(blackouts) == 1
+        blackout_id = blackouts[0]["id"]
+
+    removed = client.post(
+        f"/businesses/calendar-realty/property-availability/blackouts/{blackout_id}/delete",
+        follow_redirects=True,
+    )
+    assert removed.status_code == 200
+    assert b"Unavailable dates removed" in removed.data
+
+    client.post("/logout")
+    assert signup(client, "calendarstranger", "calendarstranger@example.com").status_code == 200
+    assert client.get("/businesses/calendar-realty/property-availability").status_code == 403
