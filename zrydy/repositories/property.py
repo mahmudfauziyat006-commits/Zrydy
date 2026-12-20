@@ -778,7 +778,13 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
             db, organisation_id, proposal["proposed_at_utc"], int(proposal["slot_minutes"]),
             exclude_viewing_id=viewing_id, exclude_proposal_id=proposal_id,
         ):
-            db.rollback()
+            db.execute(
+                """UPDATE property_viewing_reschedule_proposals
+                   SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
+                   WHERE id = ? AND status = 'pending'""",
+                (proposal_id,),
+            )
+            db.commit()
             return False
         db.execute(
             "DELETE FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
@@ -792,7 +798,13 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
             (property_id, proposal["proposed_at_utc"], viewing_id, int(proposal["slot_minutes"])),
         ).fetchone()
         if claim is None:
-            db.rollback()
+            db.execute(
+                """UPDATE property_viewing_reschedule_proposals
+                   SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
+                   WHERE id = ? AND status = 'pending'""",
+                (proposal_id,),
+            )
+            db.commit()
             return False
         db.execute(
             """UPDATE property_viewing_requests
