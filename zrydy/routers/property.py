@@ -10,6 +10,11 @@ from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.property import (
     cancel_user_property_viewing,
     count_property_evidence,
+    create_property_viewing_blackout,
+    delete_property_viewing_blackout,
+    get_property_viewing_availability,
+    list_property_viewing_blackouts,
+    save_property_viewing_availability,
     count_property_images,
     count_user_property_searches,
     create_property_evidence,
@@ -56,6 +61,9 @@ from zrydy.services.property_images import (
     store_public_property_image,
 )
 from zrydy_storage import MediaStorageError, media_storage
+from zrydy.services.property_availability import (
+    normalize_availability_form, normalize_blackout_period,
+)
 from zrydy.services.property import (
     normalize_property_coordinates,
     normalize_property_listing,
@@ -663,6 +671,45 @@ def register_property_routes(app, get_db, login_required):
             notify_saved_search_matches(property_id)
         flash("Property listing status updated.", "success")
         return redirect(url_for("property.business_properties", slug=slug))
+
+
+    @property_bp.route("/businesses/<slug>/property-availability", methods=["GET", "POST"])
+    @login_required
+    def business_property_availability(slug):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        if request.method == "POST":
+            action = request.form.get("action", "save_rules").strip()
+            try:
+                if action == "save_rules":
+                    rules = normalize_availability_form(request.form)
+                    save_property_viewing_availability(get_db(), business["id"], rules)
+                    flash("Weekly viewing hours saved.", "success")
+                elif action == "add_blackout":
+                    blackout = normalize_blackout_period(request.form)
+                    create_property_viewing_blackout(get_db(), business["id"], blackout)
+                    flash("Unavailable dates added to your viewing calendar.", "success")
+                else:
+                    abort(400)
+            except ValueError as exc:
+                flash(str(exc), "error")
+            return redirect(url_for("property.business_property_availability", slug=slug))
+        rules = get_property_viewing_availability(get_db(), business["id"])
+        blackouts = list_property_viewing_blackouts(get_db(), business["id"])
+        return render_template(
+            "businesses/property_availability.html", business=business,
+            rules=rules, blackouts=blackouts,
+        )
+
+    @property_bp.route("/businesses/<slug>/property-availability/blackouts/<int:blackout_id>/delete", methods=["POST"])
+    @login_required
+    def remove_property_viewing_blackout(slug, blackout_id):
+        business = business_for_member(slug)
+        require_property_management(business, "edit_profile")
+        if not delete_property_viewing_blackout(get_db(), business["id"], blackout_id):
+            abort(404)
+        flash("Unavailable dates removed.", "success")
+        return redirect(url_for("property.business_property_availability", slug=slug))
 
     @property_bp.route("/businesses/<slug>/property-viewings", methods=["GET"])
     @login_required
