@@ -190,6 +190,29 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     assert b"Confirmed" in my_viewings.data
     assert b"Please call when you arrive" in my_viewings.data
 
+    # Calendar files are private to the requester and authorised business members.
+    client.post("/logout")
+    assert signup(client, "viewingoutsider", "viewingoutsider@example.com").status_code == 200
+    assert client.get(f"/property/viewings/{viewing_id}/calendar.ics").status_code == 404
+    client.post("/logout")
+    client.post(
+        "/login", data={"username": "propertycustomer", "password": "secret123"},
+        follow_redirects=True,
+    )
+    calendar = client.get(f"/property/viewings/{viewing_id}/calendar.ics")
+    assert calendar.status_code == 200
+    assert calendar.mimetype == "text/calendar"
+    assert b"BEGIN:VCALENDAR" in calendar.data
+    assert b"STATUS:CONFIRMED" in calendar.data
+    assert b"DTSTART:" in calendar.data
+    assert b"DTEND:" in calendar.data
+
+    cancelled = client.post(
+        f"/property/viewings/{viewing_id}/cancel", follow_redirects=True,
+    )
+    assert cancelled.status_code == 200
+    assert b"viewing appointment has been cancelled" in cancelled.data.lower()
+
 
 def test_business_can_manage_private_viewing_hours_and_blackouts(client):
     assert signup(client, "calendarowner", "calendarowner@example.com").status_code == 200
