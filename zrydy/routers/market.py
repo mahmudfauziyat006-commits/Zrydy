@@ -3,12 +3,19 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, session, url_for
 
 from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.market import (
     create_market_enquiry,
     create_market_listing,
+    count_market_listing_images,
+    create_market_listing_image,
+    delete_market_listing_image,
+    get_market_listing_image,
+    list_market_listing_images,
+    list_public_market_listing_images,
+    set_market_listing_image_cover,
     get_business_enquiry,
     get_business_listing,
     get_public_market_listing,
@@ -21,6 +28,8 @@ from zrydy.repositories.market import (
     update_market_listing,
 )
 from zrydy.services.businesses import role_allows
+from zrydy.services.market_images import public_market_image_path, store_public_market_image
+from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.market import (
     normalize_enquiry_message,
     normalize_enquiry_response,
@@ -43,6 +52,11 @@ def register_market_routes(app, get_db, login_required):
             abort(403)
         return membership["role"]
 
+    def market_image_url(image):
+        if media_storage.enabled:
+            return media_storage.public_url(image["storage_key"])
+        return url_for("market.public_market_image", image_id=image["id"])
+
     @market.route("/market", methods=["GET"])
     def index():
         search = request.args.get("q", "").strip()[:100]
@@ -50,7 +64,12 @@ def register_market_routes(app, get_db, login_required):
         country_code = request.args.get("country", "").strip().upper()
         if country_code and (len(country_code) != 2 or not country_code.isalpha()):
             country_code = ""
-        listings = list_public_market_listings(get_db(), search, listing_type, country_code)
+        listings = [dict(row) for row in list_public_market_listings(get_db(), search, listing_type, country_code)]
+        for listing in listings:
+            listing["cover_image_url"] = (
+                market_image_url({"id": listing["cover_image_id"], "storage_key": listing["cover_storage_key"]})
+                if listing.get("cover_image_id") and listing.get("cover_storage_key") else ""
+            )
         return render_template(
             "market/index.html", listings=listings, search=search,
             listing_type=listing_type, country_code=country_code,
@@ -58,10 +77,123 @@ def register_market_routes(app, get_db, login_required):
 
     @market.route("/market/listings/<int:listing_id>", methods=["GET"])
     def listing_detail(listing_id):
-        listing = get_public_market_listing(get_db(), listing_id)
+        db = get_db()
+        listing = get_public_market_listing(db, listing_id)
         if listing is None:
             abort(404)
-        return render_template("market/detail.html", listing=listing)
+        listing = dict(listing)
+        images = [dict(row) for row in list_public_market_listing_images(db, listing_id)]
+        for image in images:
+            image["url"] = market_image_url(image)
+        return render_template("market/detail.html", listing=listing, images=images)
+
+    @market.route("/market/images/<int:image_id>", methods=["GET"])
+    def public_market_image(image_id):
+        image = get_market_listing_image(get_db(), image_id)
+        if image is None or get_public_market_listing(get_db(), image["listing_id"]) is None:
+            abort(404)
+        if media_storage.enabled:
+            return redirect(media_storage.public_url(image["storage_key"]))
+        path = public_market_image_path(image["storage_key"])
+        if not path.is_file():
+            abort(404)
+        return send_file(path, mimetype=image["mime_type"], conditional=True)
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery", methods=["GET"])
+    @login_required
+    def business_listing_gallery(slug, listing_id):
+        business = business_for_member(slug)
+        require_permission(business, "edit_profile")
+        listing = get_business_listing(get_db(), business["id"], listing_id)
+        if listing is None:
+            abort(404)
+        images = [dict(row) for row in list_market_listing_images(get_db(), business["id"], listing_id)]
+        for image in images:
+            image["url"] = market_image_url(image)
+        return render_template(
+            "businesses/market_gallery.html", business=business, listing=listing,
+            images=images,
+        )
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery", methods=["POST"])
+    @login_required
+    def upload_market_listing_image(slug, listing_id):
+        business = business_for_member(slug)
+        require_permission(business, "edit_profile")
+        db = get_db()
+        listing = get_business_listing(db, business["id"], listing_id)
+        if listing is None:
+            abort(404)
+        if listing["status"] != "published" or business["visibility"] != "public":
+            flash("Publish the listing and make the business profile public before adding gallery photos.", "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        if count_market_listing_images(db, listing_id) >= 8:
+            flash("A Market listing can have up to eight photos.", "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        upload = request.files.get("listing_image")
+        if upload is None or not upload.filename:
+            flash("Choose a photo to upload.", "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        stored = None
+        try:
+            stored = store_public_market_image(upload)
+            image_id = create_market_listing_image(
+                db, business["id"], listing_id, session["user_id"], stored,
+                str(request.form.get("alt_text", "")).strip(),
+            )
+            if count_market_listing_images(db, listing_id) == 1 or request.form.get("make_cover") == "1":
+                set_market_listing_image_cover(db, business["id"], listing_id, image_id)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        except MediaStorageError:
+            if stored:
+                try:
+                    if media_storage.enabled:
+                        media_storage.delete("public", stored["storage_key"])
+                    else:
+                        public_market_image_path(stored["storage_key"]).unlink(missing_ok=True)
+                except (OSError, MediaStorageError, ValueError):
+                    pass
+            flash("The photo could not be stored. Please try again.", "error")
+            return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+        flash("Market listing photo added to the public gallery.", "success")
+        return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery/<int:image_id>/cover", methods=["POST"])
+    @login_required
+    def make_market_listing_image_cover(slug, listing_id, image_id):
+        business = business_for_member(slug)
+        require_permission(business, "edit_profile")
+        if not set_market_listing_image_cover(get_db(), business["id"], listing_id, image_id):
+            abort(404)
+        flash("Cover photo updated.", "success")
+        return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/gallery/<int:image_id>/delete", methods=["POST"])
+    @login_required
+    def remove_market_listing_image(slug, listing_id, image_id):
+        business = business_for_member(slug)
+        require_permission(business, "edit_profile")
+        db = get_db()
+        image = get_market_listing_image(db, image_id)
+        if image is None or int(image["organisation_id"]) != int(business["id"]) or int(image["listing_id"]) != int(listing_id):
+            abort(404)
+        was_cover = bool(image["is_cover"])
+        if not delete_market_listing_image(db, business["id"], listing_id, image_id):
+            abort(404)
+        try:
+            if media_storage.enabled:
+                media_storage.delete("public", image["storage_key"])
+            else:
+                public_market_image_path(image["storage_key"]).unlink(missing_ok=True)
+        except (OSError, MediaStorageError, ValueError):
+            current_app.logger.exception("Could not remove Market listing image asset %s", image_id)
+        remaining = list_market_listing_images(db, business["id"], listing_id)
+        if was_cover and remaining:
+            set_market_listing_image_cover(db, business["id"], listing_id, remaining[0]["id"])
+        flash("Market listing photo removed.", "success")
+        return redirect(url_for("market.business_listing_gallery", slug=slug, listing_id=listing_id))
 
     @market.route("/market/listings/<int:listing_id>/enquiries", methods=["POST"])
     @login_required
