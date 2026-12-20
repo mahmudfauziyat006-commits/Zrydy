@@ -1110,20 +1110,6 @@ def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
     return None
 
 
-def feed_recommendation_reason(post, feed_mode):
-    """Explain the observable engagement signals used in the For You feed."""
-    if feed_mode != 'for_you':
-        return ''
-    engagement = (
-        int(post.get('like_count') or 0)
-        + int(post.get('comment_count') or 0) * 2
-        + int(post.get('repost_count') or 0) * 3
-    )
-    if engagement >= 5:
-        return 'Popular with the Zrydy community'
-    return 'Recently shared with the community'
-
-
 def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     db = get_db()
     search = f'%{query.strip()}%'
