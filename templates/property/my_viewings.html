@@ -13,7 +13,8 @@
         <p><strong>Time zone:</strong> {{ viewing.timezone }}</p>
         {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
         {% if viewing.business_response %}<p><strong>Business response:</strong> {{ viewing.business_response }}</p>{% endif %}
-        {% if viewing.status == 'requested' %}
+        {% if viewing.status in ['requested', 'confirmed'] %}
+          <p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>
           <form method="post" action="{{ url_for('property.cancel_viewing', viewing_id=viewing.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="btn" type="submit">Cancel request</button>
