@@ -53,3 +53,15 @@ Automated document authenticity checks, independent registry integrations, forma
 
 ## Release safety
 The schema is additive and has an ownership marker for safe downgrade behavior. SQLite and PostgreSQL startup provisioning is idempotent. This work is stacked on the current Careers and business foundation branches and has not been deployed to production.
+
+
+## Viewing reschedule proposals
+
+- Authorised business team members can propose a new time from the published business calendar.
+- The customer's existing appointment remains booked while the proposal is pending.
+- The proposed slot is held against other normal bookings while the customer decides.
+- Customers can accept or decline from My Viewings; acceptance moves the reservation and confirms the new time, while decline preserves the original appointment.
+- Proposals are private to the appointment requester and the owning business team.
+- Reschedule operations serialize on the business calendar and recheck slot overlap before moving the reservation.
+- A stale or no-longer-valid proposal is cancelled and released rather than leaving a slot blocked.
+- Migration `20261219_18` adds proposal history and pending-slot uniqueness.
