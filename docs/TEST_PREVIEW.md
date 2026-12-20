@@ -30,7 +30,8 @@ The existing Flask application initialises its original database schema, then ru
 3. Open `/market` and publish a test listing; submit an enquiry from a second test account.
 4. Open `/careers` and test a vacancy and application using test-only personal data.
 5. Open `/property`, publish a test property, add public gallery photos and configure viewing hours.
-6. Book a viewing from a second test account; try a duplicate slot and then export or cancel the appointment.
-7. Verify evidence review with a test administrator account. Never upload real identity documents to the preview.
+6. Book a viewing from a second test account; try a duplicate slot, test a business reschedule proposal, and export or cancel the appointment.
+7. Publish a Market listing, upload cover/gallery photos, change the cover and remove a photo.
+8. Verify evidence review with a test administrator account. Never upload real identity documents to the preview.
 
 Do not commit credentials, signed URLs, private CVs, identity evidence or production customer data to this repository.
