@@ -114,8 +114,16 @@ def count_market_listing_images(db, listing_id: int) -> int:
 
 def create_market_listing_image(db, organisation_id: int, listing_id: int,
                                 uploaded_by: int, image: dict[str, object],
-                                alt_text: str = "") -> int:
+                                alt_text: str = "") -> int | None:
+    # Lock the listing row and recheck the gallery cap to prevent concurrent ninth uploads.
+    db.execute(
+        "UPDATE business_listings SET id = id WHERE id = ? AND organisation_id = ?",
+        (listing_id, organisation_id),
+    )
     sort_order = count_market_listing_images(db, listing_id)
+    if sort_order >= 8:
+        db.rollback()
+        return None
     row = db.execute(
         """INSERT INTO business_listing_images
            (listing_id, organisation_id, uploaded_by, storage_key,
