@@ -51,3 +51,50 @@ def test_rejects_naive_busy_appointment_and_long_range():
                                busy_utc=[datetime(2026, 12, 21, 8, 0)])
     with pytest.raises(ValueError, match="booking horizon"):
         generate_viewing_slots(normalized, date(2026, 12, 21), date(2027, 2, 1))
+
+
+def test_business_form_normalizes_weekly_hours_and_settings():
+    from zrydy.services.property_availability import normalize_availability_form
+    form = {
+        "timezone": "Africa/Lagos",
+        "day_0_start": "09:00", "day_0_end": "17:00",
+        "day_1_start": "", "day_1_end": "",
+        "slot_minutes": "45", "minimum_notice_minutes": "120",
+        "booking_horizon_days": "60",
+    }
+    result = normalize_availability_form(form)
+    assert result["weekly"] == {0: [{"start": "09:00", "end": "17:00"}]}
+    assert result["slot_minutes"] == 45
+    assert result["minimum_notice_minutes"] == 120
+    assert result["booking_horizon_days"] == 60
+
+
+def test_business_form_rejects_half_filled_day_and_invalid_hours():
+    from zrydy.services.property_availability import normalize_availability_form
+    with pytest.raises(ValueError, match="both opening and closing"):
+        normalize_availability_form({
+            "timezone": "Africa/Lagos", "day_0_start": "09:00",
+            "day_0_end": "", "slot_minutes": "30",
+            "minimum_notice_minutes": "60", "booking_horizon_days": "30",
+        })
+    with pytest.raises(ValueError, match="start before end"):
+        normalize_availability_form({
+            "timezone": "Africa/Lagos", "day_0_start": "17:00",
+            "day_0_end": "09:00", "slot_minutes": "30",
+            "minimum_notice_minutes": "60", "booking_horizon_days": "30",
+        })
+
+
+def test_blackout_period_validation():
+    from zrydy.services.property_availability import normalize_blackout_period
+    assert normalize_blackout_period({
+        "start_date": "2026-12-24", "end_date": "2026-12-26",
+        "reason": "Holiday",
+    }) == {
+        "start_date": "2026-12-24", "end_date": "2026-12-26",
+        "reason": "Holiday",
+    }
+    with pytest.raises(ValueError, match="no longer than"):
+        normalize_blackout_period({
+            "start_date": "2026-01-01", "end_date": "2027-01-05",
+        })
