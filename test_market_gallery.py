@@ -2,9 +2,22 @@ from __future__ import annotations
 
 import io
 
+import pytest
 from PIL import Image
 
-from test_market_workflows import app, get_db, signup
+from test_market_workflows import app, get_db, init_db, signup
+
+
+@pytest.fixture
+def client(tmp_path):
+    app.config["TESTING"] = True
+    app.config["DATABASE_URL"] = ""
+    app.config["DATABASE"] = str(tmp_path / "market-gallery.db")
+    app.config["SECRET_KEY"] = "market-gallery-test-secret"
+    app.config["PUBLIC_BASE_URL"] = "https://zrydy.example.test"
+    init_db()
+    with app.test_client() as test_client:
+        yield test_client
 
 
 def _jpeg_bytes(with_exif: bool = False) -> bytes:
