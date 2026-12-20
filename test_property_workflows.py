@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -386,3 +387,201 @@ def test_customer_books_only_available_slots_and_cancel_releases_claim(client):
             (property_id,),
         ).fetchone()["total"]
         assert remaining == 0
+
+
+def _create_reschedule_booking(client, suffix):
+    tomorrow = datetime.now(ZoneInfo("Africa/Lagos")).date() + timedelta(days=1)
+    owner = f"rescheduleowner{suffix}"
+    customer = f"reschedulecustomer{suffix}"
+    assert signup(client, owner, f"{owner}@example.com").status_code == 200
+    client.post(
+        "/businesses/new",
+        data={"name": "Reschedule Homes", "business_type": "real_estate", "visibility": "public"},
+        follow_redirects=True,
+    )
+    schedule = {
+        "action": "save_rules", "timezone": "Africa/Lagos",
+        "slot_minutes": "30", "minimum_notice_minutes": "60",
+        "booking_horizon_days": "30",
+    }
+    for weekday in range(7):
+        schedule[f"day_{weekday}_start"] = "09:00" if weekday == tomorrow.weekday() else ""
+        schedule[f"day_{weekday}_end"] = "11:00" if weekday == tomorrow.weekday() else ""
+    saved = client.post(
+        "/businesses/reschedule-homes/property-availability",
+        data=schedule, follow_redirects=True,
+    )
+    assert saved.status_code == 200
+    created = client.post(
+        "/businesses/reschedule-homes/properties/new",
+        data={
+            "title": "Reschedule viewing apartment", "transaction_type": "rent",
+            "property_type": "apartment",
+            "description": "A comfortable apartment close to public transport and local shops.",
+            "country_code": "NG", "region": "Lagos State", "city": "Lagos",
+            "price_amount": "500000", "price_currency": "NGN",
+            "price_period": "monthly", "status": "published",
+        },
+        follow_redirects=True,
+    )
+    assert created.status_code == 200
+    with app.app_context():
+        property_id = get_db().execute(
+            "SELECT id FROM property_listings WHERE slug = 'reschedule-viewing-apartment'"
+        ).fetchone()["id"]
+    client.post("/logout")
+    assert signup(client, customer, f"{customer}@example.com").status_code == 200
+    preferred_at = tomorrow.strftime("%Y-%m-%d") + "T09:00"
+    booked = client.post(
+        f"/property/{property_id}/viewings",
+        data={"preferred_at": preferred_at, "timezone": "Africa/Lagos"},
+        follow_redirects=True,
+    )
+    assert booked.status_code == 200
+    with app.app_context():
+        viewing_id = get_db().execute(
+            "SELECT id FROM property_viewing_requests WHERE property_id = ?",
+            (property_id,),
+        ).fetchone()["id"]
+    return property_id, viewing_id, owner, customer, tomorrow
+
+
+def test_customer_accepts_business_reschedule_and_slot_moves_atomically(client):
+    property_id, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "accept")
+    client.post("/logout")
+    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    inbox = client.get("/businesses/reschedule-homes/property-viewings")
+    assert inbox.status_code == 200
+    proposed_local = tomorrow.strftime("%Y-%m-%d") + "T09:30"
+    proposed = client.post(
+        f"/businesses/reschedule-homes/property-viewings/{viewing_id}/propose-reschedule",
+        data={
+            "preferred_at": proposed_local, "timezone": "Africa/Lagos",
+            "message": "Please come half an hour later.",
+        },
+        follow_redirects=True,
+    )
+    assert proposed.status_code == 200
+    assert b"reschedule proposal sent" in proposed.data.lower()
+    with app.app_context():
+        proposal = get_db().execute(
+            "SELECT id, proposed_at_utc, status FROM property_viewing_reschedule_proposals WHERE viewing_request_id = ?",
+            (viewing_id,),
+        ).fetchone()
+        assert proposal["status"] == "pending"
+        proposal_id = proposal["id"]
+        assert proposal["proposed_at_utc"].startswith(tomorrow.strftime("%Y-%m-%d") + "T08:30")
+
+    client.post("/logout")
+    assert signup(client, customer + "other", f"{customer}other@example.com").status_code == 200
+    duplicate = client.post(
+        f"/property/{property_id}/viewings",
+        data={"preferred_at": proposed_local, "timezone": "Africa/Lagos"},
+        follow_redirects=True,
+    )
+    assert b"no longer available" in duplicate.data.lower()
+
+    client.post("/logout")
+    client.post("/login", data={"username": customer, "password": "secret123"}, follow_redirects=True)
+    my_viewings = client.get("/property/my-viewings")
+    assert my_viewings.status_code == 200
+    assert b"NEW TIME PROPOSED" in my_viewings.data
+    accepted = client.post(
+        f"/property/viewings/reschedules/{proposal_id}/accept", follow_redirects=True,
+    )
+    assert accepted.status_code == 200
+    assert b"new viewing time accepted" in accepted.data.lower()
+    with app.app_context():
+        appointment = get_db().execute(
+            "SELECT preferred_at_utc, timezone, status FROM property_viewing_requests WHERE id = ?",
+            (viewing_id,),
+        ).fetchone()
+        reservation = get_db().execute(
+            "SELECT starts_at_utc, slot_minutes FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        ).fetchone()
+        proposal_status = get_db().execute(
+            "SELECT status FROM property_viewing_reschedule_proposals WHERE id = ?",
+            (proposal_id,),
+        ).fetchone()["status"]
+        assert appointment["preferred_at_utc"].startswith(tomorrow.strftime("%Y-%m-%d") + "T08:30")
+        assert appointment["timezone"] == "Africa/Lagos"
+        assert appointment["status"] == "confirmed"
+        assert reservation["starts_at_utc"] == appointment["preferred_at_utc"]
+        assert reservation["slot_minutes"] == 30
+        assert proposal_status == "accepted"
+
+
+def test_customer_declines_reschedule_and_original_slot_remains_booked(client):
+    property_id, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "decline")
+    client.post("/logout")
+    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    proposed_local = tomorrow.strftime("%Y-%m-%d") + "T10:00"
+    client.post(
+        f"/businesses/reschedule-homes/property-viewings/{viewing_id}/propose-reschedule",
+        data={"preferred_at": proposed_local, "timezone": "Africa/Lagos"},
+        follow_redirects=True,
+    )
+    with app.app_context():
+        proposal_id = get_db().execute(
+            "SELECT id FROM property_viewing_reschedule_proposals WHERE viewing_request_id = ?",
+            (viewing_id,),
+        ).fetchone()["id"]
+        original = get_db().execute(
+            "SELECT preferred_at_utc FROM property_viewing_requests WHERE id = ?",
+            (viewing_id,),
+        ).fetchone()["preferred_at_utc"]
+    client.post("/logout")
+    client.post("/login", data={"username": customer, "password": "secret123"}, follow_redirects=True)
+    declined = client.post(
+        f"/property/viewings/reschedules/{proposal_id}/decline", follow_redirects=True,
+    )
+    assert declined.status_code == 200
+    assert b"original appointment remains booked" in declined.data.lower()
+    with app.app_context():
+        appointment = get_db().execute(
+            "SELECT preferred_at_utc FROM property_viewing_requests WHERE id = ?",
+            (viewing_id,),
+        ).fetchone()["preferred_at_utc"]
+        reservation = get_db().execute(
+            "SELECT starts_at_utc FROM property_viewing_slot_reservations WHERE viewing_request_id = ?",
+            (viewing_id,),
+        ).fetchone()["starts_at_utc"]
+        status = get_db().execute(
+            "SELECT status FROM property_viewing_reschedule_proposals WHERE id = ?",
+            (proposal_id,),
+        ).fetchone()["status"]
+        assert appointment == original
+        assert reservation == original
+        assert status == "declined"
+
+
+def test_another_customer_cannot_accept_someone_elses_reschedule(client):
+    _, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "private")
+    client.post("/logout")
+    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    client.post(
+        f"/businesses/reschedule-homes/property-viewings/{viewing_id}/propose-reschedule",
+        data={
+            "preferred_at": tomorrow.strftime("%Y-%m-%d") + "T09:30",
+            "timezone": "Africa/Lagos",
+        },
+        follow_redirects=True,
+    )
+    with app.app_context():
+        proposal_id = get_db().execute(
+            "SELECT id FROM property_viewing_reschedule_proposals WHERE viewing_request_id = ?",
+            (viewing_id,),
+        ).fetchone()["id"]
+    client.post("/logout")
+    signup(client, customer + "other", f"{customer}other@example.com")
+    denied = client.post(
+        f"/property/viewings/reschedules/{proposal_id}/accept", follow_redirects=True,
+    )
+    assert denied.status_code == 404
+    with app.app_context():
+        status = get_db().execute(
+            "SELECT status FROM property_viewing_reschedule_proposals WHERE id = ?",
+            (proposal_id,),
+        ).fetchone()["status"]
+        assert status == "pending"

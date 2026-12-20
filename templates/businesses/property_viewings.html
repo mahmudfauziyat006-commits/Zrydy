@@ -13,7 +13,31 @@
         <p><strong>{{ viewing.requester_name or viewing.requester_username }}</strong> · @{{ viewing.requester_username }}</p>
         {% if viewing.message %}<p>{{ viewing.message }}</p>{% endif %}
         {% if viewing.business_response %}<p><strong>Your response:</strong> {{ viewing.business_response }}</p>{% endif %}
-        {% if viewing.status in ['requested', 'confirmed'] %}<p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>{% endif %}
+        {% if viewing.status in ['requested', 'confirmed'] %}
+          <p><a href="{{ url_for('property.download_property_viewing_calendar', viewing_id=viewing.id) }}">Add to calendar (.ics)</a></p>
+          {% if viewing.pending_reschedule_id %}
+            <p><strong>Reschedule awaiting customer:</strong> {{ viewing.proposed_at_utc }} UTC ({{ viewing.proposed_timezone }})</p>
+          {% elif availability_timezone and reschedule_slots.get(viewing.id) %}
+            <form method="post" action="{{ url_for('property.propose_viewing_reschedule', slug=business.slug, viewing_id=viewing.id) }}" style="display:grid;gap:.6rem;margin:.8rem 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="timezone" value="{{ availability_timezone }}">
+              <label>Propose a new available time
+                <select name="preferred_at" required>
+                  <option value="">Choose a slot</option>
+                  {% for slot in reschedule_slots.get(viewing.id, []) %}
+                    <option value="{{ slot.starts_at_local[:16] }}">{{ slot.starts_at_local.replace('T',' ') }} ({{ availability_timezone }})</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label>Message to customer (optional)<textarea name="message" rows="2" maxlength="1500"></textarea></label>
+              <button class="btn" type="submit">Propose new time</button>
+            </form>
+          {% elif not availability_timezone %}
+            <p>Configure your viewing calendar before proposing a new time.</p>
+          {% else %}
+            <p>No alternative slots are currently available.</p>
+          {% endif %}
+        {% endif %}
         {% if viewing.status == 'requested' or viewing.status == 'confirmed' %}
           <form method="post" action="{{ url_for('property.respond_viewing', slug=business.slug, viewing_id=viewing.id) }}" style="display:grid;gap:.6rem;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

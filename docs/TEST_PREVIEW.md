@@ -15,7 +15,8 @@ This branch stages the existing Zrydy application and the Business, Market, Care
 - Market listings and customer enquiries.
 - Careers profiles, vacancies, applications, private CV documents and interviews.
 - Property listings, private verification evidence, photo galleries, map discovery, saved searches and alerts.
-- Business-managed viewing calendars, blackout dates, customer slot selection, duplicate-booking protection and private calendar exports.
+- Business-managed viewing calendars, blackout dates, customer slot selection, duplicate-booking protection, private calendar exports and customer-approved rescheduling.
+- Market listing editing for business owners/editors, with analyst and unrelated-user permission checks.
 - Existing Zrydy social features and Supabase media-storage integration retained from the test branch.
 
 ## Startup and schema

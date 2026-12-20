@@ -38,6 +38,30 @@
           {% else %}<span>{{ listing.status|title }}</span>{% endif %}
         </div>
         {% if listing.status == 'published' %}<a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">View public listing</a>{% endif %}
+        {% if can_edit %}
+          <details style="margin-top:1rem;">
+            <summary>Edit listing</summary>
+            <form method="post" action="{{ url_for('market.edit_business_listing', slug=business.slug, listing_id=listing.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem;margin-top:.8rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label>Title<input name="title" maxlength="160" value="{{ listing.title }}" required></label>
+              <label>Type<select name="listing_type"><option value="product" {% if listing.listing_type == 'product' %}selected{% endif %}>Product</option><option value="service" {% if listing.listing_type == 'service' %}selected{% endif %}>Service</option></select></label>
+              <label>Category<input name="category" maxlength="80" value="{{ listing.category }}" required></label>
+              <label>Pricing<select name="price_type">{% for value, label in [('quote','Request a quote'),('fixed','Fixed price'),('from','Starting from'),('negotiable','Negotiable'),('free','Free')] %}<option value="{{ value }}" {% if listing.price_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+              <label>Amount<input name="price_amount" inputmode="decimal" value="{{ listing.price_amount if listing.price_amount is not none else '' }}"></label>
+              <label>Currency<input name="price_currency" maxlength="3" value="{{ listing.price_currency or '' }}"></label>
+              <label>Country code<input name="country_code" maxlength="2" value="{{ listing.country_code or '' }}"></label>
+              <label>City<input name="city" maxlength="100" value="{{ listing.city or '' }}"></label>
+              {% if can_publish %}
+                <label>Publish status<select name="status"><option value="draft" {% if listing.status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if listing.status == 'published' %}selected{% endif %}>Published</option><option value="archived" {% if listing.status == 'archived' %}selected{% endif %}>Archived</option></select></label>
+              {% else %}
+                <input type="hidden" name="status" value="{{ listing.status }}">
+                <label>Publish status<input value="{{ listing.status|title }}" disabled></label>
+              {% endif %}
+              <label style="grid-column:1/-1;">Description<textarea name="description" rows="4" maxlength="4000" required>{{ listing.description }}</textarea></label>
+              <button class="btn btn-primary" type="submit">Save listing changes</button>
+            </form>
+          </details>
+        {% endif %}
       </article>
     {% endfor %}
   {% else %}<p>No listings yet. Create your first product or service above.</p>{% endif %}
