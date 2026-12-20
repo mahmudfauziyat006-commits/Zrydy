@@ -18,7 +18,7 @@
       <p class="caption">Use an IANA time zone such as Africa/Lagos, Europe/London or America/New_York. This prevents appointments shifting when customers are in other countries.</p>
       {% set days = [('Monday',0),('Tuesday',1),('Wednesday',2),('Thursday',3),('Friday',4),('Saturday',5),('Sunday',6)] %}
       {% for label, day in days %}
-        {% set windows = rules.weekly.get(day, []) if rules else [] %}
+        {% set windows = rules.weekly.get(day|string, []) if rules else [] %}
         <div style="display:grid;grid-template-columns:minmax(100px,1fr) repeat(2,minmax(120px,1fr));gap:.7rem;align-items:center;">
           <strong>{{ label }}</strong>
           <label>Opens<input type="time" name="day_{{ day }}_start" value="{{ windows[0].start if windows else '' }}"></label>
