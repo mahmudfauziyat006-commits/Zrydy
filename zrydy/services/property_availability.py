@@ -108,3 +108,39 @@ def generate_viewing_slots(rules: dict, start_date: date, end_date: date,
                 cursor += duration
         day += timedelta(days=1)
     return result
+
+
+def normalize_availability_form(form):
+    """Convert the business calendar form into validated weekly availability rules."""
+    from datetime import date
+    weekly = {}
+    for day in range(7):
+        start = str(form.get(f"day_{day}_start") or "").strip()
+        end = str(form.get(f"day_{day}_end") or "").strip()
+        if bool(start) != bool(end):
+            raise ValueError("For each open day, enter both opening and closing times.")
+        if start:
+            weekly[str(day)] = [{"start": start, "end": end}]
+    return normalize_availability_rules({
+        "timezone": form.get("timezone"),
+        "weekly": weekly,
+        "slot_minutes": form.get("slot_minutes", 30),
+        "minimum_notice_minutes": form.get("minimum_notice_minutes", 60),
+        "booking_horizon_days": form.get("booking_horizon_days", 30),
+    })
+
+
+def normalize_blackout_period(data):
+    if not isinstance(data, dict):
+        raise ValueError("Blackout dates must be provided.")
+    try:
+        start = date.fromisoformat(str(data.get("start_date") or ""))
+        end = date.fromisoformat(str(data.get("end_date") or ""))
+    except ValueError as exc:
+        raise ValueError("Enter valid blackout start and end dates.") from exc
+    if end < start or (end - start).days > 365:
+        raise ValueError("A blackout period must be valid and no longer than 366 days.")
+    reason = str(data.get("reason") or "").strip()
+    if len(reason) > 160:
+        raise ValueError("Blackout reason must be 160 characters or fewer.")
+    return {"start_date": start.isoformat(), "end_date": end.isoformat(), "reason": reason}
