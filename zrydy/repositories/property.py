@@ -140,7 +140,7 @@ def create_property_slot_viewing_request(db, listing, requester_user_id: int,
                                             viewing: dict[str, object]) -> int | None:
     """Create a request and claim its slot atomically; None means another customer won."""
     try:
-        # Serialize bookings and reschedule proposals for this property.
+        # Serialize bookings and reschedule proposals across the business calendar.
         db.execute("UPDATE business_organisations SET id = id WHERE id = ?", (listing["organisation_id"],))
         if _property_viewing_slot_conflicts(
             db, int(listing["organisation_id"]), str(viewing["preferred_at_utc"]),
@@ -673,7 +673,7 @@ def _property_viewing_slot_conflicts(db, organisation_id: int, starts_at_utc: st
                   COALESCE(r.slot_minutes, 30) AS slot_minutes, NULL AS proposal_id
            FROM property_viewing_requests v
            LEFT JOIN property_viewing_slot_reservations r ON r.viewing_request_id = v.id
-           WHERE v.property_id = ? AND v.status IN ('requested','confirmed')
+           WHERE v.organisation_id = ? AND v.status IN ('requested','confirmed')
            UNION ALL
            SELECT v.id AS viewing_id, p.proposed_at_utc AS starts_at_utc,
                   p.slot_minutes, p.id AS proposal_id
