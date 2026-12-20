@@ -112,7 +112,6 @@ def generate_viewing_slots(rules: dict, start_date: date, end_date: date,
 
 def normalize_availability_form(form):
     """Convert the business calendar form into validated weekly availability rules."""
-    from datetime import date
     weekly = {}
     for day in range(7):
         start = str(form.get(f"day_{day}_start") or "").strip()
@@ -131,7 +130,7 @@ def normalize_availability_form(form):
 
 
 def normalize_blackout_period(data):
-    if not isinstance(data, dict):
+    if not hasattr(data, "get"):
         raise ValueError("Blackout dates must be provided.")
     try:
         start = date.fromisoformat(str(data.get("start_date") or ""))
