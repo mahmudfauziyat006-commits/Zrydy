@@ -714,6 +714,14 @@ def create_property_viewing_reschedule_proposal(
             return None
         property_id = int(viewing["property_id"])
         db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        viewing = db.execute(
+            """SELECT status FROM property_viewing_requests
+               WHERE id = ? AND organisation_id = ?""",
+            (viewing_id, organisation_id),
+        ).fetchone()
+        if viewing is None or viewing["status"] not in {"requested", "confirmed"}:
+            db.rollback()
+            return None
         if _property_viewing_slot_conflicts(
             db, property_id, proposed_at_utc, slot_minutes,
         ):
@@ -755,6 +763,16 @@ def accept_property_viewing_reschedule_proposal(db, requester_user_id: int,
         property_id = int(proposal["property_id"])
         viewing_id = int(proposal["viewing_request_id"])
         db.execute("UPDATE property_listings SET id = id WHERE id = ?", (property_id,))
+        proposal = db.execute(
+            """SELECT p.*, v.requester_user_id, v.status AS viewing_status
+               FROM property_viewing_reschedule_proposals p
+               JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+               WHERE p.id = ? AND v.requester_user_id = ?""",
+            (proposal_id, requester_user_id),
+        ).fetchone()
+        if proposal is None or proposal["status"] != "pending" or proposal["viewing_status"] not in {"requested", "confirmed"}:
+            db.rollback()
+            return False
         if _property_viewing_slot_conflicts(
             db, property_id, proposal["proposed_at_utc"], int(proposal["slot_minutes"]),
             exclude_viewing_id=viewing_id, exclude_proposal_id=proposal_id,
