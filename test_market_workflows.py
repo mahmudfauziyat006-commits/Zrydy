@@ -166,7 +166,7 @@ def test_market_listing_enquiry_and_private_business_inbox(client):
     assert b"25,000" in my_enquiries.data or b"25000" in my_enquiries.data
 
 
-def test_business_can_edit_market_listing_and_editor_cannot_change_publish_state(client):
+def test_business_can_edit_market_listing_and_editor_can_publish_but_analyst_cannot(client):
     assert signup(client, "marketeditowner", "marketeditowner@example.com").status_code == 200
     client.post(
         "/businesses/new",
@@ -233,13 +233,48 @@ def test_business_can_edit_market_listing_and_editor_cannot_change_publish_state
         ).fetchone()
         assert listing["title"] == "Updated laptop repair service"
         assert listing["slug"] == "updated-laptop-repair-service"
-        assert listing["status"] == "published"
+        assert listing["status"] == "archived"
         assert listing["city"] == "Ikeja"
         assert str(listing["price_amount"]) == "15000"
 
+    editor_publish = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/status",
+        data={"status": "published"}, follow_redirects=True,
+    )
+    assert editor_publish.status_code == 200
+    with app.app_context():
+        assert get_db().execute(
+            "SELECT status FROM business_listings WHERE id = ?", (listing_id,)
+        ).fetchone()["status"] == "published"
+    public_detail = client.get(f"/market/listings/{listing_id}")
+    assert public_detail.status_code == 200
+    assert b"Updated laptop repair service" in public_detail.data
+
+    client.post("/logout")
+    assert signup(client, "marketanalyst", "marketanalyst@example.com").status_code == 200
+    with app.app_context():
+        analyst_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'marketanalyst'"
+        ).fetchone()["id"]
+        get_db().execute(
+            """INSERT INTO business_memberships
+               (organisation_id, user_id, role, invited_by, joined_at)
+               VALUES (?, ?, 'analyst', ?, CURRENT_TIMESTAMP)""",
+            (organisation_id, analyst_id, owner_id),
+        )
+        get_db().commit()
+    forbidden_edit = client.post(
+        f"/businesses/market-edit-studio/listings/{listing_id}/edit",
+        data={
+            "title": "Intrusion", "listing_type": "service", "category": "Other",
+            "description": "An analyst cannot edit listing content.",
+            "price_type": "quote", "status": "draft",
+        },
+    )
+    assert forbidden_edit.status_code == 403
     forbidden_status = client.post(
         f"/businesses/market-edit-studio/listings/{listing_id}/status",
-        data={"status": "archived"}, follow_redirects=True,
+        data={"status": "archived"},
     )
     assert forbidden_status.status_code == 403
 
