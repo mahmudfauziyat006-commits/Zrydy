@@ -28,6 +28,9 @@ from zrydy.repositories.property import (
     create_property_notification,
     create_property_viewing_request,
     create_property_slot_viewing_request,
+    create_property_viewing_reschedule_proposal,
+    accept_property_viewing_reschedule_proposal,
+    decline_property_viewing_reschedule_proposal,
     get_property_viewing_calendar_event,
     list_busy_property_viewing_times,
     get_business_property_listing,
@@ -368,6 +371,72 @@ def register_property_routes(app, get_db, login_required):
     def my_viewings():
         viewings = list_user_property_viewings(get_db(), session["user_id"])
         return render_template("property/my_viewings.html", viewings=viewings)
+
+    @property_bp.route("/property/viewings/reschedules/<int:proposal_id>/accept", methods=["POST"])
+    @login_required
+    def accept_viewing_reschedule(proposal_id):
+        db = get_db()
+        proposal = db.execute(
+            """SELECT p.*, v.organisation_id, v.requester_user_id
+               FROM property_viewing_reschedule_proposals p
+               JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+               WHERE p.id = ? AND v.requester_user_id = ?""",
+            (proposal_id, session["user_id"]),
+        ).fetchone()
+        if proposal is None or proposal["status"] != "pending":
+            abort(404)
+        if not accept_property_viewing_reschedule_proposal(db, session["user_id"], proposal_id):
+            flash("That proposed time is no longer available. Your original appointment has not changed.", "error")
+            return redirect(url_for("property.my_viewings"))
+        owner = db.execute(
+            "SELECT user_id FROM business_memberships WHERE organisation_id = ? AND role = 'owner' LIMIT 1",
+            (proposal["organisation_id"],),
+        ).fetchone()
+        organisation = db.execute(
+            "SELECT slug FROM business_organisations WHERE id = ?",
+            (proposal["organisation_id"],),
+        ).fetchone()
+        if owner and organisation:
+            create_property_notification(
+                db, owner["user_id"], session["user_id"],
+                "The customer accepted your proposed property viewing time.",
+                url_for("property.business_viewings", slug=organisation["slug"]),
+            )
+        flash("New viewing time accepted and confirmed.", "success")
+        return redirect(url_for("property.my_viewings"))
+
+    @property_bp.route("/property/viewings/reschedules/<int:proposal_id>/decline", methods=["POST"])
+    @login_required
+    def decline_viewing_reschedule(proposal_id):
+        db = get_db()
+        proposal = db.execute(
+            """SELECT p.*, v.organisation_id, v.requester_user_id
+               FROM property_viewing_reschedule_proposals p
+               JOIN property_viewing_requests v ON v.id = p.viewing_request_id
+               WHERE p.id = ? AND v.requester_user_id = ?""",
+            (proposal_id, session["user_id"]),
+        ).fetchone()
+        if proposal is None or proposal["status"] != "pending":
+            abort(404)
+        if not decline_property_viewing_reschedule_proposal(db, session["user_id"], proposal_id):
+            flash("This reschedule proposal can no longer be declined.", "error")
+            return redirect(url_for("property.my_viewings"))
+        owner = db.execute(
+            "SELECT user_id FROM business_memberships WHERE organisation_id = ? AND role = 'owner' LIMIT 1",
+            (proposal["organisation_id"],),
+        ).fetchone()
+        organisation = db.execute(
+            "SELECT slug FROM business_organisations WHERE id = ?",
+            (proposal["organisation_id"],),
+        ).fetchone()
+        if owner and organisation:
+            create_property_notification(
+                db, owner["user_id"], session["user_id"],
+                "The customer declined your proposed property viewing time. The original appointment remains unchanged.",
+                url_for("property.business_viewings", slug=organisation["slug"]),
+            )
+        flash("Reschedule proposal declined. Your original appointment remains booked.", "success")
+        return redirect(url_for("property.my_viewings"))
 
     @property_bp.route("/property/viewings/<int:viewing_id>/calendar.ics", methods=["GET"])
     @login_required
@@ -838,8 +907,78 @@ def register_property_routes(app, get_db, login_required):
     def business_viewings(slug):
         business = business_for_member(slug)
         require_property_management(business, "manage_inquiries")
-        viewings = list_business_property_viewings(get_db(), business["id"])
-        return render_template("businesses/property_viewings.html", business=business, viewings=viewings)
+        db = get_db()
+        viewings = list_business_property_viewings(db, business["id"])
+        rules = get_property_viewing_availability(db, business["id"])
+        availability_timezone = rules["timezone"] if rules else ""
+        reschedule_slots = {}
+        if rules:
+            for viewing in viewings:
+                if viewing["status"] not in {"requested", "confirmed"} or viewing["pending_reschedule_id"]:
+                    continue
+                listing = get_business_property_listing(db, business["id"], viewing["property_id"])
+                if listing:
+                    reschedule_slots[int(viewing["id"])] = available_property_slots(listing)
+        return render_template(
+            "businesses/property_viewings.html", business=business, viewings=viewings,
+            availability_timezone=availability_timezone, reschedule_slots=reschedule_slots,
+        )
+
+    @property_bp.route("/businesses/<slug>/property-viewings/<int:viewing_id>/propose-reschedule", methods=["POST"])
+    @login_required
+    def propose_viewing_reschedule(slug, viewing_id):
+        business = business_for_member(slug)
+        require_property_management(business, "manage_inquiries")
+        db = get_db()
+        viewing = get_business_property_viewing(db, business["id"], viewing_id)
+        if viewing is None or viewing["status"] not in {"requested", "confirmed"}:
+            abort(404)
+        if db.execute(
+            """SELECT id FROM property_viewing_reschedule_proposals
+               WHERE viewing_request_id = ? AND status = 'pending'""",
+            (viewing_id,),
+        ).fetchone():
+            flash("A reschedule proposal is already awaiting the customer's response.", "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        rules = get_property_viewing_availability(db, business["id"])
+        if not rules:
+            flash("Set up your viewing calendar before proposing a new time.", "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        try:
+            proposed = normalize_viewing_request(
+                request.form,
+                minimum_notice_minutes=int(rules["minimum_notice_minutes"]),
+                booking_horizon_days=int(rules["booking_horizon_days"]),
+            )
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        if proposed["timezone"] != rules["timezone"]:
+            flash("Use the business viewing calendar's time zone for a reschedule proposal.", "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        listing = get_business_property_listing(db, business["id"], viewing["property_id"])
+        if listing is None:
+            abort(404)
+        proposed_local = datetime.fromisoformat(request.form.get("preferred_at", ""))
+        available = available_property_slots(listing, proposed_local.date(), proposed_local.date())
+        if not any(slot["starts_at_utc"] == proposed["preferred_at_utc"] for slot in available):
+            flash("That time is no longer available in your published viewing calendar.", "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        proposal_id = create_property_viewing_reschedule_proposal(
+            db, business["id"], viewing_id, session["user_id"],
+            proposed["preferred_at_utc"], proposed["timezone"],
+            int(rules["slot_minutes"]), str(request.form.get("message", "")).strip()[:1500],
+        )
+        if proposal_id is None:
+            flash("That slot was just taken or another proposal is already pending.", "error")
+            return redirect(url_for("property.business_viewings", slug=slug))
+        create_property_notification(
+            db, viewing["requester_user_id"], session["user_id"],
+            "The property business proposed a new viewing time. Review it in My Viewings.",
+            url_for("property.my_viewings"),
+        )
+        flash("Reschedule proposal sent. The existing appointment remains booked until the customer responds.", "success")
+        return redirect(url_for("property.business_viewings", slug=slug))
 
     @property_bp.route("/businesses/<slug>/property-viewings/<int:viewing_id>/respond", methods=["POST"])
     @login_required
