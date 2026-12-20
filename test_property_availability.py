@@ -37,7 +37,10 @@ def test_generates_local_slots_as_utc_and_skips_busy_slot():
         normalized, date(2026, 12, 21), date(2026, 12, 21),
         busy_utc=[datetime(2026, 12, 21, 8, 30, tzinfo=timezone.utc)], now=now)
     assert [item["starts_at_utc"] for item in slots] == [
-        "2026-12-21T08:00:00+00:00", "2026-12-21T09:00:00+00:00"]
+        "2026-12-21T08:00:00+00:00",
+        "2026-12-21T09:00:00+00:00",
+        "2026-12-21T09:30:00+00:00",
+    ]
     assert all(item["timezone"] == "Africa/Lagos" for item in slots)
 
 
