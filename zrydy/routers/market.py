@@ -18,6 +18,7 @@ from zrydy.repositories.market import (
     list_user_market_enquiries,
     respond_to_market_enquiry,
     set_market_listing_status,
+    update_market_listing,
 )
 from zrydy.services.businesses import role_allows
 from zrydy.services.market import (
@@ -120,6 +121,30 @@ def register_market_routes(app, get_db, login_required):
             abort(403)
         create_market_listing(get_db(), business["id"], session["user_id"], listing)
         flash("Your Market listing has been created.", "success")
+        return redirect(url_for("market.business_listings", slug=slug))
+
+    @market.route("/businesses/<slug>/listings/<int:listing_id>/edit", methods=["POST"])
+    @login_required
+    def edit_business_listing(slug, listing_id):
+        business = business_for_member(slug)
+        actor_role = require_permission(business, "edit_profile")
+        existing = get_business_listing(get_db(), business["id"], listing_id)
+        if existing is None:
+            abort(404)
+        try:
+            listing = normalize_listing(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("market.business_listings", slug=slug))
+        # Editors may change content but cannot publish, archive or unpublish.
+        if not role_allows(actor_role, "publish"):
+            listing["status"] = existing["status"]
+        elif listing["status"] == "published" and not role_allows(actor_role, "publish"):
+            abort(403)
+        if not update_market_listing(get_db(), business["id"], listing_id, listing):
+            flash("This listing could not be updated.", "error")
+        else:
+            flash("Market listing updated.", "success")
         return redirect(url_for("market.business_listings", slug=slug))
 
     @market.route("/businesses/<slug>/listings/<int:listing_id>/status", methods=["POST"])
