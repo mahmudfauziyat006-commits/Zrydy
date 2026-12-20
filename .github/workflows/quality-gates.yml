@@ -14,6 +14,7 @@ on:
       - feat/property-customer-slot-booking
       - feat/property-viewing-calendar-export
       - feat/property-viewing-reschedule
+      - feat/market-listing-management
   pull_request:
     branches:
       - main
@@ -30,6 +31,7 @@ on:
       - feat/property-customer-slot-booking
       - feat/property-viewing-calendar-export
       - feat/property-viewing-reschedule
+      - feat/market-listing-management
 
 permissions:
   contents: read
