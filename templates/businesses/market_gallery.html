@@ -1,0 +1,51 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Photo gallery · {{ listing.title }}{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1050px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · PUBLIC PHOTO GALLERY</p>
+  <h1>{{ listing.title }}</h1>
+  <p>{{ listing.city or '' }}{% if listing.city and listing.country_code %} · {% endif %}{{ listing.country_code or '' }}</p>
+  <div class="glass-card" style="padding:1.3rem;border-radius:18px;margin:1rem 0;">
+    <h2>Add product or service photos</h2>
+    <p>JPG, PNG or WebP · up to 8 MB each · maximum eight photos per listing. Images are decoded and re-encoded to remove EXIF metadata. Gallery photos are public; upload only images you own or have permission to publish. Do not include private documents, personal contact details or sensitive information.</p>
+    {% if listing.status != 'published' or business.visibility != 'public' %}
+      <p class="caption">Publish this listing and make the business profile public before adding public gallery photos.</p>
+    {% elif images|length >= 8 %}
+      <p class="caption">This listing has reached its eight-photo limit. Remove a photo before adding another.</p>
+    {% else %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('market.upload_market_listing_image', slug=business.slug, listing_id=listing.id) }}" style="display:grid;gap:.8rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Photo<input type="file" name="listing_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></label>
+        <label>Accessible photo description<input name="alt_text" maxlength="250" placeholder="Describe the product or service shown"></label>
+        <label><input type="checkbox" name="make_cover" value="1"> Set as cover photo</label>
+        <button class="btn btn-primary" type="submit">Add photo to public gallery</button>
+      </form>
+    {% endif %}
+  </div>
+  <h2>Gallery · {{ images|length }} / 8</h2>
+  {% if images %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;">
+      {% for image in images %}
+        <article class="glass-card" style="padding:1rem;border-radius:16px;">
+          <img src="{{ image.url }}" alt="{{ image.alt_text or listing.title }}" loading="lazy" decoding="async" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;">
+          <p><strong>{{ 'Cover photo' if image.is_cover else 'Gallery photo' }}</strong></p>
+          <p>{{ image.alt_text or image.original_filename }}</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            {% if not image.is_cover %}
+              <form method="post" action="{{ url_for('market.make_market_listing_image_cover', slug=business.slug, listing_id=listing.id, image_id=image.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn" type="submit">Make cover</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('market.remove_market_listing_image', slug=business.slug, listing_id=listing.id, image_id=image.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn" type="submit">Remove photo</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}<p>No gallery photos have been added.</p>{% endif %}
+  <p style="margin-top:1rem;"><a href="{{ url_for('market.business_listings', slug=business.slug) }}">← Back to business listings</a></p>
+</section>
+{% endblock %}
