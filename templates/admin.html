@@ -38,6 +38,9 @@
             <article><span>Open safety reports</span><strong>{{ metrics['open_reports'] }}</strong></article>
             <article><span>Live Pulses</span><strong>{{ metrics['live_pulses'] }}</strong></article>
         </section>
+        <section class="admin-section" aria-label="Property evidence review">
+            <p><a class="admin-view-link" href="{{ url_for('property.admin_property_verification') }}">Review property evidence →</a></p>
+        </section>
 
         <section class="admin-section" aria-labelledby="reports-title">
             <div class="admin-section-heading">
