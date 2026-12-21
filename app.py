@@ -1703,8 +1703,8 @@ def global_search():
                  (COALESCE(p.privacy, 'public') = 'public'
                   AND COALESCE(u.privacy_default, 'public') = 'public')
                  OR p.user_id = ?
-                 OR (COALESCE(p.privacy, 'public') = 'followers'
-                     AND EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id))
+                 OR (EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id)
+                     AND COALESCE(p.privacy, 'public') IN ('public', 'followers'))
              )
              AND (LOWER(COALESCE(p.caption, '')) LIKE ?
                   OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
