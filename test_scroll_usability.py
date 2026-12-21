@@ -9,10 +9,10 @@ def test_feed_uses_natural_document_scrolling_on_desktop_and_mobile():
     responsive_css = Path("static/zrydy-responsive-overrides.css").read_text(encoding="utf-8")
     theme_js = Path("static/theme.js").read_text(encoding="utf-8")
 
-    assert "overflow-y:auto !important" in feed_css
+    assert "overflow-y:auto!important" in responsive_css
     assert "touch-action:pan-y pinch-zoom" in responsive_css
-    assert "overflow-y:visible !important" in responsive_css
-    assert "scroll-behavior:auto" in feed_css
+    assert "overflow-y:visible!important" in responsive_css
+    assert "scroll-snap-type:y proximity" in responsive_css
     # Wheel and touch gestures must remain native; only keyboard shortcuts may
     # offer optional post-to-post navigation.
     assert "addEventListener('wheel'" not in theme_js
