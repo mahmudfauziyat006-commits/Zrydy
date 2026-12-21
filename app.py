@@ -1300,7 +1300,7 @@ def viewer_can_access_post_media(post, viewer_id):
     owner_id = post['user_id']
     if viewer_id == owner_id:
         return True
-    if post['draft'] if 'draft' in post.keys() else False:
+    if 'draft' in post.keys() and post['draft']:
         return False
     db = get_db()
     if viewer_id and db.execute(
@@ -3110,9 +3110,6 @@ def create_post():
             abort(404)
 
     existing_record = existing_post or existing_draft
-    account = get_user_by_id(session['user_id'])
-    account_is_private = bool(account and account['privacy_default'] == 'private')
-    post_media_scope = 'private' if privacy != 'public' or account_is_private else 'public'
     editor_url = (
         url_for('edit_own_post', post_id=existing_post['id']) if existing_post
         else url_for('edit_draft', post_id=existing_draft['id']) if existing_draft
@@ -3127,6 +3124,9 @@ def create_post():
     privacy = request.form.get('privacy', 'public').strip()
     if privacy not in {'public', 'circle', 'private'}:
         privacy = 'public'
+    account = get_user_by_id(session['user_id'])
+    account_is_private = bool(account and account['privacy_default'] == 'private')
+    post_media_scope = 'private' if privacy != 'public' or account_is_private else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_record['media_path'] or '') if existing_record else ''
