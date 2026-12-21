@@ -1817,7 +1817,7 @@ def mall_ai_resolve():
             if label == 'Notifications':
                 url = url_for('messages') + '#notifications'
             return jsonify({'url': url, 'label': label, 'message': message})
-    search_query = re.sub(r'^(?:search(?: for)?|find|look for|show me)\\s+', '', query, flags=re.IGNORECASE).strip() or query
+    search_query = re.sub(r'^(?:search(?: for)?|find|look for|show me)\s+', '', query, flags=re.IGNORECASE).strip() or query
     return jsonify({
         'url': url_for('global_search', q=search_query),
         'label': 'Search results',
