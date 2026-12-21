@@ -519,8 +519,7 @@ def update_market_service_review(db, customer_id: int, review_id: int,
     cursor = db.execute(
         """UPDATE business_service_reviews
            SET rating = ?, body = ?, updated_at = CURRENT_TIMESTAMP
-           WHERE id = ? AND customer_id = ?
-             AND created_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'""",
+           WHERE id = ? AND customer_id = ?""",
         (review["rating"], review["body"], review_id, customer_id),
     )
     db.commit()
@@ -634,6 +633,22 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
         )"""
     )
     db.execute(
+        f"""CREATE TABLE IF NOT EXISTS business_service_reviews (
+            id {identity},
+            booking_id INTEGER NOT NULL UNIQUE REFERENCES business_service_bookings(id) ON DELETE CASCADE,
+            listing_id INTEGER NOT NULL REFERENCES business_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            customer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            body VARCHAR(2000) NOT NULL DEFAULT '',
+            business_response VARCHAR(2000) NOT NULL DEFAULT '',
+            responded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            responded_at TIMESTAMP,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
         f"""CREATE TABLE IF NOT EXISTS business_listing_images (
             id {identity},
             listing_id INTEGER NOT NULL REFERENCES business_listings(id) ON DELETE CASCADE,
@@ -659,6 +674,8 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
         "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_org_status_time ON business_service_bookings (organisation_id, status, requested_start_utc)",
         "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_customer_time ON business_service_bookings (customer_id, requested_start_utc)",
         "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_listing_status_time ON business_service_bookings (listing_id, status, requested_start_utc)",
+        "CREATE INDEX IF NOT EXISTS ix_market_reviews_listing_created ON business_service_reviews (listing_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_market_reviews_org_created ON business_service_reviews (organisation_id, created_at)",
     ):
         db.execute(statement)
     db.commit()
