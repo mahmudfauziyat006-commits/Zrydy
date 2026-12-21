@@ -13,7 +13,7 @@
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">Zrydy</a>
         <form class="search-form" action="{{ url_for('friends') }}" method="GET">
-            <input type="search" name="q" value="{{ query }}" placeholder="Find people on Zrydy" aria-label="Find people">
+            <input type="search" name="q" value="{{ query }}" placeholder="Find people on Zrydy" aria-label="Find people" enterkeyhint="search">
         </form>
         <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('messages') }}">Messages</a><button type="button" data-theme-toggle>Light mode</button></div>
     </nav>
@@ -23,7 +23,7 @@
             <h1>Friends and connections</h1>
             <p>Find people, reconnect, and grow your circle.</p>
             <form class="friends-search" method="GET" action="{{ url_for('friends') }}">
-                <input type="search" name="q" value="{{ query }}" placeholder="Search names or usernames">
+                <input type="search" name="q" value="{{ query }}" placeholder="Search names or usernames" aria-label="Search friends by name or username" enterkeyhint="search">
                 <button type="submit">Search</button>
                 {% if query %}<a href="{{ url_for('friends') }}">Clear</a>{% endif %}
             </form>
