@@ -28,8 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
-LEGAL_TERMS_VERSION = '2026-12-21-v1'
-LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
+LEGAL_TERMS_VERSION = '2026-12-21-v2'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v2'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
@@ -1293,17 +1293,151 @@ def notifications():
     })
 
 
+def viewer_can_access_post_media(post, viewer_id):
+    """Enforce post audience, private-account and block rules for direct media URLs."""
+    if post is None or (post['is_suspended'] if 'is_suspended' in post.keys() else False):
+        return False
+    owner_id = post['user_id']
+    if viewer_id == owner_id:
+        return True
+    if 'draft' in post.keys() and post['draft']:
+        return False
+    db = get_db()
+    if viewer_id and db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?) LIMIT 1''',
+        (viewer_id, owner_id, owner_id, viewer_id),
+    ).fetchone():
+        return False
+    following = bool(viewer_id and db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, owner_id),
+    ).fetchone())
+    account_privacy = post['privacy_default'] or 'public'
+    post_privacy = post['privacy'] or 'public'
+    if account_privacy == 'private' and not following:
+        return False
+    if post_privacy == 'public':
+        return account_privacy != 'private' or following
+    if post_privacy in {'circle', 'followers'}:
+        return following
+    return False
+
+
+def viewer_can_access_story_media(story, viewer_id):
+    """Stories follow account privacy and expire even when someone knows a media URL."""
+    if story is None or (story['is_suspended'] if 'is_suspended' in story.keys() else False):
+        return False
+    owner_id = story['user_id']
+    if viewer_id == owner_id:
+        return True
+    db = get_db()
+    if viewer_id and db.execute(
+        '''SELECT 1 FROM blocks
+           WHERE (blocker_id = ? AND blocked_id = ?)
+              OR (blocker_id = ? AND blocked_id = ?) LIMIT 1''',
+        (viewer_id, owner_id, owner_id, viewer_id),
+    ).fetchone():
+        return False
+    if story['privacy_default'] == 'private':
+        return bool(viewer_id and db.execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, owner_id),
+        ).fetchone())
+    return True
+
+
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
-    if is_storage_key(filename, 'public'):
-        if not media_storage.enabled:
+    db = get_db()
+    viewer_id = session.get('user_id', 0)
+    post = db.execute(
+        '''SELECT p.id, p.user_id, p.privacy, p.draft,
+                  u.privacy_default, u.is_suspended
+           FROM posts p JOIN users u ON u.id = p.user_id
+           WHERE p.media_path = ? OR p.music_path = ? LIMIT 1''',
+        (filename, filename),
+    ).fetchone()
+    story = db.execute(
+        '''SELECT s.id, s.user_id, s.expires_at,
+                  u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.media_path = ? AND s.expires_at > ? LIMIT 1''',
+        (filename, datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')),
+    ).fetchone()
+    profile_picture = db.execute(
+        'SELECT 1 FROM users WHERE profile_picture = ? LIMIT 1',
+        (filename,),
+    ).fetchone()
+
+    is_public_key = is_storage_key(filename, 'public')
+    is_private_key = is_storage_key(filename, 'private')
+    if post:
+        if not viewer_can_access_post_media(post, viewer_id):
+            abort(404)
+        restricted_audience = (
+            (post['privacy'] or 'public') != 'public'
+            or (post['privacy_default'] or 'public') == 'private'
+        )
+        if is_public_key and restricted_audience:
+            # Legacy public objects cannot be made private by hiding their page link.
+            # Require an owner re-upload so the replacement is stored in the private bucket.
+            abort(404)
+        if is_private_key:
+            if not media_storage.enabled:
+                abort(404)
+            response = redirect(media_storage.signed_private_url(filename), code=302)
+            response.headers['Cache-Control'] = 'private, no-store'
+            return response
+        if is_public_key:
+            if not media_storage.enabled:
+                abort(404)
+            return redirect(media_storage.public_url(filename), code=302)
+        if '/' in filename or secure_filename(filename) != filename:
+            abort(404)
+        response = send_from_directory(app.config['UPLOAD_FOLDER'], filename, max_age=0)
+        if restricted_audience:
+            response.headers['Cache-Control'] = 'private, no-store'
+        return response
+
+    if story:
+        if not viewer_can_access_story_media(story, viewer_id):
+            abort(404)
+        restricted_audience = (story['privacy_default'] or 'public') == 'private'
+        if is_public_key and restricted_audience:
+            abort(404)
+        if is_private_key:
+            if not media_storage.enabled:
+                abort(404)
+            response = redirect(media_storage.signed_private_url(filename), code=302)
+            response.headers['Cache-Control'] = 'private, no-store'
+            return response
+        if is_public_key:
+            if not media_storage.enabled:
+                abort(404)
+            return redirect(media_storage.public_url(filename), code=302)
+        if '/' in filename or secure_filename(filename) != filename:
+            abort(404)
+        response = send_from_directory(app.config['UPLOAD_FOLDER'], filename, max_age=0)
+        if restricted_audience:
+            response.headers['Cache-Control'] = 'private, no-store'
+        return response
+
+    if is_private_key:
+        abort(404)
+    if is_public_key:
+        if not profile_picture or not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(filename), code=302)
-    if '/' in filename:
+    if '/' in filename or secure_filename(filename) != filename:
         abort(404)
-    if get_db().execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
+    if db.execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
-    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    if not profile_picture:
+        # Preserve legacy local uploads that are not linked to posts or stories.
+        return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename, max_age=3600)
 
 
 @app.route('/message-uploads/<path:filename>')
@@ -1840,8 +1974,10 @@ def create_story():
             flash('Stories support images and videos only.', 'error')
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
+        story_owner = get_user_by_id(session['user_id'])
+        story_scope = 'private' if story_owner and story_owner['privacy_default'] == 'private' else 'public'
         try:
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, story_scope, UPLOAD_FOLDER)
         except (MediaStorageError, OSError, ValueError):
             app.logger.exception('Story media upload failed')
             flash('Zrydy could not store that story. Please try again.', 'error')
@@ -1866,10 +2002,12 @@ def view_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, s.expires_at, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or not viewer_can_access_story_media(story, session['user_id']):
         return jsonify({'error': 'Story is no longer available.'}), 404
     existing = db.execute(
         'SELECT 1 FROM story_views WHERE story_id = ? AND user_id = ?',
@@ -2984,6 +3122,9 @@ def create_post():
     privacy = request.form.get('privacy', 'public').strip()
     if privacy not in {'public', 'circle', 'private'}:
         privacy = 'public'
+    account = get_user_by_id(session['user_id'])
+    account_is_private = bool(account and account['privacy_default'] == 'private')
+    post_media_scope = 'private' if privacy != 'public' or account_is_private else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_record['media_path'] or '') if existing_record else ''
@@ -3004,6 +3145,12 @@ def create_post():
     saved_remote_keys = []
 
     try:
+        if media_storage.enabled and post_media_scope == 'private':
+            if is_storage_key(existing_media_path, 'public') and not (media and media.filename):
+                raise ValueError('This post still uses publicly stored media. Upload the photo or video again to move it into private storage before saving a restricted audience.')
+            if is_storage_key(existing_music_path, 'public') and not (soundtrack and soundtrack.filename):
+                raise ValueError('This post still uses a publicly stored soundtrack. Upload the soundtrack again to move it into private storage before saving a restricted audience.')
+
         if media and media.filename:
             safe_name = secure_filename(media.filename)
             extension = Path(safe_name).suffix.lower()
@@ -3019,9 +3166,9 @@ def create_post():
             media.stream.seek(0)
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, post_media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', media_path))
+                saved_remote_keys.append((post_media_scope, media_path))
             else:
                 saved_paths.append(UPLOAD_FOLDER / media_path)
 
@@ -3029,9 +3176,9 @@ def create_post():
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
-            music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
+            music_path = save_media_upload(soundtrack, post_media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', music_path))
+                saved_remote_keys.append((post_media_scope, music_path))
             else:
                 saved_paths.append(UPLOAD_FOLDER / music_path)
 
@@ -3113,7 +3260,8 @@ def create_post():
     for previous, current in ((old_media_path, media_path), (old_music_path, music_path)):
         if previous and previous != current:
             try:
-                delete_stored_media('public', previous, UPLOAD_FOLDER)
+                previous_scope = 'private' if is_storage_key(previous, 'private') else 'public'
+                delete_stored_media(previous_scope, previous, UPLOAD_FOLDER)
             except (OSError, MediaStorageError):
                 app.logger.warning('Could not remove replaced post media: %s', previous)
 
