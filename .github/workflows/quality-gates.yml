@@ -19,6 +19,7 @@ on:
       - feat/market-service-bookings
       - feat/market-verified-reviews
       - feat/market-review-moderation
+      - feat/mall-ai-universal-search-privacy
   pull_request:
     branches:
       - main
@@ -39,6 +40,7 @@ on:
       - feat/market-listing-gallery
       - feat/market-service-bookings
       - feat/market-verified-reviews
+      - feat/global-search-discovery
 
 permissions:
   contents: read
@@ -109,6 +111,7 @@ jobs:
             test_interactive_features.py::test_active_pulses_hide_users_blocked_in_either_direction \
             test_interactive_features.py::test_search_users_hides_mutually_blocked_and_suspended_members \
             test_discovery_integrity.py \
+            test_mall_ai_privacy_search.py \
             test_creator_camera.py \
             test_creator_post_edit.py \
             test_story_creator_tools.py \
