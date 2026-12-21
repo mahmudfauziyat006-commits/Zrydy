@@ -1714,7 +1714,7 @@ def global_search():
                     OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
              )
            ORDER BY p.created_at DESC, p.id DESC LIMIT 30''',
-        (term, term, term, viewer_id, viewer_id, viewer_id, viewer_id),
+        (viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
     ).fetchall()
 
     # Each business vertical is isolated so a preview with a not-yet-applied
