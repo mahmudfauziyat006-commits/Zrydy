@@ -568,17 +568,14 @@ def respond_to_market_review(db, organisation_id: int, review_id: int,
 
 def create_market_review_report(db, review_id: int, reporter_id: int,
                                 reason: str, details: str = "") -> bool:
-    try:
-        db.execute(
-            """INSERT INTO business_service_review_reports
-               (review_id, reporter_id, reason, details) VALUES (?, ?, ?, ?)""",
-            (review_id, reporter_id, reason, details),
-        )
-        db.commit()
-        return True
-    except Exception:
-        db.rollback()
-        raise
+    row = db.execute(
+        """INSERT INTO business_service_review_reports
+           (review_id, reporter_id, reason, details) VALUES (?, ?, ?, ?)
+           ON CONFLICT (review_id, reporter_id) DO NOTHING RETURNING id""",
+        (review_id, reporter_id, reason, details),
+    ).fetchone()
+    db.commit()
+    return row is not None
 
 
 def list_public_market_reviews(db, listing_id: int):
