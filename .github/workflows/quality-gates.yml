@@ -20,6 +20,7 @@ on:
       - preview/property-reschedule-market-edit
       - preview/market-listing-gallery
       - preview/market-verified-reviews
+      - preview/market-review-moderation
   pull_request:
     branches:
       - feature/free-supabase-media-storage
