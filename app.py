@@ -28,6 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
+LEGAL_TERMS_VERSION = '2026-12-21-v1'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
@@ -239,6 +241,33 @@ def protect_state_changing_requests():
     return None
 
 
+@app.before_request
+def require_current_legal_acceptance():
+    if app.testing or not session.get('user_id'):
+        return None
+    if request.endpoint in {
+        'static', 'login', 'signup', 'logout', 'health',
+        'terms_page', 'privacy_page', 'legal_accept_page',
+    }:
+        return None
+    try:
+        accepted = get_db().execute(
+            '''SELECT terms_version, privacy_version FROM user_legal_acceptances
+               WHERE user_id = ?''',
+            (session['user_id'],),
+        ).fetchone()
+    except Exception:
+        app.logger.exception('Could not verify legal acceptance')
+        return redirect(url_for('legal_accept_page'))
+    if (
+        accepted is None
+        or accepted['terms_version'] != LEGAL_TERMS_VERSION
+        or accepted['privacy_version'] != LEGAL_PRIVACY_VERSION
+    ):
+        return redirect(url_for('legal_accept_page'))
+    return None
+
+
 @app.after_request
 def add_security_headers(response):
     csrf_value = session.get('_csrf_token', '')
@@ -350,6 +379,19 @@ def close_db(_exception):
     db = getattr(g, '_database', None)
     if db is not None:
         db.close()
+
+
+def ensure_legal_acceptance_schema():
+    db = get_db()
+    db.execute(
+        '''CREATE TABLE IF NOT EXISTS user_legal_acceptances (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            terms_version VARCHAR(32) NOT NULL,
+            privacy_version VARCHAR(32) NOT NULL,
+            accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )'''
+    )
+    db.commit()
 
 
 def harden_legacy_admin(db):
@@ -1326,6 +1368,9 @@ def health():
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
+        if not app.testing and request.form.get('accept_terms') != 'yes':
+            flash('You must agree to the Terms and Conditions and acknowledge the Privacy Policy to create an account.', 'error')
+            return render_template('index.html'), 400
         signup_ip = f"ip:{request.remote_addr or 'unknown'}"
         if app.config['AUTH_RATE_LIMITS_ENABLED']:
             if rate_limit_exceeded('signup-ip', [signup_ip], 20, 3600):
@@ -1365,6 +1410,17 @@ def signup():
         db.commit()
 
         user = get_user_by_username(username)
+        ensure_legal_acceptance_schema()
+        db.execute(
+            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+               VALUES (?, ?, ?)
+               ON CONFLICT (user_id) DO UPDATE SET
+                 terms_version = excluded.terms_version,
+                 privacy_version = excluded.privacy_version,
+                 accepted_at = CURRENT_TIMESTAMP''',
+            (user['id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+        )
+        db.commit()
         session.clear()
         session['user_id'] = user['id']
         session['username'] = user['username']
@@ -3556,6 +3612,30 @@ def privacy_page():
     return render_template('privacy.html')
 
 
+@app.route('/legal/accept', methods=['GET', 'POST'])
+@login_required
+def legal_accept_page():
+    if request.method == 'POST':
+        if request.form.get('accept_terms') != 'yes':
+            flash('Please accept the current Terms and Privacy Policy to continue.', 'error')
+            return render_template('legal_accept.html'), 400
+        ensure_legal_acceptance_schema()
+        db = get_db()
+        db.execute(
+            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+               VALUES (?, ?, ?)
+               ON CONFLICT (user_id) DO UPDATE SET
+                 terms_version = excluded.terms_version,
+                 privacy_version = excluded.privacy_version,
+                 accepted_at = CURRENT_TIMESTAMP''',
+            (session['user_id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+        )
+        db.commit()
+        flash('Your acceptance has been saved.', 'success')
+        return redirect(url_for('dashboard'))
+    return render_template('legal_accept.html')
+
+
 @app.route('/support')
 def support_page():
     return info_page('Support', 'Support', 'Phone: <a href="tel:08113373935">08113373935</a>')
@@ -3606,6 +3686,7 @@ register_property_routes(app, get_db, login_required)
 
 init_db()
 with app.app_context():
+    ensure_legal_acceptance_schema()
     ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
     ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
     ensure_careers_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
