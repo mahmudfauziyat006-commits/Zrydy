@@ -1789,7 +1789,11 @@ def mall_ai_resolve():
         (('friends', 'people', 'find people', 'members', 'users'), 'friends', 'Friends', 'Open the people directory to find members.'),
         (('messages', 'message', 'chat', 'inbox', 'dm'), 'messages', 'Messages', 'Open your inbox and conversations.'),
         (('notifications', 'alerts', 'updates'), 'messages', 'Notifications', 'Open your notifications.'),
-        (('profile', 'my account', 'my posts', 'saved posts', 'drafts'), 'me', 'My profile', 'Open your profile and account activity.'),
+        (('saved posts', 'saved items', 'bookmarks'), 'dashboard', 'Saved posts', 'Open your saved posts.'),
+        (('drafts', 'my drafts'), 'me', 'Drafts', 'Open your saved drafts.'),
+        (('profile', 'my account', 'my posts', 'my profile'), 'me', 'My profile', 'Open your profile and account activity.'),
+        (('privacy policy', 'data policy'), 'privacy_page', 'Privacy Policy', 'Read the Zrydy Privacy Policy.'),
+        (('terms', 'terms and conditions'), 'terms_page', 'Terms and Conditions', 'Read the Zrydy Terms and Conditions.'),
         (('settings', 'privacy settings', 'security', 'password', 'account settings'), 'settings_page', 'Settings', 'Open your account and privacy settings.'),
         (('create post', 'upload', 'publish', 'creator', 'new post'), 'create_post', 'Create a post', 'Open the post creator.'),
         (('stories', 'story'), 'dashboard', 'Stories', 'Jump to Stories on your home feed.'),
@@ -1801,7 +1805,11 @@ def mall_ai_resolve():
     for phrases, endpoint, label, message in destinations:
         if any(phrase in normalized for phrase in phrases):
             values = {'feed': 'following'} if label == 'Following feed' else (
-                {'feed': 'trending'} if label == 'Explore' else {}
+                {'feed': 'trending'} if label == 'Explore' else (
+                    {'feed': 'saved'} if label == 'Saved posts' else (
+                        {'section': 'drafts'} if label == 'Drafts' else {}
+                    )
+                )
             )
             url = url_for(endpoint, **values)
             if label == 'Stories':
@@ -1809,8 +1817,9 @@ def mall_ai_resolve():
             if label == 'Notifications':
                 url = url_for('messages') + '#notifications'
             return jsonify({'url': url, 'label': label, 'message': message})
+    search_query = re.sub(r'^(?:search(?: for)?|find|look for|show me)\\s+', '', query, flags=re.IGNORECASE).strip() or query
     return jsonify({
-        'url': url_for('global_search', q=query),
+        'url': url_for('global_search', q=search_query),
         'label': 'Search results',
         'message': 'I searched Zrydy for related people and posts.',
     })
