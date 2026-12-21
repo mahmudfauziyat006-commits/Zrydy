@@ -1329,8 +1329,6 @@ def viewer_can_access_story_media(story, viewer_id):
     """Stories follow account privacy and expire even when someone knows a media URL."""
     if story is None or (story['is_suspended'] if 'is_suspended' in story.keys() else False):
         return False
-    if story['expires_at'] <= datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S'):
-        return False
     owner_id = story['user_id']
     if viewer_id == owner_id:
         return True
@@ -1365,8 +1363,8 @@ def uploaded_file(filename):
         '''SELECT s.id, s.user_id, s.expires_at,
                   u.privacy_default, u.is_suspended
            FROM stories s JOIN users u ON u.id = s.user_id
-           WHERE s.media_path = ? LIMIT 1''',
-        (filename,),
+           WHERE s.media_path = ? AND s.expires_at > ? LIMIT 1''',
+        (filename, datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')),
     ).fetchone()
     profile_picture = db.execute(
         'SELECT 1 FROM users WHERE profile_picture = ? LIMIT 1',
