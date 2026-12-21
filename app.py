@@ -1748,6 +1748,20 @@ def global_search():
         job_rows = []
 
     try:
+        business_rows = db.execute(
+            '''SELECT o.id, o.name, o.slug, o.business_type, o.description, o.country_code
+               FROM business_organisations o
+               WHERE o.visibility = 'public'
+                 AND (LOWER(o.name) LIKE ? OR LOWER(o.business_type) LIKE ?
+                      OR LOWER(o.description) LIKE ?)
+               ORDER BY LOWER(o.name) ASC LIMIT 20''',
+            (term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query public business profiles')
+        business_rows = []
+
+    try:
         property_rows = db.execute(
             '''SELECT p.id, p.title, p.transaction_type, p.property_type,
                       p.description, p.city, p.country_code, p.price_amount,
@@ -1774,6 +1788,58 @@ def global_search():
         listings=[dict(row) for row in listing_rows],
         jobs=[dict(row) for row in job_rows],
         properties=[dict(row) for row in property_rows],
+        businesses=[dict(row) for row in business_rows],
+    )
+
+
+@app.route('/business/<slug>')
+def public_business_profile(slug):
+    """Public-facing business page; private and unlisted organisations stay hidden."""
+    db = get_db()
+    business = db.execute(
+        '''SELECT id, name, slug, business_type, description, website, country_code
+           FROM business_organisations
+           WHERE slug = ? AND visibility = 'public' LIMIT 1''',
+        (slug,),
+    ).fetchone()
+    if business is None:
+        abort(404)
+    business = dict(business)
+    try:
+        listings = [dict(row) for row in db.execute(
+            '''SELECT id, title, listing_type, category, description
+               FROM business_listings
+               WHERE organisation_id = ? AND status = 'published'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        listings = []
+    try:
+        jobs = [dict(row) for row in db.execute(
+            '''SELECT id, title, job_type, location, workplace
+               FROM career_jobs
+               WHERE organisation_id = ? AND status = 'published'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        jobs = []
+    try:
+        properties = [dict(row) for row in db.execute(
+            '''SELECT id, title, transaction_type, property_type, city,
+                      price_amount, price_currency, price_period
+               FROM property_listings
+               WHERE organisation_id = ? AND status = 'published'
+                 AND verification_status <> 'rejected'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        properties = []
+    return render_template(
+        'public_business.html', business=business,
+        listings=listings, jobs=jobs, properties=properties,
     )
 
 
