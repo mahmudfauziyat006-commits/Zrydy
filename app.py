@@ -1976,8 +1976,10 @@ def create_story():
             flash('Stories support images and videos only.', 'error')
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
+        story_owner = get_user_by_id(session['user_id'])
+        story_scope = 'private' if story_owner and story_owner['privacy_default'] == 'private' else 'public'
         try:
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, story_scope, UPLOAD_FOLDER)
         except (MediaStorageError, OSError, ValueError):
             app.logger.exception('Story media upload failed')
             flash('Zrydy could not store that story. Please try again.', 'error')
@@ -2002,10 +2004,12 @@ def view_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, s.expires_at, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or not viewer_can_access_story_media(story, session['user_id']):
         return jsonify({'error': 'Story is no longer available.'}), 404
     existing = db.execute(
         'SELECT 1 FROM story_views WHERE story_id = ? AND user_id = ?',
