@@ -329,7 +329,7 @@ def create_market_notification(db, user_id: int, actor_id: int,
 def list_market_business_notification_recipients(db, organisation_id: int):
     return db.execute(
         """SELECT user_id FROM business_memberships
-           WHERE organisation_id = ? AND role IN ('owner', 'admin')""",
+           WHERE organisation_id = ? AND role IN ('owner', 'admin', 'editor')""",
         (organisation_id,),
     ).fetchall()
 
@@ -460,6 +460,17 @@ def cancel_market_service_booking(db, customer_id: int, booking_id: int) -> bool
 
 def complete_market_service_booking(db, organisation_id: int, booking_id: int,
                                     actor_id: int) -> bool:
+    from datetime import datetime, timedelta, timezone
+    booking = get_market_service_booking_for_business(db, organisation_id, booking_id)
+    if booking is None or booking["status"] != "confirmed":
+        return False
+    start = booking["requested_start_utc"]
+    if isinstance(start, str):
+        start = datetime.fromisoformat(start.replace("Z", "+00:00"))
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if start.astimezone(timezone.utc) + timedelta(minutes=int(booking["duration_minutes"])) > datetime.now(timezone.utc):
+        return False
     cursor = db.execute(
         """UPDATE business_service_bookings
            SET status = 'completed', responded_by = ?, responded_at = CURRENT_TIMESTAMP,
