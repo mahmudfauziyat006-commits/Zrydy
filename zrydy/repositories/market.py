@@ -305,6 +305,136 @@ def respond_to_market_enquiry(db, organisation_id: int, enquiry_id: int, user_id
     return cursor.rowcount > 0
 
 
+def create_market_service_booking(db, listing, customer_id: int,
+                                  booking: dict[str, object]) -> int:
+    row = db.execute(
+        """INSERT INTO business_service_bookings
+           (listing_id, organisation_id, customer_id, requested_start_utc,
+            customer_timezone, duration_minutes, customer_message)
+           VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+        (listing["id"], listing["organisation_id"], customer_id,
+         booking["requested_start_utc"], booking["customer_timezone"],
+         booking["duration_minutes"], booking["customer_message"]),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def list_market_service_bookings_for_business(db, organisation_id: int):
+    return db.execute(
+        """SELECT b.*, l.title AS listing_title, l.slug AS listing_slug,
+                  u.username AS customer_username, u.full_name AS customer_name
+           FROM business_service_bookings b
+           JOIN business_listings l ON l.id = b.listing_id
+           JOIN users u ON u.id = b.customer_id
+           WHERE b.organisation_id = ?
+           ORDER BY CASE b.status WHEN 'pending' THEN 0 WHEN 'confirmed' THEN 1
+                    WHEN 'completed' THEN 2 ELSE 3 END,
+                    b.requested_start_utc, b.id DESC""",
+        (organisation_id,),
+    ).fetchall()
+
+
+def list_market_service_bookings_for_customer(db, customer_id: int):
+    return db.execute(
+        """SELECT b.*, l.title AS listing_title, l.slug AS listing_slug,
+                  o.name AS business_name, o.slug AS business_slug
+           FROM business_service_bookings b
+           JOIN business_listings l ON l.id = b.listing_id
+           JOIN business_organisations o ON o.id = b.organisation_id
+           WHERE b.customer_id = ?
+           ORDER BY b.requested_start_utc DESC, b.id DESC""",
+        (customer_id,),
+    ).fetchall()
+
+
+def get_market_service_booking_for_business(db, organisation_id: int, booking_id: int):
+    return db.execute(
+        "SELECT * FROM business_service_bookings WHERE organisation_id = ? AND id = ?",
+        (organisation_id, booking_id),
+    ).fetchone()
+
+
+def get_market_service_booking_for_customer(db, customer_id: int, booking_id: int):
+    return db.execute(
+        "SELECT * FROM business_service_bookings WHERE customer_id = ? AND id = ?",
+        (customer_id, booking_id),
+    ).fetchone()
+
+
+def update_market_service_booking_status(db, organisation_id: int, booking_id: int,
+                                         actor_id: int, new_status: str) -> str:
+    booking = get_market_service_booking_for_business(db, organisation_id, booking_id)
+    if booking is None or booking["status"] != "pending":
+        return "unavailable"
+    # Lock the listing row before checking for overlapping confirmed appointments.
+    db.execute(
+        "UPDATE business_listings SET id = id WHERE id = ? AND organisation_id = ?",
+        (booking["listing_id"], organisation_id),
+    )
+    if new_status == "confirmed":
+        rows = db.execute(
+            """SELECT id, requested_start_utc, duration_minutes
+               FROM business_service_bookings
+               WHERE listing_id = ? AND organisation_id = ? AND status = 'confirmed'
+               AND id <> ?""",
+            (booking["listing_id"], organisation_id, booking_id),
+        ).fetchall()
+        from datetime import datetime, timedelta, timezone
+        requested = booking["requested_start_utc"]
+        if isinstance(requested, str):
+            requested = datetime.fromisoformat(requested.replace("Z", "+00:00"))
+        if requested.tzinfo is None:
+            requested = requested.replace(tzinfo=timezone.utc)
+        requested = requested.astimezone(timezone.utc)
+        requested_end = requested + timedelta(minutes=int(booking["duration_minutes"]))
+        for existing in rows:
+            existing_start = existing["requested_start_utc"]
+            if isinstance(existing_start, str):
+                existing_start = datetime.fromisoformat(existing_start.replace("Z", "+00:00"))
+            if existing_start.tzinfo is None:
+                existing_start = existing_start.replace(tzinfo=timezone.utc)
+            existing_start = existing_start.astimezone(timezone.utc)
+            existing_end = existing_start + timedelta(minutes=int(existing["duration_minutes"]))
+            if requested < existing_end and existing_start < requested_end:
+                db.rollback()
+                return "conflict"
+    cursor = db.execute(
+        """UPDATE business_service_bookings
+           SET status = ?, responded_by = ?, responded_at = CURRENT_TIMESTAMP,
+               confirmed_at = CASE WHEN ? = 'confirmed' THEN CURRENT_TIMESTAMP ELSE confirmed_at END,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND organisation_id = ? AND status = 'pending'""",
+        (new_status, actor_id, new_status, booking_id, organisation_id),
+    )
+    db.commit()
+    return new_status if cursor.rowcount else "unavailable"
+
+
+def cancel_market_service_booking(db, customer_id: int, booking_id: int) -> bool:
+    cursor = db.execute(
+        """UPDATE business_service_bookings
+           SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND customer_id = ? AND status IN ('pending', 'confirmed')""",
+        (booking_id, customer_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def complete_market_service_booking(db, organisation_id: int, booking_id: int,
+                                    actor_id: int) -> bool:
+    cursor = db.execute(
+        """UPDATE business_service_bookings
+           SET status = 'completed', responded_by = ?, responded_at = CURRENT_TIMESTAMP,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND organisation_id = ? AND status = 'confirmed'""",
+        (actor_id, booking_id, organisation_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
 def ensure_market_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
     db.execute(
@@ -340,6 +470,25 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
         )"""
     )
     db.execute(
+        f"""CREATE TABLE IF NOT EXISTS business_service_bookings (
+            id {identity},
+            listing_id INTEGER NOT NULL REFERENCES business_listings(id) ON DELETE CASCADE,
+            organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
+            customer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            requested_start_utc TIMESTAMP NOT NULL,
+            customer_timezone VARCHAR(64) NOT NULL,
+            duration_minutes INTEGER NOT NULL CHECK (duration_minutes IN (30, 60, 90, 120)),
+            customer_message VARCHAR(1000) NOT NULL,
+            status VARCHAR(12) NOT NULL DEFAULT 'pending'
+              CHECK (status IN ('pending', 'confirmed', 'declined', 'cancelled', 'completed')),
+            responded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            responded_at TIMESTAMP,
+            confirmed_at TIMESTAMP,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
         f"""CREATE TABLE IF NOT EXISTS business_listing_images (
             id {identity},
             listing_id INTEGER NOT NULL REFERENCES business_listings(id) ON DELETE CASCADE,
@@ -362,6 +511,9 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
         "CREATE INDEX IF NOT EXISTS ix_business_listings_public ON business_listings (status, published_at)",
         "CREATE INDEX IF NOT EXISTS ix_business_inquiries_org_status ON business_inquiries (organisation_id, status, created_at)",
         "CREATE INDEX IF NOT EXISTS ix_business_inquiries_sender ON business_inquiries (sender_user_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_org_status_time ON business_service_bookings (organisation_id, status, requested_start_utc)",
+        "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_customer_time ON business_service_bookings (customer_id, requested_start_utc)",
+        "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_listing_status_time ON business_service_bookings (listing_id, status, requested_start_utc)",
     ):
         db.execute(statement)
     db.commit()
