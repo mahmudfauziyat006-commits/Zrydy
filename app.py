@@ -2356,11 +2356,18 @@ def view_profile(user_id):
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
            FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
-             AND (COALESCE(p.privacy, 'public') = 'public' OR ? = ? OR EXISTS (
-                 SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id
-             ))
+             AND (
+                 p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'public'
+                     AND (? = 'public' OR EXISTS (
+                         SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id
+                     )))
+                 OR (COALESCE(p.privacy, 'public') = 'followers' AND EXISTS (
+                     SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id
+                 ))
+             )
            ORDER BY p.created_at DESC''',
-        (user_id, viewer_id, user_id, viewer_id),
+        (user_id, viewer_id, user['privacy_default'], viewer_id, viewer_id),
     ).fetchall()
     reposts = db.execute(
         '''SELECT p.*, u.username, u.full_name, u.profile_picture,
