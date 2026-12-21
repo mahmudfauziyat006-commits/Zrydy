@@ -76,4 +76,5 @@ jobs:
             test_feed_recommendations.py \
             test_username_change_notifications.py \
             test_scroll_usability.py \
-            test_global_search_mall_ai_privacy.py
+            test_global_search_mall_ai_privacy.py \
+            test_global_responsive_shell.py
