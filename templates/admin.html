@@ -39,6 +39,13 @@
             <article><span>Live Pulses</span><strong>{{ metrics['live_pulses'] }}</strong></article>
         </section>
 
+        <section class="admin-section" aria-label="Market review moderation">
+            <div class="admin-section-heading">
+                <div><p class="eyebrow">ZRYDY MARKET</p><h2>Customer review moderation</h2></div>
+                <a class="admin-action-link" href="{{ url_for('market.admin_market_reviews') }}">Open review report queue ↗</a>
+            </div>
+        </section>
+
         <section class="admin-section" aria-labelledby="reports-title">
             <div class="admin-section-heading">
                 <div><p class="eyebrow">TRUST & SAFETY</p><h2 id="reports-title">Report queue</h2></div>
