@@ -21,6 +21,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/free-supabase-media-storage
       - feat/business-profiles-team-foundation
       - feat/market-listings-customer-enquiries
       - feat/careers-jobs-applications
