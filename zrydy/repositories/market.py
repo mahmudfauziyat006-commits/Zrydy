@@ -532,7 +532,7 @@ def get_market_review_summary(db, listing_id: int):
            FROM business_service_reviews r
            JOIN business_listings l ON l.id = r.listing_id
            JOIN business_organisations o ON o.id = r.organisation_id
-           WHERE r.listing_id = ? AND l.status = 'published' AND o.visibility = 'public'""",
+           WHERE r.listing_id = ? AND r.status = 'published' AND l.status = 'published' AND o.visibility = 'public'""",
         (listing_id,),
     ).fetchone()
     return {"review_count": int(row["review_count"] or 0),
