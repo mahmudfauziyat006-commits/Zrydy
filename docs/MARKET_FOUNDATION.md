@@ -44,3 +44,17 @@ The migration is additive and has a downgrade ownership marker. App startup sche
 - Gallery images use the existing public Supabase Storage bucket in production; local files are used only in development.
 - Public gallery images are not private documents. Upload only images the business has permission to publish.
 - Migration `20261219_19` adds the Market gallery image table and indexes.
+
+
+## Service appointment requests
+
+- Customers can request an appointment from a published service listing. Product listings do not accept service bookings.
+- The customer supplies a local date/time and an explicit IANA time zone. The app converts it to UTC for storage and displays it back in the supplied time zone.
+- Requests must be at least two hours ahead and within the next 90 days. Supported durations are 30, 60, 90 and 120 minutes.
+- Nonexistent and ambiguous local times during daylight-saving clock changes are rejected rather than silently shifted.
+- Requests are pending until a business owner/admin/editor with enquiry-management permission confirms or declines them. Customers can cancel pending or confirmed appointments; businesses can mark confirmed work completed.
+- Confirmation is serialized on the listing row and checks for overlapping confirmed appointments on that listing before accepting a request.
+- Customers and business owners/admins receive in-app notifications, respecting existing notification preferences and quiet mode.
+- Booking requests are not payments, orders, or guarantees of availability. No card details or payment data are collected.
+- Requests are rate-limited to five per customer per business per hour.
+- Migration `20261219_20` adds the service booking table and indexes.
