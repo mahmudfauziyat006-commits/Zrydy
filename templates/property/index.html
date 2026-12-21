@@ -53,7 +53,7 @@
     <p class="caption">No map pins are available yet. Businesses can add approximate locations from their property gallery manager.</p>
   {% endif %}
   <form method="get" action="{{ url_for('property.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr repeat(3,minmax(120px,1fr));gap:.7rem;padding:1rem;margin:1rem 0;">
-    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search property, area or business">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search property, area or business" aria-label="Search property, area or business" enterkeyhint="search">
     <select name="transaction"><option value="">Sale, rent or short-let</option><option value="sale" {% if transaction_type == 'sale' %}selected{% endif %}>For sale</option><option value="rent" {% if transaction_type == 'rent' %}selected{% endif %}>For rent</option><option value="shortlet" {% if transaction_type == 'shortlet' %}selected{% endif %}>Short-let</option></select>
     <select name="type"><option value="">Any property type</option>{% for value,label in [('house','House'),('apartment','Apartment'),('land','Land'),('commercial','Commercial'),('office','Office'),('warehouse','Warehouse'),('other','Other')] %}<option value="{{ value }}" {% if property_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
