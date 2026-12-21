@@ -1418,21 +1418,23 @@ def notifications():
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
-    # Post and message media must go through their owner/visibility-checked routes.
-    if is_storage_key(filename, 'private') or '/' in filename:
+    # Private post/message/story objects must use their audience-checked routes.
+    if is_storage_key(filename, 'private'):
         abort(404)
     db = get_db()
     if db.execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
-    # Story media is only served through the expiry- and block-checked story route.
     if db.execute('SELECT 1 FROM stories WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
     if db.execute(
         '''SELECT 1 FROM posts
            JOIN users u ON u.id = posts.user_id
            WHERE (media_path = ? OR music_path = ?)
-             AND (COALESCE(privacy, 'public') != 'public'
-                  OR COALESCE(u.privacy_default, 'public') != 'public')
+             AND (
+                 COALESCE(privacy, 'public') != 'public'
+                 OR COALESCE(u.privacy_default, 'public') != 'public'
+                 OR COALESCE(draft, 0) = 1
+             )
            LIMIT 1''',
         (filename, filename),
     ).fetchone():
@@ -1441,6 +1443,8 @@ def uploaded_file(filename):
         if not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(filename), code=302)
+    if '/' in filename or secure_filename(filename) != filename:
+        abort(404)
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 
@@ -1453,7 +1457,7 @@ def serve_post_asset(post_id, asset_name):
     media_path = (post['media_path'] if asset_name == 'media' else post['music_path']) or ''
     if not media_path:
         abort(404)
-    private_post = (post['privacy'] or 'public') != 'public' or (post['privacy_default'] or 'public') != 'public'
+    private_post = bool(post['draft']) or (post['privacy'] or 'public') != 'public' or (post['privacy_default'] or 'public') != 'public'
     if is_storage_key(media_path, 'private'):
         if not media_storage.enabled:
             abort(404)
@@ -3973,7 +3977,7 @@ def create_post():
     privacy = request.form.get('privacy', privacy_default).strip()
     if privacy not in {'public', 'circle', 'private'}:
         privacy = privacy_default if privacy_default in {'public', 'circle', 'private'} else 'public'
-    media_scope = 'private' if privacy != 'public' or privacy_default != 'public' else 'public'
+    media_scope = 'private' if post_action == 'draft' or privacy != 'public' or privacy_default != 'public' else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
