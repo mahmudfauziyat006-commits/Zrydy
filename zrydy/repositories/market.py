@@ -379,14 +379,21 @@ def list_market_service_bookings_for_customer(db, customer_id: int):
 
 def get_market_service_booking_for_business(db, organisation_id: int, booking_id: int):
     return db.execute(
-        "SELECT * FROM business_service_bookings WHERE organisation_id = ? AND id = ?",
+        """SELECT b.*, l.title AS listing_title
+           FROM business_service_bookings b
+           JOIN business_listings l ON l.id = b.listing_id
+           WHERE b.organisation_id = ? AND b.id = ?""",
         (organisation_id, booking_id),
     ).fetchone()
 
 
 def get_market_service_booking_for_customer(db, customer_id: int, booking_id: int):
     return db.execute(
-        "SELECT * FROM business_service_bookings WHERE customer_id = ? AND id = ?",
+        """SELECT b.*, l.title AS listing_title, o.slug AS business_slug
+           FROM business_service_bookings b
+           JOIN business_listings l ON l.id = b.listing_id
+           JOIN business_organisations o ON o.id = b.organisation_id
+           WHERE b.customer_id = ? AND b.id = ?""",
         (customer_id, booking_id),
     ).fetchone()
 
