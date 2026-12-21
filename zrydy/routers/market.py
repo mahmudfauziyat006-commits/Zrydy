@@ -374,7 +374,7 @@ def register_market_routes(app, get_db, login_required):
                 return redirect(url_for("market.business_service_bookings", slug=slug))
         elif action == "completed":
             if not complete_market_service_booking(db, business["id"], booking_id, session["user_id"]):
-                flash("Only a confirmed booking can be marked completed.", "error")
+                flash("Only a confirmed appointment whose scheduled end has passed can be marked completed.", "error")
                 return redirect(url_for("market.business_service_bookings", slug=slug))
         else:
             abort(400)
