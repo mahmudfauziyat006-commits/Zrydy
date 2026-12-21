@@ -7,7 +7,7 @@
     {% if session.get('user_id') %}<a class="btn" href="{{ url_for('market.my_enquiries') }}">My enquiries</a>{% endif %}
   </header>
   <form method="get" action="{{ url_for('market.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.7rem;padding:1rem;margin:1rem 0;">
-    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search products, services, businesses">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Search products, services, businesses" aria-label="Search products, services and businesses" enterkeyhint="search">
     <select name="type"><option value="">All types</option><option value="product" {% if listing_type == 'product' %}selected{% endif %}>Products</option><option value="service" {% if listing_type == 'service' %}selected{% endif %}>Services</option></select>
     <input name="country" value="{{ country_code }}" maxlength="2" placeholder="Country code">
     <button class="btn btn-primary" type="submit">Search</button>
