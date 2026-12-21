@@ -1,0 +1,47 @@
+/* Zrydy Market: responsive review and trust-and-safety surfaces. */
+:root{--market-accent:#8b78ff;--market-ink:#f7f5ff;--market-muted:#b8b4cf;--market-panel:rgba(24,23,55,.88);--market-raised:rgba(34,31,76,.9);--market-line:rgba(166,151,255,.2);--market-shadow:0 18px 54px rgba(4,5,22,.22);--market-radius:22px}
+body.light-mode{--market-ink:#211b38;--market-muted:#6f6885;--market-panel:rgba(255,255,255,.96);--market-raised:#f7f4ff;--market-line:rgba(93,74,156,.16);--market-shadow:0 16px 42px rgba(45,32,89,.09)}
+.market-detail-page,.market-business-reviews-page,.market-moderation-page{width:min(100% - 32px,1100px);margin:clamp(18px,4vw,42px) auto!important;padding:0 0 40px!important;color:var(--market-ink)}
+.market-detail-page>.glass-card,.market-reviews-panel,.market-business-review-card,.market-moderation-card{border:1px solid var(--market-line);border-radius:var(--market-radius)!important;background:var(--market-panel);box-shadow:var(--market-shadow);backdrop-filter:blur(18px)}
+.market-detail-page>.glass-card{padding:clamp(18px,3.5vw,34px)!important}
+.market-detail-page h1,.market-business-reviews-page h1,.market-moderation-page h1{margin:.25rem 0 1rem;color:var(--market-ink);font-size:clamp(1.7rem,4vw,2.45rem);line-height:1.12;letter-spacing:-.035em}
+.market-detail-page h2,.market-business-reviews-page h2,.market-moderation-page h2{color:var(--market-ink);letter-spacing:-.02em}
+.market-detail-page p,.market-business-reviews-page p,.market-moderation-page p{color:var(--market-muted);line-height:1.7}
+.market-detail-page .eyebrow,.market-business-reviews-page .eyebrow,.market-moderation-page .eyebrow{color:var(--market-accent);font-size:.73rem;font-weight:850;letter-spacing:.16em}
+.market-detail-page .market-gallery img{border:1px solid var(--market-line);box-shadow:0 10px 28px rgba(0,0,0,.16);transition:transform .22s ease,box-shadow .22s ease}
+.market-detail-page .market-gallery img:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(0,0,0,.2)}
+.market-detail-page :is(input,select,textarea),.market-business-reviews-page :is(input,select,textarea),.market-moderation-page :is(input,select,textarea){box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-top:7px;padding:12px 14px;border:1px solid var(--market-line);border-radius:12px;background:var(--market-raised);color:var(--market-ink);font:inherit;line-height:1.45;outline:none;transition:border-color .18s ease,box-shadow .18s ease}
+.market-detail-page :is(input,select,textarea):focus-visible,.market-business-reviews-page :is(input,select,textarea):focus-visible,.market-moderation-page :is(input,select,textarea):focus-visible{border-color:var(--market-accent);box-shadow:0 0 0 3px rgba(139,120,255,.17)}
+.market-detail-page label,.market-business-reviews-page label,.market-moderation-page label{display:block;min-width:0;margin:12px 0;color:var(--market-ink);font-size:.9rem;font-weight:700}
+.market-detail-page .btn,.market-business-reviews-page .btn,.market-moderation-page .btn{min-height:44px;padding:11px 17px;border-radius:12px;font-weight:800;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.market-detail-page .btn:hover,.market-business-reviews-page .btn:hover,.market-moderation-page .btn:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 22px rgba(91,72,191,.2)}
+.market-reviews-panel{margin-top:20px!important;padding:clamp(18px,3vw,28px)!important}
+.market-reviews-panel>h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:1.35rem}
+.market-reviews-panel>p strong{color:var(--market-ink);font-size:1.35rem}
+.market-review-card{padding:18px 0!important;border-top:1px solid var(--market-line)!important}
+.market-review-card:first-of-type{margin-top:14px}
+.market-review-card>p:first-child{color:var(--market-ink);font-weight:700}
+.market-review-card>p:first-child strong{color:#f5b94b;letter-spacing:.08em}
+.market-review-card small,.market-business-review-card small{color:var(--market-muted);font-size:.78rem}
+.market-review-card>div[style*="border-left"]{border-left-color:var(--market-accent)!important;border-radius:0 12px 12px 0;background:var(--market-raised)}
+.market-review-card details{color:var(--market-muted)}
+.market-review-card summary{width:fit-content;color:var(--market-accent);font-weight:750;cursor:pointer}
+.market-review-card details form{max-width:560px;padding:14px;border:1px solid var(--market-line);border-radius:14px;background:var(--market-raised)}
+.market-business-review-card,.market-moderation-card{margin:16px 0!important;padding:clamp(17px,3vw,26px)!important}
+.market-business-review-card h2,.market-moderation-card h2{margin:0 0 10px;font-size:1.12rem}
+.market-business-review-card>p strong,.market-moderation-card p strong{color:var(--market-ink)}
+.market-business-review-card form{display:grid;gap:10px;margin-top:18px!important}
+.market-business-review-card textarea{min-height:100px;resize:vertical}
+.market-business-review-card form button{justify-self:start}
+.market-moderation-card>div:first-child{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(230px,.62fr);align-items:start;gap:24px!important}
+.market-moderation-card blockquote{margin:12px 0;padding:14px 16px;border-left:3px solid var(--market-accent);border-radius:0 12px 12px 0;background:var(--market-raised);color:var(--market-ink)}
+.market-moderation-card form{display:grid;gap:10px}
+.market-moderation-card form+form{margin-top:12px!important}
+.market-moderation-card .btn{width:100%}
+.market-report-row{padding:14px 0!important;border-top:1px solid var(--market-line)!important}
+.market-moderation-page>p{max-width:780px}
+.market-detail-page a,.market-business-reviews-page a,.market-moderation-page a{color:var(--market-accent);text-underline-offset:3px}
+.market-detail-page a:hover,.market-business-reviews-page a:hover,.market-moderation-page a:hover{color:var(--market-ink)}
+@media(max-width:720px){.market-detail-page,.market-business-reviews-page,.market-moderation-page{width:calc(100% - 20px);margin:14px auto 30px!important}.market-detail-page>.glass-card,.market-reviews-panel{border-radius:17px!important}.market-moderation-card>div:first-child{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}.market-moderation-card>div:first-child>div:last-child{padding-top:14px;border-top:1px solid var(--market-line)}.market-business-review-card form button{width:100%}.market-detail-page .market-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}.market-detail-page :is(input,select,textarea),.market-business-reviews-page :is(input,select,textarea),.market-moderation-page :is(input,select,textarea){font-size:16px}}
+@media(max-width:380px){.market-detail-page .market-gallery{grid-template-columns:minmax(0,1fr)!important}.market-detail-page,.market-business-reviews-page,.market-moderation-page{width:calc(100% - 16px)}}
+@media(prefers-reduced-motion:reduce){.market-detail-page *,.market-business-reviews-page *,.market-moderation-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

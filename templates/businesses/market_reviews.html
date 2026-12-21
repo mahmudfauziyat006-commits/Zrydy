@@ -1,13 +1,13 @@
 {% extends "businesses/layout.html" %}
 {% block title %}Customer reviews · {{ business.name }} · Zrydy{% endblock %}
 {% block content %}
-<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+<section class="page-shell market-business-reviews-page" style="max-width:1000px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY MARKET · {{ business.name }}</p>
   <h1>Customer reviews</h1>
   <p>Reviews are linked to completed service bookings. Respond professionally and never ask customers to change an honest rating.</p>
   {% if reviews %}
     {% for review in reviews %}
-      <article class="glass-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
+      <article class="glass-card market-business-review-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
         <h2 style="font-size:1.1rem;">{{ review.listing_title }}</h2>
         <p><strong>{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</strong> · {{ review.customer_name or review.customer_username }}</p>
         {% if review.body %}<p>{{ review.body }}</p>{% endif %}
