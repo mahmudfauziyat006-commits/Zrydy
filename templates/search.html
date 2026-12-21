@@ -27,7 +27,7 @@
       <p>Find people, public posts, products, services, jobs and property in one place.</p>
     </section>
     {% if query %}
-      {% set total = people|length + posts|length + listings|length + jobs|length + properties|length %}
+      {% set total = people|length + posts|length + businesses|length + listings|length + jobs|length + properties|length %}
       <p class="discovery-count" role="status">{{ total }} matching result{% if total != 1 %}s{% endif %} across Zrydy.</p>
       {% if people %}
       <section class="discovery-section" aria-labelledby="people-results">
@@ -43,9 +43,22 @@
         </div>
       </section>
       {% endif %}
+      {% if businesses %}
+      <section class="discovery-section" aria-labelledby="business-results">
+        <div class="discovery-section-head"><div><span>02</span><h2 id="business-results">Businesses</h2></div><small>{{ businesses|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for business in businesses %}
+          <article class="discovery-card">
+            <div class="discovery-card-copy"><p class="discovery-byline">PUBLIC BUSINESS · {{ business.business_type|replace('_',' ')|title }}</p><h3><a href="{{ url_for('public_business_profile', slug=business.slug) }}">{{ business.name }}</a></h3><p>{{ business.description[:180] }}{% if business.description|length > 180 %}…{% endif %}</p><small>{{ business.country_code or 'Zrydy business' }}</small></div>
+            <a class="discovery-arrow" href="{{ url_for('public_business_profile', slug=business.slug) }}" aria-label="Open business profile">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
       {% if posts %}
       <section class="discovery-section" aria-labelledby="post-results">
-        <div class="discovery-section-head"><div><span>02</span><h2 id="post-results">Posts</h2></div><small>{{ posts|length }} found</small></div>
+        <div class="discovery-section-head"><div><span>03</span><h2 id="post-results">Posts</h2></div><small>{{ posts|length }} found</small></div>
         <div class="discovery-grid">
           {% for post in posts %}
           <article class="discovery-card discovery-post">
@@ -58,7 +71,7 @@
       {% endif %}
       {% if listings %}
       <section class="discovery-section" aria-labelledby="market-results">
-        <div class="discovery-section-head"><div><span>03</span><h2 id="market-results">Market · Products & Services</h2></div><small>{{ listings|length }} found</small></div>
+        <div class="discovery-section-head"><div><span>04</span><h2 id="market-results">Market · Products & Services</h2></div><small>{{ listings|length }} found</small></div>
         <div class="discovery-grid">
           {% for listing in listings %}
           <article class="discovery-card">
@@ -71,7 +84,7 @@
       {% endif %}
       {% if jobs %}
       <section class="discovery-section" aria-labelledby="job-results">
-        <div class="discovery-section-head"><div><span>04</span><h2 id="job-results">Careers · Jobs</h2></div><small>{{ jobs|length }} found</small></div>
+        <div class="discovery-section-head"><div><span>05</span><h2 id="job-results">Careers · Jobs</h2></div><small>{{ jobs|length }} found</small></div>
         <div class="discovery-grid">
           {% for job in jobs %}
           <article class="discovery-card">
@@ -84,7 +97,7 @@
       {% endif %}
       {% if properties %}
       <section class="discovery-section" aria-labelledby="property-results">
-        <div class="discovery-section-head"><div><span>05</span><h2 id="property-results">Property</h2></div><small>{{ properties|length }} found</small></div>
+        <div class="discovery-section-head"><div><span>06</span><h2 id="property-results">Property</h2></div><small>{{ properties|length }} found</small></div>
         <div class="discovery-grid">
           {% for property in properties %}
           <article class="discovery-card">
