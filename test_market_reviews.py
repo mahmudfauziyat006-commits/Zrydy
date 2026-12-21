@@ -131,6 +131,46 @@ def test_only_customer_with_completed_booking_can_review_and_business_can_respon
     detail = client.get(f"/market/listings/{listing_id}")
     assert b"Thank you for trusting our service team." in detail.data
 
+    # A different account can report a published review; admins can hide and restore it.
+    report = client.post(
+        "/market/reviews/1/report",
+        data={"reason": "fake", "details": "Please investigate this review."},
+        follow_redirects=True,
+    )
+    assert report.status_code == 200
+    assert b"report has been sent" in report.data
+    duplicate_report = client.post(
+        "/market/reviews/1/report",
+        data={"reason": "spam", "details": "Duplicate report."},
+        follow_redirects=True,
+    )
+    assert b"already reported" in duplicate_report.data
+    with app.app_context():
+        get_db().execute(
+            "UPDATE users SET is_admin = 1 WHERE username = 'reviewowner'"
+        )
+        get_db().commit()
+    queue = client.get("/admin/market-reviews")
+    assert queue.status_code == 200
+    assert b"Please investigate this review." in queue.data
+    hidden = client.post(
+        "/admin/market-reviews/action",
+        data={"action": "hide", "review_id": "1", "note": "Confirmed policy violation."},
+        follow_redirects=True,
+    )
+    assert hidden.status_code == 200
+    detail = client.get(f"/market/listings/{listing_id}")
+    assert b"Clear communication and excellent service." not in detail.data
+    assert b"No verified customer reviews yet." in detail.data
+    restored = client.post(
+        "/admin/market-reviews/action",
+        data={"action": "restore", "review_id": "1", "note": "Review restored after appeal."},
+        follow_redirects=True,
+    )
+    assert restored.status_code == 200
+    detail = client.get(f"/market/listings/{listing_id}")
+    assert b"Clear communication and excellent service." in detail.data
+
 
 def test_uncompleted_booking_and_other_customer_cannot_review(client):
     assert signup(client, "reviewowner2", "reviewowner2@example.com").status_code == 200
