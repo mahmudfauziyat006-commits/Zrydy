@@ -28,6 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
+LEGAL_TERMS_VERSION = '2026-12-21-v1'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
@@ -197,6 +199,33 @@ def protect_state_changing_requests():
     return None
 
 
+@app.before_request
+def require_current_legal_acceptance():
+    if app.testing or not session.get('user_id'):
+        return None
+    if request.endpoint in {
+        'static', 'login', 'signup', 'logout', 'health',
+        'terms_page', 'privacy_page', 'legal_accept_page',
+    }:
+        return None
+    try:
+        accepted = get_db().execute(
+            '''SELECT terms_version, privacy_version FROM user_legal_acceptances
+               WHERE user_id = ?''',
+            (session['user_id'],),
+        ).fetchone()
+    except Exception:
+        app.logger.exception('Could not verify legal acceptance')
+        return redirect(url_for('legal_accept_page'))
+    if (
+        accepted is None
+        or accepted['terms_version'] != LEGAL_TERMS_VERSION
+        or accepted['privacy_version'] != LEGAL_PRIVACY_VERSION
+    ):
+        return redirect(url_for('legal_accept_page'))
+    return None
+
+
 @app.after_request
 def add_security_headers(response):
     csrf_value = session.get('_csrf_token', '')
@@ -313,6 +342,19 @@ def close_db(_exception):
             # Test clients can preserve an app context between requests. Do not
             # leave a closed connection cached on Flask's g object.
             g._database = None
+
+
+def ensure_legal_acceptance_schema():
+    db = get_db()
+    db.execute(
+        '''CREATE TABLE IF NOT EXISTS user_legal_acceptances (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            terms_version VARCHAR(32) NOT NULL,
+            privacy_version VARCHAR(32) NOT NULL,
+            accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )'''
+    )
+    db.commit()
 
 
 def harden_legacy_admin(db):
@@ -1488,6 +1530,9 @@ def health():
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
+        if not app.testing and request.form.get('accept_terms') != 'yes':
+            flash('You must agree to the Terms and Conditions and acknowledge the Privacy Policy to create an account.', 'error')
+            return render_template('index.html'), 400
         signup_ip = f"ip:{request.remote_addr or 'unknown'}"
         if app.config['AUTH_RATE_LIMITS_ENABLED']:
             if rate_limit_exceeded('signup-ip', [signup_ip], 20, 3600):
@@ -1525,6 +1570,17 @@ def signup():
         db.commit()
 
         user = get_user_by_username(username)
+        ensure_legal_acceptance_schema()
+        db.execute(
+            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+               VALUES (?, ?, ?)
+               ON CONFLICT (user_id) DO UPDATE SET
+                 terms_version = excluded.terms_version,
+                 privacy_version = excluded.privacy_version,
+                 accepted_at = CURRENT_TIMESTAMP''',
+            (user['id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+        )
+        db.commit()
         session.clear()
         session['user_id'] = user['id']
         session['username'] = user['username']
@@ -2609,6 +2665,12 @@ def view_profile(user_id):
     user = get_user_by_id(user_id)
     if user is None or user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
         return 'Profile not found.', 404
+    viewer_id = session.get('user_id', 0)
+    if viewer_id != user_id and user['privacy_default'] == 'private' and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, user_id),
+    ).fetchone():
+        return 'Profile not found.', 404
     if 'user_id' in session and db.execute(
         'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)',
         (session['user_id'], user_id, user_id, session['user_id']),
@@ -2630,14 +2692,17 @@ def view_profile(user_id):
            FROM posts p
            WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
              AND (
-                 COALESCE(p.privacy, 'public') = 'public'
-                 OR p.user_id = ?
-                 OR (COALESCE(p.privacy, 'public') = 'circle' AND EXISTS (
+                 p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'public'
+                     AND (COALESCE(?, 'public') = 'public' OR EXISTS (
+                         SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                     )))
+                 OR (COALESCE(p.privacy, 'public') IN ('circle', 'followers') AND EXISTS (
                      SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
                  ))
              )
            ORDER BY p.created_at DESC''',
-        (user_id, viewer_id, viewer_id),
+        (user_id, viewer_id, user['privacy_default'], viewer_id, viewer_id),
     ).fetchall()
     pinned_post_id = fetch_scalar('SELECT post_id FROM pinned_posts WHERE user_id = ?', (user_id,))
     posts = [dict(row) for row in posts]
@@ -2652,9 +2717,12 @@ def view_profile(user_id):
            FROM reposts r JOIN posts p ON p.id = r.post_id JOIN users u ON u.id = p.user_id
            WHERE r.user_id = ?
              AND (
-                 COALESCE(p.privacy, 'public') = 'public'
-                 OR p.user_id = ?
-                 OR (COALESCE(p.privacy, 'public') = 'circle' AND EXISTS (
+                 p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'public'
+                     AND (COALESCE(u.privacy_default, 'public') = 'public' OR EXISTS (
+                         SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                     )))
+                 OR (COALESCE(p.privacy, 'public') IN ('circle', 'followers') AND EXISTS (
                      SELECT 1 FROM follows f WHERE f.follower_id = ? AND f.followed_id = p.user_id
                  ))
              )
@@ -2664,7 +2732,7 @@ def view_profile(user_id):
                     OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
              )
            ORDER BY r.created_at DESC''',
-        (user_id, viewer_id, viewer_id, viewer_id, viewer_id),
+        (user_id, viewer_id, viewer_id, viewer_id, viewer_id, viewer_id),
     ).fetchall()
     user['post_count'] = len(posts)
     user['like_count'] = sum(row['like_count'] for row in posts)
@@ -4497,6 +4565,243 @@ app.add_url_rule('/help', endpoint='help', view_func=help_page)
 
 
 
+@app.route('/search')
+def global_search():
+    """Search public Zrydy content across people, posts, Market, Careers and Property."""
+    query = request.args.get('q', '').strip()[:80]
+    empty = dict(query=query, people=[], posts=[], businesses=[], listings=[], jobs=[], properties=[])
+    if not query:
+        return render_template('search.html', **empty)
+
+    db = get_db()
+    term = '%' + query.casefold() + '%'
+    viewer_id = session.get('user_id', 0)
+
+    people_rows = db.execute(
+        '''SELECT u.id, u.full_name, u.username, u.bio, u.profile_picture,
+                  (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS follower_count
+           FROM users u
+           WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+             AND (COALESCE(u.privacy_default, 'public') = 'public'
+                  OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = u.id))
+             AND (LOWER(u.full_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(COALESCE(u.bio, '')) LIKE ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                    OR (b.blocker_id = u.id AND b.blocked_id = ?)
+             )
+           ORDER BY follower_count DESC, LOWER(u.username) ASC LIMIT 20''',
+        (viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
+    ).fetchall()
+
+    post_rows = db.execute(
+        '''SELECT p.id, p.caption, p.created_at, u.id AS user_id,
+                  u.full_name, u.username, u.profile_picture
+           FROM posts p JOIN users u ON u.id = p.user_id
+           WHERE COALESCE(p.draft, 0) = 0
+             AND COALESCE(u.is_suspended, 0) = 0
+             AND (
+                 (COALESCE(p.privacy, 'public') = 'public'
+                  AND COALESCE(u.privacy_default, 'public') = 'public')
+                 OR p.user_id = ?
+                 OR (EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id)
+                     AND COALESCE(p.privacy, 'public') IN ('public', 'circle', 'followers'))
+             )
+             AND (LOWER(COALESCE(p.caption, '')) LIKE ?
+                  OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                    OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+             )
+           ORDER BY p.created_at DESC, p.id DESC LIMIT 30''',
+        (viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
+    ).fetchall()
+
+    # Each business vertical is isolated so a preview with a not-yet-applied
+    # optional migration still returns the other available result categories.
+    try:
+        listing_rows = db.execute(
+            '''SELECT l.id, l.title, l.listing_type, l.category, l.description,
+                      l.city, l.country_code, o.name AS business_name, o.slug AS business_slug
+               FROM business_listings l
+               JOIN business_organisations o ON o.id = l.organisation_id
+               WHERE l.status = 'published' AND o.visibility = 'public'
+                 AND (LOWER(l.title) LIKE ? OR LOWER(l.description) LIKE ?
+                      OR LOWER(l.category) LIKE ? OR LOWER(o.name) LIKE ?)
+               ORDER BY l.published_at DESC, l.id DESC LIMIT 20''',
+            (term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Market listings')
+        listing_rows = []
+
+    try:
+        job_rows = db.execute(
+            '''SELECT j.id, j.title, j.job_type, j.workplace, j.location,
+                      j.country_code, j.description, j.requirements,
+                      o.name AS business_name, o.slug AS business_slug
+               FROM career_jobs j
+               JOIN business_organisations o ON o.id = j.organisation_id
+               WHERE j.status = 'published' AND o.visibility = 'public'
+                 AND (LOWER(j.title) LIKE ? OR LOWER(j.description) LIKE ?
+                      OR LOWER(j.requirements) LIKE ? OR LOWER(o.name) LIKE ?)
+               ORDER BY j.published_at DESC, j.id DESC LIMIT 20''',
+            (term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Careers jobs')
+        job_rows = []
+
+    try:
+        business_rows = db.execute(
+            '''SELECT o.id, o.name, o.slug, o.business_type, o.description, o.country_code
+               FROM business_organisations o
+               WHERE o.visibility = 'public'
+                 AND (LOWER(o.name) LIKE ? OR LOWER(o.business_type) LIKE ?
+                      OR LOWER(o.description) LIKE ?)
+               ORDER BY LOWER(o.name) ASC LIMIT 20''',
+            (term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query public business profiles')
+        business_rows = []
+
+    try:
+        property_rows = db.execute(
+            '''SELECT p.id, p.title, p.transaction_type, p.property_type,
+                      p.description, p.city, p.country_code, p.price_amount,
+                      p.price_currency, p.price_period, o.name AS business_name
+               FROM property_listings p
+               JOIN business_organisations o ON o.id = p.organisation_id
+               WHERE p.status = 'published'
+                 AND p.verification_status <> 'rejected'
+                 AND o.visibility = 'public'
+                 AND (LOWER(p.title) LIKE ? OR LOWER(p.description) LIKE ?
+                      OR LOWER(p.city) LIKE ? OR LOWER(COALESCE(p.neighborhood, '')) LIKE ?
+                      OR LOWER(o.name) LIKE ?)
+               ORDER BY p.published_at DESC, p.id DESC LIMIT 20''',
+            (term, term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Property listings')
+        property_rows = []
+
+    return render_template(
+        'search.html', query=query,
+        people=[dict(row) for row in people_rows],
+        posts=[dict(row) for row in post_rows],
+        listings=[dict(row) for row in listing_rows],
+        jobs=[dict(row) for row in job_rows],
+        properties=[dict(row) for row in property_rows],
+        businesses=[dict(row) for row in business_rows],
+    )
+
+
+@app.route('/business/<slug>')
+def public_business_profile(slug):
+    """Public-facing business page; private and unlisted organisations stay hidden."""
+    db = get_db()
+    business = db.execute(
+        '''SELECT id, name, slug, business_type, description, website, country_code
+           FROM business_organisations
+           WHERE slug = ? AND visibility = 'public' LIMIT 1''',
+        (slug,),
+    ).fetchone()
+    if business is None:
+        abort(404)
+    business = dict(business)
+    try:
+        listings = [dict(row) for row in db.execute(
+            '''SELECT id, title, listing_type, category, description
+               FROM business_listings
+               WHERE organisation_id = ? AND status = 'published'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        listings = []
+    try:
+        jobs = [dict(row) for row in db.execute(
+            '''SELECT id, title, job_type, location, workplace
+               FROM career_jobs
+               WHERE organisation_id = ? AND status = 'published'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        jobs = []
+    try:
+        properties = [dict(row) for row in db.execute(
+            '''SELECT id, title, transaction_type, property_type, city,
+                      price_amount, price_currency, price_period
+               FROM property_listings
+               WHERE organisation_id = ? AND status = 'published'
+                 AND verification_status <> 'rejected'
+               ORDER BY published_at DESC, id DESC LIMIT 30''',
+            (business['id'],),
+        ).fetchall()]
+    except Exception:
+        properties = []
+    return render_template(
+        'public_business.html', business=business,
+        listings=listings, jobs=jobs, properties=properties,
+    )
+
+
+@app.route('/mall-ai/resolve', methods=['POST'])
+def mall_ai_resolve():
+    """Resolve common natural-language navigation requests without external tracking."""
+    payload = request.get_json(silent=True) or {}
+    query = str(payload.get('query', '')).strip()[:160]
+    if not query:
+        return jsonify({'message': 'Tell me what you want to find or open.', 'url': None}), 400
+
+    normalised = ' '.join(query.casefold().split())
+    destinations = [
+        (('home', 'feed', 'timeline'), 'dashboard', {}, 'Home feed'),
+        (('create post', 'make a post', 'upload', 'creator studio', 'create content'), 'create_post', {}, 'Create'),
+        (('message', 'inbox', 'chat', 'chats'), 'messages', {}, 'Messages'),
+        (('notification', 'alerts'), 'messages', {}, 'Notifications'),
+        (('friend', 'people', 'connections', 'followers'), 'friends', {}, 'People'),
+        (('my profile', 'my account', 'profile'), 'me', {}, 'My profile'),
+        (('setting', 'preferences', 'privacy setting', 'security setting'), 'settings_page', {}, 'Settings'),
+        (('saved post', 'bookmarks', 'saved'), 'me', {'section': 'saved'}, 'Saved posts'),
+        (('market', 'product', 'service', 'shop', 'mall'), 'market.index', {}, 'Zrydy Market'),
+        (('job', 'career', 'employment', 'vacancy', 'work'), 'careers.index', {}, 'Zrydy Careers'),
+        (('property', 'house', 'land', 'apartment', 'rent', 'real estate'), 'property.index', {}, 'Zrydy Property'),
+        (('business profile', 'my business', 'businesses', 'business dashboard'), 'businesses.index', {}, 'Business profiles'),
+        (('help', 'support', 'how do i'), 'help', {}, 'Help Centre'),
+        (('privacy policy', 'privacy notice'), 'privacy_page', {}, 'Privacy policy'),
+        (('terms', 'terms and conditions', 'rules'), 'terms_page', {}, 'Terms and conditions'),
+    ]
+    for phrases, endpoint, values, label in destinations:
+        if any(phrase in normalised for phrase in phrases):
+            return jsonify({
+                'message': f'I can take you to {label}.',
+                'label': label,
+                'url': url_for(endpoint, **values),
+            })
+
+    search_query = normalised
+    for prefix in ('search for ', 'find ', 'look for ', 'show me ', 'where can i find '):
+        if search_query.startswith(prefix):
+            search_query = search_query[len(prefix):].strip()
+            break
+    for prefix in ('people named ', 'users named ', 'posts about ', 'products called ',
+                   'services for ', 'business called ', 'businesses called ', 'property in '):
+        if search_query.startswith(prefix):
+            search_query = search_query[len(prefix):].strip()
+            break
+    return jsonify({
+        'message': f'I found a place to start for “{search_query}”. Here are matching public results.',
+        'label': 'Search Zrydy',
+        'url': url_for('global_search', q=search_query or query),
+    })
+
+
+
+
 @app.route('/faq')
 def faq_page():
     return info_page('FAQ', 'Frequently Asked Questions', 'Q: Can I upload photos and videos? A: Yes.<br>Q: Can I use my phone camera? A: Yes on supported mobile browsers.')
@@ -4504,12 +4809,36 @@ def faq_page():
 
 @app.route('/terms')
 def terms_page():
-    return info_page('Terms', 'Terms of Service', 'Use the app responsibly and keep your account information secure.')
+    return render_template('terms.html')
 
 
 @app.route('/privacy')
 def privacy_page():
-    return info_page('Privacy', 'Privacy Policy', 'We protect your information and only use it for app functionality and account access.')
+    return render_template('privacy.html')
+
+
+@app.route('/legal/accept', methods=['GET', 'POST'])
+@login_required
+def legal_accept_page():
+    if request.method == 'POST':
+        if request.form.get('accept_terms') != 'yes':
+            flash('Please accept the current Terms and Privacy Policy to continue.', 'error')
+            return render_template('legal_accept.html'), 400
+        ensure_legal_acceptance_schema()
+        db = get_db()
+        db.execute(
+            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+               VALUES (?, ?, ?)
+               ON CONFLICT (user_id) DO UPDATE SET
+                 terms_version = excluded.terms_version,
+                 privacy_version = excluded.privacy_version,
+                 accepted_at = CURRENT_TIMESTAMP''',
+            (session['user_id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+        )
+        db.commit()
+        flash('Your acceptance has been saved.', 'success')
+        return redirect(url_for('dashboard'))
+    return render_template('legal_accept.html')
 
 
 @app.route('/support')
@@ -4570,6 +4899,7 @@ register_property_routes(app, get_db, login_required)
 
 init_db()
 with app.app_context():
+    ensure_legal_acceptance_schema()
     ensure_business_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
     ensure_market_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))
     ensure_careers_schema(get_db(), postgres=bool(app.config['DATABASE_URL']))

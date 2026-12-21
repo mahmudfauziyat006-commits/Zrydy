@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/free-supabase-media-storage
+      - preview/mall-ai-universal-search-privacy
       - preview/market-service-bookings
       - main
       - feature/stage1-quality-gates

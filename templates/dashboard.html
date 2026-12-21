@@ -18,8 +18,8 @@
     {% include "base.html" %}
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
-        <form class="search-form" action="{{ url_for('dashboard') }}" method="GET">
-            <input type="search" name="q" placeholder="Search Zrydy" aria-label="Search Zrydy">
+        <form class="search-form" action="{{ url_for('global_search') }}" method="GET">
+            <input type="search" name="q" placeholder="Search people, posts, businesses, products, services, jobs, property…" aria-label="Search Zrydy">
         </form>
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
