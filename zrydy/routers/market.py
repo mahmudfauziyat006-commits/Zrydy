@@ -478,6 +478,14 @@ def register_market_routes(app, get_db, login_required):
         if reason not in allowed_reasons or len(details) > 1000:
             flash("Choose a valid report reason and keep details under 1,000 characters.", "error")
             return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
+        recent_reports = db.execute(
+            """SELECT COUNT(*) AS total FROM business_service_review_reports
+               WHERE reporter_id = ? AND created_at >= CURRENT_TIMESTAMP - INTERVAL '1 hour'""",
+            (session["user_id"],),
+        ).fetchone()
+        if int(recent_reports["total"] or 0) >= 10:
+            flash("You have reached the review-report limit. Please try again later.", "error")
+            return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
         created = create_market_review_report(db, review_id, session["user_id"], reason, details)
         flash(
             "Thank you. Your report has been sent to the Zrydy moderation team."
