@@ -17,3 +17,16 @@ def normalize_market_review(data: object) -> dict[str, object]:
     if not body and not rating:
         raise ValueError("Add a rating.")
     return {"rating": rating, "body": body}
+
+
+def normalize_market_review_report(data: object) -> dict[str, str]:
+    if not hasattr(data, "get"):
+        raise ValueError("Choose a reason for reporting this review.")
+    reason = str(data.get("reason") or "").strip().casefold()
+    allowed = {"spam", "abuse", "fake", "private_information", "other"}
+    if reason not in allowed:
+        raise ValueError("Choose a valid report reason.")
+    details = str(data.get("details") or "").strip()
+    if len(details) > 1000:
+        raise ValueError("Report details must be 1,000 characters or fewer.")
+    return {"reason": reason, "details": details}
