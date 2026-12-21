@@ -212,3 +212,56 @@ def test_feed_and_people_search_hide_private_accounts_from_nonfollowers(client):
         posts, _ = get_feed_posts('', 'for_you')
         assert private_author in {post['user_id'] for post in posts}
         assert 'privateauthor' in {person['username'] for person in search_users('private')}
+
+
+
+def test_public_account_drafts_are_stored_in_private_storage(client, monkeypatch):
+    with app.app_context():
+        owner = _user('draftowner')
+    _login(client, owner, 'draftowner')
+    scopes = []
+
+    def fake_save(upload, scope, directory):
+        scopes.append(scope)
+        return 'private/draft-media.jpg'
+
+    monkeypatch.setattr(app_module.media_storage, 'enabled', True)
+    monkeypatch.setattr(app_module, 'save_media_upload', fake_save)
+    response = client.post(
+        '/create-post',
+        data={
+            'caption': 'Unpublished draft',
+            'privacy': 'public',
+            'post_action': 'draft',
+            'media': (BytesIO(b'image bytes'), 'draft.jpg'),
+        },
+        content_type='multipart/form-data',
+    )
+    assert response.status_code == 302
+    assert scopes == ['private']
+    with app.app_context():
+        row = get_db().execute(
+            'SELECT media_path, draft FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 1',
+            (owner,),
+        ).fetchone()
+    assert row['media_path'] == 'private/draft-media.jpg'
+    assert row['draft'] == 1
+
+
+def test_public_profile_picture_storage_remains_available(client, monkeypatch):
+    with app.app_context():
+        user = _user('avataruser')
+        get_db().execute(
+            'UPDATE users SET profile_picture = ? WHERE id = ?',
+            ('public/avatar.jpg', user),
+        )
+        get_db().commit()
+    monkeypatch.setattr(app_module.media_storage, 'enabled', True)
+    monkeypatch.setattr(
+        app_module.media_storage,
+        'public_url',
+        lambda key: 'https://public.example/' + key,
+    )
+    response = client.get('/uploads/public/avatar.jpg')
+    assert response.status_code == 302
+    assert response.headers['Location'] == 'https://public.example/public/avatar.jpg'
