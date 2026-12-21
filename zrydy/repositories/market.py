@@ -481,7 +481,7 @@ def complete_market_service_booking(db, organisation_id: int, booking_id: int,
     db.commit()
     return cursor.rowcount > 0
 
-\n
+
 def get_completed_market_booking_for_review(db, customer_id: int, booking_id: int):
     return db.execute(
         """SELECT b.id, b.listing_id, b.organisation_id, b.customer_id,
