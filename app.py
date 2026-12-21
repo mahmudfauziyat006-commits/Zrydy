@@ -1664,6 +1664,95 @@ def dashboard():
     )
 
 
+@app.route('/search')
+def global_search():
+    """Search public Zrydy content across people, posts, Market and Careers."""
+    query = request.args.get('q', '').strip()[:80]
+    if not query:
+        return render_template(
+            'search.html', query='', people=[], posts=[], listings=[], jobs=[]
+        )
+
+    db = get_db()
+    term = '%' + query.casefold() + '%'
+    viewer_id = session.get('user_id', 0)
+
+    people_rows = db.execute(
+        '''SELECT u.id, u.full_name, u.username, u.bio, u.profile_picture,
+                  (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS follower_count
+           FROM users u
+           WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+             AND (LOWER(u.full_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(COALESCE(u.bio, '')) LIKE ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                    OR (b.blocker_id = u.id AND b.blocked_id = ?)
+             )
+           ORDER BY follower_count DESC, LOWER(u.username) ASC LIMIT 20''',
+        (viewer_id, term, term, term, viewer_id, viewer_id),
+    ).fetchall()
+
+    post_rows = db.execute(
+        '''SELECT p.id, p.caption, p.created_at, u.id AS user_id,
+                  u.full_name, u.username, u.profile_picture
+           FROM posts p JOIN users u ON u.id = p.user_id
+           WHERE COALESCE(p.draft, 0) = 0
+             AND COALESCE(p.privacy, 'public') = 'public'
+             AND COALESCE(u.is_suspended, 0) = 0
+             AND (LOWER(COALESCE(p.caption, '')) LIKE ?
+                  OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
+             AND NOT EXISTS (
+                 SELECT 1 FROM blocks b
+                 WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                    OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+             )
+           ORDER BY p.created_at DESC, p.id DESC LIMIT 30''',
+        (term, term, term, viewer_id, viewer_id),
+    ).fetchall()
+
+    # Keep each vertical independently resilient while preview databases apply migrations.
+    try:
+        listing_rows = db.execute(
+            '''SELECT l.id, l.title, l.listing_type, l.category, l.description,
+                      l.city, l.country_code, o.name AS business_name, o.slug AS business_slug
+               FROM business_listings l
+               JOIN business_organisations o ON o.id = l.organisation_id
+               WHERE l.status = 'published' AND o.visibility = 'public'
+                 AND (LOWER(l.title) LIKE ? OR LOWER(l.description) LIKE ?
+                      OR LOWER(l.category) LIKE ? OR LOWER(o.name) LIKE ?)
+               ORDER BY l.published_at DESC, l.id DESC LIMIT 20''',
+            (term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Market listings')
+        listing_rows = []
+
+    try:
+        job_rows = db.execute(
+            '''SELECT j.id, j.title, j.job_type, j.workplace, j.location,
+                      j.country_code, j.description, j.requirements,
+                      o.name AS business_name, o.slug AS business_slug
+               FROM career_jobs j
+               JOIN business_organisations o ON o.id = j.organisation_id
+               WHERE j.status = 'published' AND o.visibility = 'public'
+                 AND (LOWER(j.title) LIKE ? OR LOWER(j.description) LIKE ?
+                      OR LOWER(j.requirements) LIKE ? OR LOWER(o.name) LIKE ?)
+               ORDER BY j.published_at DESC, j.id DESC LIMIT 20''',
+            (term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Careers jobs')
+        job_rows = []
+
+    return render_template(
+        'search.html', query=query,
+        people=[dict(row) for row in people_rows],
+        posts=[dict(row) for row in post_rows],
+        listings=[dict(row) for row in listing_rows],
+        jobs=[dict(row) for row in job_rows],
+    )
+
+
 @app.route('/stories/create', methods=['POST'])
 @login_required
 def create_story():
