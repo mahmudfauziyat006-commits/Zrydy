@@ -58,3 +58,7 @@ The migration is additive and has a downgrade ownership marker. App startup sche
 - Booking requests are not payments, orders, or guarantees of availability. No card details or payment data are collected.
 - Requests are rate-limited to five per customer per business per hour.
 - Migration `20261219_20` adds the service booking table and indexes.
+
+
+## Verified service reviews
+Customer ratings are linked to completed Market service bookings. A customer can submit one 1–5-star review for a completed booking they own; the unique booking constraint prevents duplicates. Public listing pages display the verified review count, average rating, review text and any business response. Business team members with enquiry-management permission can publish or update a response. This initial slice does not yet provide customer review reporting or admin moderation, so it should remain a controlled preview until those safeguards are added.

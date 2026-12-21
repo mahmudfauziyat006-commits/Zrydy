@@ -15,6 +15,22 @@
         <p><strong>Requested appointment:</strong> {{ booking.requested_local_display }} ({{ booking.customer_timezone }})</p>
         <p><strong>Duration:</strong> {{ booking.duration_minutes }} minutes</p>
         <p>{{ booking.customer_message }}</p>
+        {% if booking.status == 'completed' %}
+          <form method="post" action="{{ url_for('market.submit_market_service_review', booking_id=booking.id) }}" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <h3>Review this completed service</h3>
+            <label for="review-rating-{{ booking.id }}">Your rating</label>
+            <select id="review-rating-{{ booking.id }}" name="rating" required>
+              <option value="">Choose a rating</option>
+              <option value="5">5 · Excellent</option><option value="4">4 · Very good</option>
+              <option value="3">3 · Good</option><option value="2">2 · Needs improvement</option>
+              <option value="1">1 · Poor</option>
+            </select>
+            <label for="review-body-{{ booking.id }}">Your experience (optional)</label>
+            <textarea id="review-body-{{ booking.id }}" name="review" rows="3" maxlength="2000" placeholder="Share useful, honest feedback…"></textarea>
+            <button class="btn btn-primary" type="submit">Publish verified review</button>
+          </form>
+        {% endif %}
         {% if booking.status in ['pending', 'confirmed'] %}
           <form method="post" action="{{ url_for('market.cancel_my_service_booking', booking_id=booking.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
