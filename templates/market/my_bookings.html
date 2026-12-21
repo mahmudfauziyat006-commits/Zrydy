@@ -1,0 +1,30 @@
+{% extends "businesses/layout.html" %}
+{% block title %}My service bookings · Zrydy Market{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · YOUR APPOINTMENTS</p>
+  <h1>My service bookings</h1>
+  <p>Appointment requests remain pending until the business confirms them. No payment is collected by Zrydy in this workflow.</p>
+  <p><a href="{{ url_for('market.index') }}">← Explore Market</a></p>
+  {% if bookings %}
+    {% for booking in bookings %}
+      <article class="glass-card" style="padding:1.2rem;border-radius:18px;margin:1rem 0;">
+        <p class="eyebrow">{{ booking.status|title }} · {{ booking.created_at }}</p>
+        <h2><a href="{{ url_for('market.listing_detail', listing_id=booking.listing_id) }}">{{ booking.listing_title }}</a></h2>
+        <p><strong>Business:</strong> {{ booking.business_name }}</p>
+        <p><strong>Requested appointment:</strong> {{ booking.requested_local_display }} ({{ booking.customer_timezone }})</p>
+        <p><strong>Duration:</strong> {{ booking.duration_minutes }} minutes</p>
+        <p>{{ booking.customer_message }}</p>
+        {% if booking.status in ['pending', 'confirmed'] %}
+          <form method="post" action="{{ url_for('market.cancel_my_service_booking', booking_id=booking.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn" type="submit">Cancel booking</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="glass-card" style="padding:2rem;border-radius:18px;"><p>You have not requested a service appointment yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

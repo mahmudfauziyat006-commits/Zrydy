@@ -9,6 +9,16 @@ from zrydy.repositories.businesses import get_business_for_user, get_membership
 from zrydy.repositories.market import (
     create_market_enquiry,
     create_market_listing,
+    create_market_notification,
+    create_market_service_booking,
+    cancel_market_service_booking,
+    complete_market_service_booking,
+    get_market_service_booking_for_business,
+    get_market_service_booking_for_customer,
+    list_market_business_notification_recipients,
+    list_market_service_bookings_for_business,
+    list_market_service_bookings_for_customer,
+    update_market_service_booking_status,
     count_market_listing_images,
     create_market_listing_image,
     delete_market_listing_image,
@@ -30,6 +40,7 @@ from zrydy.repositories.market import (
 from zrydy.services.businesses import role_allows
 from zrydy.services.market_images import public_market_image_path, store_public_market_image
 from zrydy_storage import MediaStorageError, media_storage
+from zrydy.services.market_bookings import format_market_booking_time, normalize_service_booking
 from zrydy.services.market import (
     normalize_enquiry_message,
     normalize_enquiry_response,
@@ -262,6 +273,118 @@ def register_market_routes(app, get_db, login_required):
     def my_enquiries():
         enquiries = list_user_market_enquiries(get_db(), session["user_id"])
         return render_template("market/my_enquiries.html", enquiries=enquiries)
+
+    @market.route("/market/listings/<int:listing_id>/bookings", methods=["POST"])
+    @login_required
+    def create_service_booking(listing_id):
+        db = get_db()
+        listing = get_public_market_listing(db, listing_id)
+        if listing is None:
+            abort(404)
+        if listing["listing_type"] != "service":
+            abort(400)
+        if get_membership(db, listing["organisation_id"], session["user_id"]):
+            abort(403)
+        try:
+            booking = normalize_service_booking(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("market.listing_detail", listing_id=listing_id))
+        cutoff = datetime.utcnow() - timedelta(hours=1)
+        recent = db.execute(
+            """SELECT COUNT(*) AS total FROM business_service_bookings
+               WHERE organisation_id = ? AND customer_id = ? AND created_at >= ?""",
+            (listing["organisation_id"], session["user_id"], cutoff),
+        ).fetchone()
+        if int(recent["total"] if hasattr(recent, "keys") else recent[0]) >= 5:
+            flash("You have reached the booking-request limit for this business. Please try again later.", "error")
+            return redirect(url_for("market.listing_detail", listing_id=listing_id))
+        booking_id = create_market_service_booking(db, listing, session["user_id"], booking)
+        target = url_for("market.business_service_bookings", slug=listing["business_slug"])
+        for recipient in list_market_business_notification_recipients(db, listing["organisation_id"]):
+            create_market_notification(
+                db, recipient["user_id"], session["user_id"],
+                f"New service booking request for {listing['title']}.", target,
+            )
+        flash("Your booking request has been sent. It is not confirmed until the business accepts it.", "success")
+        return redirect(url_for("market.my_service_bookings"))
+
+    @market.route("/market/my-bookings", methods=["GET"])
+    @login_required
+    def my_service_bookings():
+        bookings = [dict(row) for row in list_market_service_bookings_for_customer(get_db(), session["user_id"])]
+        for booking in bookings:
+            booking["requested_local_display"] = format_market_booking_time(
+                booking["requested_start_utc"], booking["customer_timezone"],
+            )
+        return render_template("market/my_bookings.html", bookings=bookings)
+
+    @market.route("/market/my-bookings/<int:booking_id>/cancel", methods=["POST"])
+    @login_required
+    def cancel_my_service_booking(booking_id):
+        db = get_db()
+        booking = get_market_service_booking_for_customer(db, session["user_id"], booking_id)
+        if booking is None:
+            abort(404)
+        if not cancel_market_service_booking(db, session["user_id"], booking_id):
+            flash("Only pending or confirmed bookings can be cancelled.", "error")
+        else:
+            for recipient in list_market_business_notification_recipients(db, booking["organisation_id"]):
+                create_market_notification(
+                    db, recipient["user_id"], session["user_id"],
+                    "A customer cancelled a Market service booking.", 
+                    url_for("market.business_service_bookings", slug=booking["business_slug"]),
+                )
+            flash("Your booking request has been cancelled.", "success")
+        return redirect(url_for("market.my_service_bookings"))
+
+    @market.route("/businesses/<slug>/bookings", methods=["GET"])
+    @login_required
+    def business_service_bookings(slug):
+        business = business_for_member(slug)
+        require_permission(business, "manage_inquiries")
+        bookings = [dict(row) for row in list_market_service_bookings_for_business(get_db(), business["id"])]
+        for booking in bookings:
+            booking["requested_local_display"] = format_market_booking_time(
+                booking["requested_start_utc"], booking["customer_timezone"],
+            )
+        return render_template(
+            "businesses/market_bookings.html", business=business, bookings=bookings,
+        )
+
+    @market.route("/businesses/<slug>/bookings/<int:booking_id>/status", methods=["POST"])
+    @login_required
+    def update_business_service_booking(slug, booking_id):
+        business = business_for_member(slug)
+        require_permission(business, "manage_inquiries")
+        db = get_db()
+        booking = get_market_service_booking_for_business(db, business["id"], booking_id)
+        if booking is None:
+            abort(404)
+        action = str(request.form.get("status") or "").strip().casefold()
+        if action in {"confirmed", "declined"}:
+            result = update_market_service_booking_status(
+                db, business["id"], booking_id, session["user_id"], action,
+            )
+            if result == "conflict":
+                flash("This time overlaps another confirmed appointment. Choose another time with the customer.", "error")
+                return redirect(url_for("market.business_service_bookings", slug=slug))
+            if result == "unavailable":
+                flash("This booking is no longer awaiting a decision.", "error")
+                return redirect(url_for("market.business_service_bookings", slug=slug))
+        elif action == "completed":
+            if not complete_market_service_booking(db, business["id"], booking_id, session["user_id"]):
+                flash("Only a confirmed appointment whose scheduled end has passed can be marked completed.", "error")
+                return redirect(url_for("market.business_service_bookings", slug=slug))
+        else:
+            abort(400)
+        create_market_notification(
+            db, booking["customer_id"], session["user_id"],
+            f"Your booking for {booking['listing_title'] if 'listing_title' in booking.keys() else 'a Market service'} is now {action}.",
+            url_for("market.my_service_bookings"),
+        )
+        flash(f"Booking marked {action}.", "success")
+        return redirect(url_for("market.business_service_bookings", slug=slug))
 
     @market.route("/businesses/<slug>/listings", methods=["GET"])
     @login_required

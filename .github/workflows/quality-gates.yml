@@ -16,6 +16,7 @@ on:
       - feat/property-viewing-reschedule
       - feat/market-listing-management
       - feat/market-listing-gallery
+      - feat/market-service-bookings
   pull_request:
     branches:
       - main
@@ -34,6 +35,7 @@ on:
       - feat/property-viewing-reschedule
       - feat/market-listing-management
       - feat/market-listing-gallery
+      - feat/market-service-bookings
 
 permissions:
   contents: read
@@ -91,6 +93,7 @@ jobs:
             test_business_routes.py \
             test_market_workflows.py \
             test_market_gallery.py \
+            test_market_bookings.py \
             test_careers_workflows.py \
             test_property_workflows.py \
             test_property_verification.py \
