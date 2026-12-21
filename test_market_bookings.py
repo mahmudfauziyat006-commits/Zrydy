@@ -158,41 +158,45 @@ def test_customer_can_request_and_cancel_service_booking(client):
 
 def test_business_confirms_only_one_overlapping_appointment(client):
     listing_id = create_service_listing(client)
-    owner = client
-    customer_one = app.test_client()
-    customer_two = app.test_client()
-    assert signup(customer_one, "customerone", "one@example.com").status_code == 200
-    assert signup(customer_two, "customertwo", "two@example.com").status_code == 200
+    with app.app_context():
+        owner_id = get_db().execute(
+            "SELECT id FROM users WHERE username = 'bookingowner'"
+        ).fetchone()["id"]
+    client.post("/logout")
+    assert signup(client, "customerone", "one@example.com").status_code == 200
     start = future_local_time()
-
-    first = customer_one.post(
-        f"/market/listings/{listing_id}/bookings",
-        data=booking_form(start),
-        follow_redirects=True,
-    )
-    second = customer_two.post(
+    first = client.post(
         f"/market/listings/{listing_id}/bookings",
         data=booking_form(start),
         follow_redirects=True,
     )
     assert first.status_code == 200
+    client.post("/logout")
+    assert signup(client, "customertwo", "two@example.com").status_code == 200
+    second = client.post(
+        f"/market/listings/{listing_id}/bookings",
+        data=booking_form(start),
+        follow_redirects=True,
+    )
     assert second.status_code == 200
 
     with app.app_context():
         ids = [row["id"] for row in get_db().execute(
             "SELECT id FROM business_service_bookings ORDER BY id"
         ).fetchall()]
-    inbox = owner.get("/businesses/booking-services/bookings")
+    with client.session_transaction() as current_session:
+        current_session["user_id"] = owner_id
+    inbox = client.get("/businesses/booking-services/bookings")
     assert inbox.status_code == 200
     assert b"Service booking requests" in inbox.data
 
-    confirmed = owner.post(
+    confirmed = client.post(
         f"/businesses/booking-services/bookings/{ids[0]}/status",
         data={"status": "confirmed"},
         follow_redirects=True,
     )
     assert confirmed.status_code == 200
-    conflict = owner.post(
+    conflict = client.post(
         f"/businesses/booking-services/bookings/{ids[1]}/status",
         data={"status": "confirmed"},
         follow_redirects=True,
@@ -206,7 +210,7 @@ def test_business_confirms_only_one_overlapping_appointment(client):
         ).fetchall()
         assert [row["status"] for row in rows] == ["confirmed", "pending"]
 
-    too_early = owner.post(
+    too_early = client.post(
         f"/businesses/booking-services/bookings/{ids[0]}/status",
         data={"status": "completed"},
         follow_redirects=True,
@@ -219,7 +223,7 @@ def test_business_confirms_only_one_overlapping_appointment(client):
             (datetime.utcnow() - timedelta(hours=3), ids[0]),
         )
         get_db().commit()
-    completed = owner.post(
+    completed = client.post(
         f"/businesses/booking-services/bookings/{ids[0]}/status",
         data={"status": "completed"},
         follow_redirects=True,
@@ -248,9 +252,9 @@ def test_product_listing_cannot_receive_service_booking_and_customer_isolation(c
     )
     assert response.status_code == 400
 
-    outsider = app.test_client()
-    assert signup(outsider, "bookingoutsider", "outsider@example.com").status_code == 200
-    denied = outsider.get("/businesses/booking-services/bookings")
+    client.post("/logout")
+    assert signup(client, "bookingoutsider", "outsider@example.com").status_code == 200
+    denied = client.get("/businesses/booking-services/bookings")
     assert denied.status_code in {403, 404}
 
 
