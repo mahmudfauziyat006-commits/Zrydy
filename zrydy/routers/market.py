@@ -40,7 +40,7 @@ from zrydy.repositories.market import (
 from zrydy.services.businesses import role_allows
 from zrydy.services.market_images import public_market_image_path, store_public_market_image
 from zrydy_storage import MediaStorageError, media_storage
-from zrydy.services.market_bookings import normalize_service_booking
+from zrydy.services.market_bookings import format_market_booking_time, normalize_service_booking
 from zrydy.services.market import (
     normalize_enquiry_message,
     normalize_enquiry_response,
@@ -312,7 +312,11 @@ def register_market_routes(app, get_db, login_required):
     @market.route("/market/my-bookings", methods=["GET"])
     @login_required
     def my_service_bookings():
-        bookings = list_market_service_bookings_for_customer(get_db(), session["user_id"])
+        bookings = [dict(row) for row in list_market_service_bookings_for_customer(get_db(), session["user_id"])]
+        for booking in bookings:
+            booking["requested_local_display"] = format_market_booking_time(
+                booking["requested_start_utc"], booking["customer_timezone"],
+            )
         return render_template("market/my_bookings.html", bookings=bookings)
 
     @market.route("/market/my-bookings/<int:booking_id>/cancel", methods=["POST"])
@@ -329,8 +333,7 @@ def register_market_routes(app, get_db, login_required):
                 create_market_notification(
                     db, recipient["user_id"], session["user_id"],
                     "A customer cancelled a Market service booking.", 
-                    url_for("market.business_service_bookings", slug=booking["business_slug"])
-                    if "business_slug" in booking.keys() else "/market",
+                    url_for("market.business_service_bookings", slug=booking["business_slug"]),
                 )
             flash("Your booking request has been cancelled.", "success")
         return redirect(url_for("market.my_service_bookings"))
@@ -340,7 +343,11 @@ def register_market_routes(app, get_db, login_required):
     def business_service_bookings(slug):
         business = business_for_member(slug)
         require_permission(business, "manage_inquiries")
-        bookings = list_market_service_bookings_for_business(get_db(), business["id"])
+        bookings = [dict(row) for row in list_market_service_bookings_for_business(get_db(), business["id"])]
+        for booking in bookings:
+            booking["requested_local_display"] = format_market_booking_time(
+                booking["requested_start_utc"], booking["customer_timezone"],
+            )
         return render_template(
             "businesses/market_bookings.html", business=business, bookings=bookings,
         )
