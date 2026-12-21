@@ -212,7 +212,7 @@ def test_business_confirms_only_one_overlapping_appointment(client):
         follow_redirects=True,
     )
     assert too_early.status_code == 200
-    assert b"Only a confirmed booking can be marked completed" in too_early.data
+    assert b"scheduled end has passed" in too_early.data
     with app.app_context():
         get_db().execute(
             "UPDATE business_service_bookings SET requested_start_utc = ? WHERE id = ?",
