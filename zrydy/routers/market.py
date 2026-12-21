@@ -473,15 +473,13 @@ def register_market_routes(app, get_db, login_required):
         except ValueError as exc:
             flash(str(exc), "error")
             return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
-        try:
-            create_market_review_report(
-                db, review_id, session["user_id"], report["reason"], report["details"],
-            )
-        except Exception:
-            current_app.logger.info("Duplicate or unavailable Market review report: %s", review_id)
-            flash("You have already reported this review, or it is no longer available.", "error")
-        else:
+        created = create_market_review_report(
+            db, review_id, session["user_id"], report["reason"], report["details"],
+        )
+        if created:
             flash("Thank you. Your report has been sent to the moderation team.", "success")
+        else:
+            flash("You have already reported this review.", "error")
         return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
 
     @market.route("/admin/market-reviews", methods=["GET"])
