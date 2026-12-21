@@ -583,7 +583,7 @@ def create_market_review_report(db, review_id: int, reporter_id: int,
 
 def list_public_market_reviews(db, listing_id: int):
     return db.execute(
-        """SELECT r.id, r.rating, r.body, r.business_response, r.created_at,
+        """SELECT r.id, r.customer_id, r.rating, r.body, r.business_response, r.created_at,
                   u.username AS customer_username, u.full_name AS customer_name
            FROM business_service_reviews r
            JOIN users u ON u.id = r.customer_id
