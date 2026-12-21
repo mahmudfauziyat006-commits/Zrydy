@@ -17,6 +17,7 @@ on:
       - feat/market-listing-management
       - feat/market-listing-gallery
       - feat/market-service-bookings
+      - preview/market-service-bookings
   pull_request:
     branches:
       - main
@@ -36,6 +37,7 @@ on:
       - feat/market-listing-management
       - feat/market-listing-gallery
       - feat/market-service-bookings
+      - preview/market-service-bookings
 
 permissions:
   contents: read
