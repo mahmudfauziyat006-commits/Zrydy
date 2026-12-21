@@ -2067,10 +2067,17 @@ def react_to_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if (story['privacy_default'] or 'public') == 'private' and session['user_id'] != story['user_id'] and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (session['user_id'], story['user_id']),
+    ).fetchone():
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
@@ -2116,10 +2123,17 @@ def reply_to_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if (story['privacy_default'] or 'public') == 'private' and session['user_id'] != story['user_id'] and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (session['user_id'], story['user_id']),
+    ).fetchone():
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
