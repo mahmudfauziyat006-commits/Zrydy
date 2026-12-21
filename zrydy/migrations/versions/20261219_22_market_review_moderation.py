@@ -18,6 +18,8 @@ def upgrade():
     if "status" not in review_columns:
         op.add_column("business_service_reviews", sa.Column(
             "status", sa.String(12), nullable=False, server_default="published"))
+        op.create_check_constraint("ck_market_review_status", "business_service_reviews",
+                                   "status IN ('published', 'hidden')")
         added_columns.append("status")
     if "moderation_note" not in review_columns:
         op.add_column("business_service_reviews", sa.Column(
@@ -90,6 +92,8 @@ def downgrade():
         columns = [item for item in str(state[0] or "").split(",") if item]
         current = {column["name"] for column in sa.inspect(bind).get_columns(
             "business_service_reviews")}
+        if "status" in columns:
+            op.drop_constraint("ck_market_review_status", "business_service_reviews", type_="check")
         for column in reversed(columns):
             if column in current:
                 op.drop_column("business_service_reviews", column)
