@@ -22,7 +22,7 @@
     </form>
   </div>
   {% endif %}
-  <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('market.business_enquiries', slug=business.slug) }}">Customer enquiries</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
+  <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin:1rem 0;"><a class="btn" href="{{ url_for('market.business_enquiries', slug=business.slug) }}">Customer enquiries</a><a class="btn" href="{{ url_for('market.business_service_bookings', slug=business.slug) }}">Service bookings</a><a class="btn" href="{{ url_for('businesses.detail', slug=business.slug) }}">Business profile</a></div>
   <h2>Your listings · {{ listings|length }}</h2>
   {% if listings %}
     {% for listing in listings %}

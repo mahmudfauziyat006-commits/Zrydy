@@ -1,0 +1,45 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Service bookings · {{ business.name }} · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · BUSINESS APPOINTMENTS</p>
+  <h1>Service booking requests</h1>
+  <p>Review customer appointment requests. A request is not a confirmed booking until your team accepts it. Payments are not collected in this workflow.</p>
+  <p><a href="{{ url_for('market.business_listings', slug=business.slug) }}">← Back to listings</a></p>
+  {% if bookings %}
+    {% for booking in bookings %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:18px;margin:1rem 0;">
+        <p class="eyebrow">{{ booking.status|title }} · {{ booking.created_at }}</p>
+        <h2>{{ booking.listing_title }}</h2>
+        <p><strong>{{ booking.customer_name or booking.customer_username }}</strong> · @{{ booking.customer_username }}</p>
+        <p><strong>Requested time:</strong> {{ booking.requested_local_display }} ({{ booking.customer_timezone }})</p>
+        <p><strong>Duration:</strong> {{ booking.duration_minutes }} minutes</p>
+        <p><strong>Customer note:</strong> {{ booking.customer_message }}</p>
+        {% if booking.status == 'pending' %}
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+            <form method="post" action="{{ url_for('market.update_business_service_booking', slug=business.slug, booking_id=booking.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="confirmed">
+              <button class="btn btn-primary" type="submit">Confirm appointment</button>
+            </form>
+            <form method="post" action="{{ url_for('market.update_business_service_booking', slug=business.slug, booking_id=booking.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="declined">
+              <button class="btn" type="submit">Decline request</button>
+            </form>
+          </div>
+          <p class="caption">Confirming checks for overlapping confirmed appointments for this listing.</p>
+        {% elif booking.status == 'confirmed' %}
+          <form method="post" action="{{ url_for('market.update_business_service_booking', slug=business.slug, booking_id=booking.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="completed">
+            <button class="btn btn-primary" type="submit">Mark service completed</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="glass-card" style="padding:2rem;border-radius:18px;"><p>No service booking requests yet. Customers can request appointments from your published service listings.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

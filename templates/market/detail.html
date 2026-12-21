@@ -19,6 +19,35 @@
     {% elif listing.price_type == 'negotiable' %}<p><strong>Price negotiable</strong></p>
     {% else %}<p><strong>Request a quote</strong></p>{% endif %}
     {% if listing.city or listing.country_code %}<p>{{ listing.city or '' }}{% if listing.city and listing.country_code %}, {% endif %}{{ listing.country_code or '' }}</p>{% endif %}
+    {% if listing.listing_type == 'service' and session.get('user_id') %}
+      <div class="glass-card" style="padding:1.2rem;border-radius:16px;margin-top:1rem;">
+        <h2>Request a service appointment</h2>
+        <p>Choose a preferred local date and time. This is a request only; the business must confirm it before the appointment is booked. No payment is collected here.</p>
+        <form method="post" action="{{ url_for('market.create_service_booking', listing_id=listing.id) }}" style="display:grid;gap:.8rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Preferred date and time (your local time)
+            <input type="datetime-local" name="requested_start" required>
+          </label>
+          <label>Your IANA time zone
+            <input name="timezone" maxlength="64" required value="{{ 'Africa/Lagos' if listing.country_code == 'NG' else '' }}" placeholder="e.g. Africa/Lagos or Europe/London">
+          </label>
+          <label>Appointment length
+            <select name="duration_minutes">
+              <option value="30">30 minutes</option>
+              <option value="60" selected>1 hour</option>
+              <option value="90">1 hour 30 minutes</option>
+              <option value="120">2 hours</option>
+            </select>
+          </label>
+          <label>What do you need?
+            <textarea name="message" rows="3" maxlength="1000" required placeholder="Briefly describe the service you need…"></textarea>
+          </label>
+          <button class="btn btn-primary" type="submit">Request appointment</button>
+        </form>
+      </div>
+    {% elif listing.listing_type == 'service' %}
+      <p><a href="{{ url_for('login', next=request.path) }}">Sign in to request a service appointment.</a></p>
+    {% endif %}
   </article>
   {% if session.get('user_id') %}
     <div class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;">

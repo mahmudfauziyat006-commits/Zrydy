@@ -3,6 +3,8 @@ name: Zrydy quality gates
 on:
   push:
     branches:
+      - feature/free-supabase-media-storage
+      - preview/market-service-bookings
       - main
       - feature/stage1-quality-gates
       - feat/property-listings-viewings
@@ -13,12 +15,12 @@ on:
       - feat/property-viewing-booking-calendar
       - feat/property-customer-slot-booking
       - feat/property-viewing-calendar-export
-      - feature/free-supabase-media-storage
       - preview/property-stack-test-app
       - preview/property-reschedule-market-edit
       - preview/market-listing-gallery
   pull_request:
     branches:
+      - feature/free-supabase-media-storage
       - main
       - feat/business-profiles-team-foundation
       - feat/market-listings-customer-enquiries
@@ -32,7 +34,6 @@ on:
       - feat/property-viewing-booking-calendar
       - feat/property-customer-slot-booking
       - feat/property-viewing-calendar-export
-      - feature/free-supabase-media-storage
       - preview/property-stack-test-app
       - preview/property-reschedule-market-edit
       - preview/market-listing-gallery
@@ -93,6 +94,7 @@ jobs:
             test_business_routes.py \
             test_market_workflows.py \
             test_market_gallery.py \
+            test_market_bookings.py \
             test_careers_workflows.py \
             test_property_workflows.py \
             test_property_verification.py \
