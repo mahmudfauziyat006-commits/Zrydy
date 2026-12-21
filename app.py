@@ -1146,13 +1146,15 @@ def get_active_stories():
            FROM stories s JOIN users u ON u.id = s.user_id
            WHERE s.expires_at > ?
              AND COALESCE(u.is_suspended, 0) = 0
+             AND (COALESCE(u.privacy_default, 'public') = 'public'
+                  OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = s.user_id))
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
                  WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
                     OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
              )
            ORDER BY s.created_at DESC LIMIT 40''',
-        (viewer_id, current_time, viewer_id, viewer_id),
+        (viewer_id, current_time, viewer_id, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
