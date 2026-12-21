@@ -27,6 +27,7 @@
             </div>
             <span class="admin-live-indicator">Administrator session</span>
         </header>
+        <p><a class="admin-action-link" href="{{ url_for('market.admin_market_reviews') }}">Market review moderation and reports ↗</a></p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}
