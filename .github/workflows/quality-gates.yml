@@ -18,6 +18,7 @@ on:
       - preview/property-stack-test-app
       - preview/property-reschedule-market-edit
       - preview/market-listing-gallery
+      - preview/market-verified-reviews
   pull_request:
     branches:
       - feature/free-supabase-media-storage
@@ -95,6 +96,7 @@ jobs:
             test_market_workflows.py \
             test_market_gallery.py \
             test_market_bookings.py \
+            test_market_reviews.py \
             test_careers_workflows.py \
             test_property_workflows.py \
             test_property_verification.py \
