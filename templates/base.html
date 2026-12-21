@@ -246,3 +246,54 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
     <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><span aria-hidden="true">◯</span><small>Me</small></a>
 </nav>
+
+<style id="mall-ai-widget-styles">
+.mall-ai-widget{position:fixed;right:22px;bottom:22px;z-index:16000;font-family:inherit}
+.mall-ai-launcher{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 18px;border:1px solid rgba(198,184,255,.48);border-radius:999px;background:linear-gradient(135deg,#6554ef,#a34ee7);color:#fff;font-weight:900;box-shadow:0 12px 34px rgba(44,30,118,.4);cursor:pointer}
+.mall-ai-launcher span{font-size:1.25rem}
+.mall-ai-panel{position:absolute;right:0;bottom:62px;display:flex;flex-direction:column;width:min(370px,calc(100vw - 24px));max-height:min(620px,75dvh);overflow:hidden;border:1px solid rgba(165,148,255,.4);border-radius:20px;background:#10132d;color:#f5f2ff;box-shadow:0 22px 70px rgba(0,0,0,.45)}
+.mall-ai-panel[hidden]{display:none}
+.mall-ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;background:linear-gradient(135deg,#342b78,#4e2878)}
+.mall-ai-head strong{display:block}.mall-ai-head small{display:block;margin-top:3px;color:#ded7ff;font-size:.75rem}
+.mall-ai-close{width:34px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:1.2rem;cursor:pointer}
+.mall-ai-prompts{display:flex;flex-wrap:wrap;gap:7px;padding:12px 14px 0}
+.mall-ai-prompts button{border:1px solid rgba(172,158,255,.28);border-radius:999px;padding:7px 10px;background:rgba(116,97,220,.16);color:#e7e1ff;font-size:.74rem;cursor:pointer}
+.mall-ai-log{display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:290px;overflow:auto;padding:14px}
+.mall-ai-message{max-width:92%;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.08);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
+.mall-ai-message.user{align-self:flex-end;background:rgba(114,91,235,.3)}
+.mall-ai-message a{display:inline-block;margin-top:8px;color:#d5caff;font-weight:850}
+.mall-ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(165,148,255,.2)}
+.mall-ai-form input{flex:1;min-width:0;min-height:44px;border:1px solid rgba(165,148,255,.32);border-radius:12px;padding:0 12px;background:#1b1e40;color:#fff;font:inherit;font-size:16px}
+.mall-ai-form button{min-width:48px;border:0;border-radius:12px;background:#8066f2;color:#fff;font-weight:900;cursor:pointer}
+.mall-ai-disclaimer{margin:0;padding:0 14px 12px;color:#aaa6c6;font-size:.68rem;line-height:1.4}
+body.light-mode .mall-ai-panel{background:#fff;color:#302844;border-color:#ded5f0}
+body.light-mode .mall-ai-message{background:#f3f0fb;color:#302844}
+body.light-mode .mall-ai-message.user{background:#e9e3ff}
+body.light-mode .mall-ai-message a{color:#5c45bd}
+body.light-mode .mall-ai-prompts button{background:#f5f1ff;color:#44356f;border-color:#ded5f0}
+body.light-mode .mall-ai-form{border-color:#e5def2}
+body.light-mode .mall-ai-form input{background:#fff;color:#302844;border-color:#d9d0e9}
+@media(max-width:760px){.mall-ai-widget{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}.mall-ai-launcher{min-height:46px;padding:0 14px}.mall-ai-panel{bottom:56px;max-height:min(68dvh,560px)}}
+@media(prefers-reduced-motion:no-preference){.mall-ai-launcher{transition:transform .18s ease,box-shadow .18s ease}.mall-ai-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(44,30,118,.48)}}
+</style>
+<div class="mall-ai-widget" id="mall-ai-widget">
+  <button class="mall-ai-launcher" id="mall-ai-launcher" type="button" aria-expanded="false" aria-controls="mall-ai-panel"><span aria-hidden="true">✦</span> Mall AI <small>Guide</small></button>
+  <section class="mall-ai-panel" id="mall-ai-panel" role="dialog" aria-label="Mall AI Zrydy navigation assistant" hidden>
+    <header class="mall-ai-head"><div><strong>✦ Mall AI</strong><small>Your guide around Zrydy</small></div><button class="mall-ai-close" id="mall-ai-close" type="button" aria-label="Close Mall AI">×</button></header>
+    <div class="mall-ai-prompts" aria-label="Suggested requests">
+      <button type="button" data-mall-ai-prompt="Find jobs">Find jobs</button>
+      <button type="button" data-mall-ai-prompt="Open my saved posts">Saved posts</button>
+      <button type="button" data-mall-ai-prompt="Take me to Market">Market</button>
+      <button type="button" data-mall-ai-prompt="Open my settings">Settings</button>
+    </div>
+    <div class="mall-ai-log" id="mall-ai-log" aria-live="polite"><div class="mall-ai-message">Hi! Tell me what you want to find or open in Zrydy. I can take you to a feature or search for matching public content.</div></div>
+    <form class="mall-ai-form" id="mall-ai-form">
+      <input type="hidden" id="mall-ai-csrf" value="{{ csrf_token() }}">
+      <label class="sr-only" for="mall-ai-query">What do you want to do?</label>
+      <input id="mall-ai-query" name="query" maxlength="160" autocomplete="off" placeholder="Ask me where to go…" required>
+      <button type="submit" aria-label="Send request">➤</button>
+    </form>
+    <p class="mall-ai-disclaimer">Mall AI helps navigate Zrydy. Do not enter passwords, payment details or private documents.</p>
+  </section>
+</div>
+<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261221-v1') }}"></script>
