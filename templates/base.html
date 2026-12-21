@@ -8,7 +8,7 @@
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
     <nav class="zrydy-rail-nav" aria-label="Primary navigation">
         <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌂</span><small>Home</small></a>
-        <a href="{{ url_for('dashboard', feed='trending') }}" aria-label="Explore"{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
+        <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
         <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></button>
         <a href="{{ url_for('dashboard') }}#stories" aria-label="Stories"><span aria-hidden="true">◉</span><small>Stories</small></a>
         <a href="{{ url_for('messages') }}" aria-label="Messages"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">▤</span><small>Messages</small><b class="zrydy-rail-count" data-unread-type="messages" {% if not unread_message_count %}hidden{% endif %}>{{ unread_message_count or '' }}</b></a>
@@ -24,6 +24,10 @@
             <a href="{{ url_for('live') }}">Go Live</a>
             <a href="{{ url_for('help_page') }}">Help Centre</a>
             <a href="{{ url_for('about') }}">About Zrydy</a>
+        <a href="{{ url_for('terms_page') }}">Terms and Conditions</a>
+        <a href="{{ url_for('privacy_page') }}">Privacy Policy</a>
+            <a href="{{ url_for('terms_page') }}">Terms and Conditions</a>
+            <a href="{{ url_for('privacy_page') }}">Privacy Policy</a>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
         </div>
     </details>
@@ -34,7 +38,7 @@
     <summary aria-label="Open all Zrydy features"><span aria-hidden="true">☰</span><small>Menu</small></summary>
     <nav class="zrydy-mobile-feature-panel" aria-label="All platform features">
         <a href="{{ url_for('dashboard') }}">Home</a>
-        <a href="{{ url_for('dashboard', feed='trending') }}">Explore</a>
+        <a href="{{ url_for('global_search') }}">Explore</a>
         <a href="{{ url_for('dashboard') }}#stories">Stories</a>
         <a href="{{ url_for('create_post') }}">Create</a>
         <a href="{{ url_for('messages') }}">Messages</a>
@@ -233,8 +237,65 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 </style>
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
-    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('dashboard', feed='trending') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
+    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
     <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create"><span aria-hidden="true">＋</span><small>Create</small></button>
     <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><span aria-hidden="true">◯</span><small>Me</small></a>
 </nav>
+
+
+{% if request.endpoint != 'legal_accept_page' %}
+<div id="mall-ai-widget" class="mall-ai-widget">
+  <section id="mall-ai-panel" class="mall-ai-panel" aria-label="Mall AI navigation assistant" hidden>
+    <header class="mall-ai-header">
+      <div><strong>Mall AI</strong><small>Your Zrydy navigation assistant</small></div>
+      <button type="button" id="mall-ai-close" aria-label="Close Mall AI">×</button>
+    </header>
+    <div id="mall-ai-log" class="mall-ai-log" role="log" aria-live="polite">
+      <div class="mall-ai-message assistant">Hi! Tell me what you want to find or do on Zrydy. I can take you to the right page or search people and posts.</div>
+    </div>
+    <div class="mall-ai-prompts">
+      <button type="button" data-mall-ai-prompt="Find people">Find people</button>
+      <button type="button" data-mall-ai-prompt="Open my messages">Messages</button>
+      <button type="button" data-mall-ai-prompt="Open privacy settings">Privacy settings</button>
+    </div>
+    <form id="mall-ai-form" class="mall-ai-form">
+      <input id="mall-ai-query" type="search" maxlength="120" placeholder="Where do you want to go?" aria-label="Ask Mall AI where to go" autocomplete="off" required>
+      <input id="mall-ai-csrf" type="hidden" value="{{ csrf_token() }}">
+      <button type="submit">Go</button>
+    </form>
+    <small class="mall-ai-disclaimer">Mall AI navigates Zrydy. Do not enter passwords or private information.</small>
+  </section>
+  <button type="button" id="mall-ai-launcher" class="mall-ai-launcher" aria-controls="mall-ai-panel" aria-expanded="false">
+    <span aria-hidden="true">✦</span><span>Mall AI</span>
+  </button>
+</div>
+<style>
+.mall-ai-widget{position:fixed;right:20px;bottom:22px;z-index:12500;font:inherit}
+.mall-ai-launcher{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:124px;min-height:48px;padding:10px 17px;border:1px solid rgba(159,133,255,.58);border-radius:999px;background:linear-gradient(115deg,#7647e8,#3c45c8);color:#fff;font-weight:850;box-shadow:0 12px 34px rgba(38,27,110,.4);cursor:pointer}
+.mall-ai-launcher span:first-child{font-size:1.2rem}
+.mall-ai-panel{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;flex-direction:column;gap:12px;width:min(380px,calc(100vw - 28px));max-height:min(70dvh,570px);padding:14px;border:1px solid rgba(150,128,255,.45);border-radius:20px;background:#10132f;color:#f5f2ff;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.mall-ai-panel[hidden]{display:none!important}
+.mall-ai-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mall-ai-header>div{display:grid;gap:3px}.mall-ai-header strong{font-size:1.05rem}.mall-ai-header small,.mall-ai-disclaimer{color:#aaa6d1;font-size:.73rem}
+.mall-ai-header button{width:36px;min-width:36px;height:36px;padding:0;border:1px solid rgba(150,128,255,.35);border-radius:10px;background:#24234d;color:#fff;font-size:1.35rem}
+.mall-ai-log{display:grid;gap:9px;min-height:110px;max-height:34dvh;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
+.mall-ai-message{max-width:94%;padding:10px 12px;border-radius:13px;background:#25254c;color:#eeeaff;font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}
+.mall-ai-message.user{justify-self:end;background:#4d3b9b}.mall-ai-message.assistant{justify-self:start}
+.mall-ai-message a{display:inline-block;margin-top:6px;color:#c7b9ff;font-weight:800}
+.mall-ai-prompts{display:flex;flex-wrap:wrap;gap:6px}.mall-ai-prompts button{min-height:34px;padding:6px 9px;border:1px solid rgba(150,128,255,.35);border-radius:999px;background:#1b1d42;color:#e5e0ff;font-size:.72rem}
+.mall-ai-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}.mall-ai-form input[type=search]{width:100%;min-width:0;min-height:44px;padding:9px 12px;border:1px solid rgba(150,128,255,.4);border-radius:12px;background:#080d25;color:#fff;font:inherit;font-size:16px}.mall-ai-form button{min-width:58px;min-height:44px;border:0;border-radius:12px;background:linear-gradient(110deg,#8255ef,#4d43c9);color:#fff;font-weight:850}
+.mall-ai-disclaimer{line-height:1.4}
+body.light-mode .mall-ai-panel{background:#fff;color:#2d2744;border-color:#ddd5f1}
+body.light-mode .mall-ai-header small,body.light-mode .mall-ai-disclaimer{color:#68617d}
+body.light-mode .mall-ai-message{background:#f0edfa;color:#39334d}
+body.light-mode .mall-ai-message.user{background:#e4dcff}
+body.light-mode .mall-ai-message a{color:#5138ae}
+body.light-mode .mall-ai-prompts button{background:#f5f2ff;color:#4a3b77;border-color:#ddd4f1}
+body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;border-color:#d7d0e8}
+@media(max-width:760px){.mall-ai-widget{right:12px;bottom:calc(92px + env(safe-area-inset-bottom))}.mall-ai-launcher{min-width:112px;min-height:44px;padding:8px 13px}.mall-ai-panel{max-height:68dvh}.mall-ai-log{max-height:28dvh}}
+@media(max-width:380px){.mall-ai-widget{right:8px}.mall-ai-panel{width:calc(100vw - 16px);padding:11px}}
+</style>
+<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261221-v1') }}"></script>
+{% endif %}
+
