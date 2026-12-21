@@ -1668,7 +1668,7 @@ def dashboard():
 def global_search():
     """Search public Zrydy content across people, posts, Market, Careers and Property."""
     query = request.args.get('q', '').strip()[:80]
-    empty = dict(query=query, people=[], posts=[], listings=[], jobs=[], properties=[])
+    empty = dict(query=query, people=[], posts=[], businesses=[], listings=[], jobs=[], properties=[])
     if not query:
         return render_template('search.html', **empty)
 
@@ -1884,6 +1884,11 @@ def mall_ai_resolve():
 
     search_query = normalised
     for prefix in ('search for ', 'find ', 'look for ', 'show me ', 'where can i find '):
+        if search_query.startswith(prefix):
+            search_query = search_query[len(prefix):].strip()
+            break
+    for prefix in ('people named ', 'users named ', 'posts about ', 'products called ',
+                   'services for ', 'business called ', 'businesses called ', 'property in '):
         if search_query.startswith(prefix):
             search_query = search_query[len(prefix):].strip()
             break
