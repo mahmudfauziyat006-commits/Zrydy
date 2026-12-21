@@ -57,6 +57,11 @@ jobs:
               )
               db.commit()
               recipient_id = app.fetch_scalar('SELECT id FROM users WHERE username = ?', ('ci_recipient',))
+              db.execute(
+                  'INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version) VALUES (?, ?, ?)',
+                  (user_id, app.LEGAL_TERMS_VERSION, app.LEGAL_PRIVACY_VERSION)
+              )
+              db.commit()
           with client.session_transaction() as session:
               session['user_id'] = user_id
               session['username'] = 'ci_member'
