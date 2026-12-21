@@ -1,0 +1,64 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Market review moderation · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1100px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY TRUST & SAFETY</p>
+  <h1>Market review moderation</h1>
+  <p>Review reports are confidential. Businesses and review authors cannot see who reported a review. Hiding a review removes it from public ratings and listing pages; it does not delete the original content.</p>
+  <p><a href="{{ url_for('admin') }}">← Back to main admin panel</a></p>
+  {% if queue %}
+    {% for review in queue %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;">
+          <div>
+            <h2 style="font-size:1.15rem;">{{ review.listing_title }}</h2>
+            <p><strong>{{ review.business_name }}</strong> · by @{{ review.customer_username }}</p>
+            <p><strong>{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</strong></p>
+            {% if review.body %}<blockquote>{{ review.body }}</blockquote>{% else %}<p><em>No written comment.</em></p>{% endif %}
+            <p><strong>Status:</strong> {{ review.moderation_status }} · <strong>Open reports:</strong> {{ review.open_report_count }}</p>
+          </div>
+          <div style="min-width:240px;">
+            {% if review.moderation_status == 'published' %}
+              <form method="post" action="{{ url_for('market.moderate_market_review_action', review_id=review.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="hide">
+                <label>Moderation note (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
+                <button class="btn btn-danger" type="submit">Hide review</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('market.moderate_market_review_action', review_id=review.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="restore">
+                <label>Restoration note (optional)<textarea name="note" rows="2" maxlength="500"></textarea></label>
+                <button class="btn btn-primary" type="submit">Restore review</button>
+              </form>
+            {% endif %}
+            {% if review.open_report_count %}
+              <form method="post" action="{{ url_for('market.moderate_market_review_action', review_id=review.id) }}" style="margin-top:.7rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="dismiss_reports">
+                <button class="btn btn-secondary" type="submit">Dismiss open reports</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+        {% if reports[review.id] %}
+          <h3>Report history</h3>
+          {% for report in reports[review.id] %}
+            <div style="padding:.7rem;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
+              <strong>{{ report.reason|replace('_',' ')|title }}</strong> · {{ report.status }} · {{ report.created_at }}
+              {% if report.details %}<p>{{ report.details }}</p>{% endif %}
+              <small>Reporter: @{{ report.reporter_username }} (admin only)</small>
+            </div>
+          {% endfor %}
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="glass-card" style="padding:1.5rem;border-radius:16px;">
+      <h2>No reviews require moderation</h2>
+      <p>New reports and hidden reviews will appear here.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
