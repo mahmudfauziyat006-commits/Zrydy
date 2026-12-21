@@ -1144,7 +1144,7 @@ def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
         'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
         (viewer_id, post['user_id']),
     ).fetchone())
-    if (post['privacy_default'] or 'public') == 'private' and not following:
+    if (post['privacy_default'] or 'public') != 'public' and not following:
         return None
     privacy = post['privacy'] or 'public'
     if privacy == 'public':
@@ -1432,7 +1432,7 @@ def uploaded_file(filename):
            JOIN users u ON u.id = posts.user_id
            WHERE (media_path = ? OR music_path = ?)
              AND (COALESCE(privacy, 'public') != 'public'
-                  OR COALESCE(u.privacy_default, 'public') = 'private')
+                  OR COALESCE(u.privacy_default, 'public') != 'public')
            LIMIT 1''',
         (filename, filename),
     ).fetchone():
@@ -1453,7 +1453,7 @@ def serve_post_asset(post_id, asset_name):
     media_path = (post['media_path'] if asset_name == 'media' else post['music_path']) or ''
     if not media_path:
         abort(404)
-    private_post = (post['privacy'] or 'public') != 'public' or (post['privacy_default'] or 'public') == 'private'
+    private_post = (post['privacy'] or 'public') != 'public' or (post['privacy_default'] or 'public') != 'public'
     if is_storage_key(media_path, 'private'):
         if not media_storage.enabled:
             abort(404)
@@ -1979,7 +1979,7 @@ def story_asset(story_id):
     if story is None or not story['media_path'] or story['is_suspended']:
         abort(404)
     viewer_id = session.get('user_id', 0)
-    if (story['privacy_default'] or 'public') == 'private' and viewer_id != story['user_id'] and not (
+    if (story['privacy_default'] or 'public') != 'public' and viewer_id != story['user_id'] and not (
         viewer_id and get_db().execute(
             'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
             (viewer_id, story['user_id']),
@@ -2719,7 +2719,7 @@ def view_profile(user_id):
     if user is None or user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
         return 'Profile not found.', 404
     viewer_id = session.get('user_id', 0)
-    if viewer_id != user_id and user['privacy_default'] == 'private' and not db.execute(
+    if viewer_id != user_id and user['privacy_default'] != 'public' and not db.execute(
         'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
         (viewer_id, user_id),
     ).fetchone():
@@ -3973,7 +3973,7 @@ def create_post():
     privacy = request.form.get('privacy', privacy_default).strip()
     if privacy not in {'public', 'circle', 'private'}:
         privacy = privacy_default if privacy_default in {'public', 'circle', 'private'} else 'public'
-    media_scope = 'private' if privacy != 'public' or privacy_default == 'private' else 'public'
+    media_scope = 'private' if privacy != 'public' or privacy_default != 'public' else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
