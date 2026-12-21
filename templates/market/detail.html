@@ -1,7 +1,7 @@
 {% extends "businesses/layout.html" %}
 {% block title %}{{ listing.title }} · Zrydy Market{% endblock %}
 {% block content %}
-<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+<section class="page-shell market-detail-page" style="max-width:900px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY MARKET · {{ listing.listing_type|title }} · {{ listing.category }}</p>
   <article class="glass-card" style="padding:2rem;border-radius:20px;">
     <h1>{{ listing.title }}</h1>
@@ -63,12 +63,12 @@
   {% else %}
     <p><a href="{{ url_for('login', next=request.path) }}">Sign in to contact this business.</a></p>
   {% endif %}
-  <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;" aria-labelledby="market-reviews-heading">
+  <section class="glass-card market-reviews-panel" style="padding:1.5rem;border-radius:18px;margin-top:1rem;" aria-labelledby="market-reviews-heading">
     <h2 id="market-reviews-heading">Customer reviews</h2>
     {% if review_summary.review_count %}
       <p><strong>{{ '%.1f'|format(review_summary.average_rating) }} / 5</strong> · {{ review_summary.review_count }} verified review{{ '' if review_summary.review_count == 1 else 's' }}</p>
       {% for review in reviews %}
-        <article style="padding:1rem 0;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
+        <article class="market-review-card" style="padding:1rem 0;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
           <p><strong>{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</strong> · {{ review.customer_name or review.customer_username }}</p>
           {% if review.body %}<p>{{ review.body }}</p>{% endif %}
           <small>Verified completed appointment · {{ review.created_at }}</small>
@@ -76,6 +76,28 @@
             <div style="margin-top:.75rem;padding:.75rem;border-left:3px solid var(--accent-color,#7c6cff);">
               <strong>Business response</strong><p>{{ review.business_response }}</p>
             </div>
+          {% endif %}
+          {% if session.get('user_id') and session.get('user_id')|int != review.customer_id|int %}
+            <details style="margin-top:.75rem;">
+              <summary>Report this review</summary>
+              <form method="post" action="{{ url_for('market.report_market_review', review_id=review.id) }}" style="display:grid;gap:.6rem;margin-top:.6rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Reason
+                  <select name="reason" required>
+                    <option value="">Choose a reason</option>
+                    <option value="spam">Spam or advertising</option>
+                    <option value="harassment">Harassment or abusive content</option>
+                    <option value="private_information">Private or personal information</option>
+                    <option value="fake_review">Suspected fake or misleading review</option>
+                    <option value="other">Other concern</option>
+                  </select>
+                </label>
+                <label>Additional details (optional)
+                  <textarea name="details" rows="2" maxlength="1000"></textarea>
+                </label>
+                <button class="btn btn-secondary" type="submit">Send report to Zrydy</button>
+              </form>
+            </details>
           {% endif %}
         </article>
       {% endfor %}
