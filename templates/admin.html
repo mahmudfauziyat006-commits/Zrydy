@@ -26,6 +26,7 @@
                 <p class="muted">A live overview of your community, content and safety queue.</p>
             </div>
             <span class="admin-live-indicator">Administrator session</span>
+            <a class="admin-action-link" href="{{ url_for('market.admin_market_reviews') }}">Market review moderation and reports ↗</a>
         </header>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
