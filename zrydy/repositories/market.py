@@ -605,9 +605,7 @@ def list_market_review_moderation_queue(db):
                   r.created_at, l.title AS listing_title, o.name AS business_name,
                   u.username AS customer_username,
                   (SELECT COUNT(*) FROM business_service_review_reports q
-                   WHERE q.review_id = r.id AND q.status = 'open') AS open_report_count,
-                  (SELECT GROUP_CONCAT(q.reason, ', ') FROM business_service_review_reports q
-                   WHERE q.review_id = r.id AND q.status = 'open') AS report_reasons
+                   WHERE q.review_id = r.id AND q.status = 'open') AS open_report_count
            FROM business_service_reviews r
            JOIN business_listings l ON l.id = r.listing_id
            JOIN business_organisations o ON o.id = r.organisation_id
