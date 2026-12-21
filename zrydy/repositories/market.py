@@ -481,6 +481,104 @@ def complete_market_service_booking(db, organisation_id: int, booking_id: int,
     db.commit()
     return cursor.rowcount > 0
 
+\n
+def get_completed_market_booking_for_review(db, customer_id: int, booking_id: int):
+    return db.execute(
+        """SELECT b.id, b.listing_id, b.organisation_id, b.customer_id,
+                  l.title AS listing_title, o.name AS business_name, o.slug AS business_slug
+           FROM business_service_bookings b
+           JOIN business_listings l ON l.id = b.listing_id
+           JOIN business_organisations o ON o.id = b.organisation_id
+           WHERE b.id = ? AND b.customer_id = ? AND b.status = 'completed'
+             AND l.listing_type = 'service' AND o.visibility = 'public'""",
+        (booking_id, customer_id),
+    ).fetchone()
+
+
+def get_market_review_for_booking(db, customer_id: int, booking_id: int):
+    return db.execute(
+        "SELECT * FROM business_service_reviews WHERE booking_id = ? AND customer_id = ?",
+        (booking_id, customer_id),
+    ).fetchone()
+
+
+def create_market_service_review(db, booking, customer_id: int, review: dict[str, object]) -> int:
+    row = db.execute(
+        """INSERT INTO business_service_reviews
+           (booking_id, listing_id, organisation_id, customer_id, rating, body)
+           VALUES (?, ?, ?, ?, ?, ?) RETURNING id""",
+        (booking["id"], booking["listing_id"], booking["organisation_id"],
+         customer_id, review["rating"], review["body"]),
+    ).fetchone()
+    db.commit()
+    return int(row["id"] if hasattr(row, "keys") else row[0])
+
+
+def update_market_service_review(db, customer_id: int, review_id: int,
+                                 review: dict[str, object]) -> bool:
+    cursor = db.execute(
+        """UPDATE business_service_reviews
+           SET rating = ?, body = ?, updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND customer_id = ?
+             AND created_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'""",
+        (review["rating"], review["body"], review_id, customer_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+def list_public_market_reviews(db, listing_id: int):
+    return db.execute(
+        """SELECT r.id, r.rating, r.body, r.business_response, r.created_at,
+                  u.username AS customer_username, u.full_name AS customer_name
+           FROM business_service_reviews r
+           JOIN users u ON u.id = r.customer_id
+           JOIN business_listings l ON l.id = r.listing_id
+           JOIN business_organisations o ON o.id = r.organisation_id
+           WHERE r.listing_id = ? AND l.status = 'published' AND o.visibility = 'public'
+           ORDER BY r.created_at DESC, r.id DESC LIMIT 50""",
+        (listing_id,),
+    ).fetchall()
+
+
+def get_market_review_summary(db, listing_id: int):
+    row = db.execute(
+        """SELECT COUNT(*) AS review_count, AVG(r.rating) AS average_rating
+           FROM business_service_reviews r
+           JOIN business_listings l ON l.id = r.listing_id
+           JOIN business_organisations o ON o.id = r.organisation_id
+           WHERE r.listing_id = ? AND l.status = 'published' AND o.visibility = 'public'""",
+        (listing_id,),
+    ).fetchone()
+    return {"review_count": int(row["review_count"] or 0),
+            "average_rating": float(row["average_rating"] or 0)}
+
+
+def list_business_market_reviews(db, organisation_id: int):
+    return db.execute(
+        """SELECT r.*, l.title AS listing_title, u.username AS customer_username,
+                  u.full_name AS customer_name
+           FROM business_service_reviews r
+           JOIN business_listings l ON l.id = r.listing_id
+           JOIN users u ON u.id = r.customer_id
+           WHERE r.organisation_id = ?
+           ORDER BY r.created_at DESC, r.id DESC""",
+        (organisation_id,),
+    ).fetchall()
+
+
+def respond_to_market_review(db, organisation_id: int, review_id: int,
+                             actor_id: int, response: str) -> bool:
+    cursor = db.execute(
+        """UPDATE business_service_reviews
+           SET business_response = ?, responded_by = ?, responded_at = CURRENT_TIMESTAMP,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND organisation_id = ?""",
+        (response, actor_id, review_id, organisation_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
 
 def ensure_market_schema(db, postgres: bool = False) -> None:
     identity = "SERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY AUTOINCREMENT"
