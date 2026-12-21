@@ -61,3 +61,18 @@ def normalize_service_booking(data: object, now: datetime | None = None) -> dict
         "duration_minutes": duration,
         "customer_message": message,
     }
+
+
+def format_market_booking_time(value: object, timezone_name: str) -> str:
+    """Render a stored UTC timestamp in the customer's explicitly supplied zone."""
+    if isinstance(value, datetime):
+        instant = value
+    else:
+        instant = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if instant.tzinfo is None:
+        instant = instant.replace(tzinfo=timezone.utc)
+    try:
+        zone = ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = timezone.utc
+    return instant.astimezone(zone).strftime("%a, %d %b %Y · %H:%M")
