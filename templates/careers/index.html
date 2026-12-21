@@ -7,7 +7,7 @@
     {% if session.get('user_id') %}<div style="display:flex;gap:.5rem;flex-wrap:wrap;"><a class="btn" href="{{ url_for('careers.candidate_profile') }}">Candidate profile</a><a class="btn" href="{{ url_for('careers.my_applications') }}">My applications</a></div>{% endif %}
   </header>
   <form method="get" action="{{ url_for('careers.index') }}" class="glass-card" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:.7rem;padding:1rem;margin:1rem 0;">
-    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Job title, skills, employer">
+    <input type="search" name="q" value="{{ search }}" maxlength="100" placeholder="Job title, skills, employer" aria-label="Search job titles, skills and employers" enterkeyhint="search">
     <select name="type"><option value="">All job types</option>
       {% for value,label in [('full_time','Full-time'),('part_time','Part-time'),('contract','Contract'),('internship','Internship'),('apprenticeship','Apprenticeship'),('freelance','Freelance')] %}<option value="{{ value }}" {% if job_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
