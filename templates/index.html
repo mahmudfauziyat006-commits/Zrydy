@@ -13,6 +13,10 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zrydy-icon.svg', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261207-password-responsive') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+
+<style>
+.legal-consent-row{display:flex;align-items:flex-start;gap:10px;margin:14px 0;line-height:1.5;font-size:.86rem}.legal-consent-row input{flex:0 0 18px;width:18px;height:18px;margin-top:3px}.legal-consent-row a{color:#c5b7ff;font-weight:750}body.light-mode .legal-consent-row a{color:#5b43b2}
+</style>
 </head>
 <body class="zrydy-unified auth-page dark-mode">
     <div class="auth-container">
@@ -47,6 +51,8 @@
 
             <label for="confirm_password">Confirm password</label>
             <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+
+            <label class="legal-consent-row"><input type="checkbox" name="accept_terms" value="yes" required><span>I agree to the <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge the <a href="{{ url_for('privacy_page') }}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span></label>
 
             <button type="submit">Create account</button>
         </form>
