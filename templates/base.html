@@ -8,7 +8,7 @@
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
     <nav class="zrydy-rail-nav" aria-label="Primary navigation">
         <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌂</span><small>Home</small></a>
-        <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
+        <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'global_search' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
         <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></button>
         <a href="{{ url_for('dashboard') }}#stories" aria-label="Stories"><span aria-hidden="true">◉</span><small>Stories</small></a>
         <a href="{{ url_for('messages') }}" aria-label="Messages"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">▤</span><small>Messages</small><b class="zrydy-rail-count" data-unread-type="messages" {% if not unread_message_count %}hidden{% endif %}>{{ unread_message_count or '' }}</b></a>
@@ -237,7 +237,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 </style>
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
-    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
+    <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
     <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create"><span aria-hidden="true">＋</span><small>Create</small></button>
     <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><span aria-hidden="true">◯</span><small>Me</small></a>
