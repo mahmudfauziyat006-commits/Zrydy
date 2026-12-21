@@ -1698,9 +1698,14 @@ def global_search():
                   u.full_name, u.username, u.profile_picture
            FROM posts p JOIN users u ON u.id = p.user_id
            WHERE COALESCE(p.draft, 0) = 0
-             AND COALESCE(p.privacy, 'public') = 'public'
-             AND COALESCE(u.privacy_default, 'public') = 'public'
              AND COALESCE(u.is_suspended, 0) = 0
+             AND (
+                 (COALESCE(p.privacy, 'public') = 'public'
+                  AND COALESCE(u.privacy_default, 'public') = 'public')
+                 OR p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'followers'
+                     AND EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id))
+             )
              AND (LOWER(COALESCE(p.caption, '')) LIKE ?
                   OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
              AND NOT EXISTS (
@@ -1709,7 +1714,7 @@ def global_search():
                     OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
              )
            ORDER BY p.created_at DESC, p.id DESC LIMIT 30''',
-        (term, term, term, viewer_id, viewer_id),
+        (term, term, term, viewer_id, viewer_id, viewer_id, viewer_id),
     ).fetchall()
 
     # Each business vertical is isolated so a preview with a not-yet-applied
