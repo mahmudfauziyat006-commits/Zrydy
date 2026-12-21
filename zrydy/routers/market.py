@@ -27,6 +27,11 @@ from zrydy.repositories.market import (
     get_market_review_summary,
     list_business_market_reviews,
     respond_to_market_review,
+    create_market_review_report,
+    get_market_review_for_report,
+    list_market_review_reports,
+    moderate_market_review,
+    resolve_market_review_report,
     count_market_listing_images,
     create_market_listing_image,
     delete_market_listing_image,
@@ -49,7 +54,7 @@ from zrydy.services.businesses import role_allows
 from zrydy.services.market_images import public_market_image_path, store_public_market_image
 from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.market_bookings import format_market_booking_time, normalize_service_booking
-from zrydy.services.market_reviews import normalize_market_review
+from zrydy.services.market_reviews import normalize_market_review, normalize_market_review_report
 from zrydy.services.market import (
     normalize_enquiry_message,
     normalize_enquiry_response,
@@ -452,6 +457,88 @@ def register_market_routes(app, get_db, login_required):
             abort(404)
         flash("Your response has been published.", "success")
         return redirect(url_for("market.business_market_reviews", slug=slug))
+
+
+    @market.route("/market/reviews/<int:review_id>/report", methods=["POST"])
+    @login_required
+    def report_market_review(review_id):
+        db = get_db()
+        review = get_market_review_for_report(db, review_id)
+        if review is None or review["status"] != "published":
+            abort(404)
+        if int(review["customer_id"]) == int(session["user_id"]):
+            abort(403)
+        try:
+            report = normalize_market_review_report(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
+        try:
+            create_market_review_report(
+                db, review_id, session["user_id"], report["reason"], report["details"],
+            )
+        except Exception:
+            current_app.logger.info("Duplicate or unavailable Market review report: %s", review_id)
+            flash("You have already reported this review, or it is no longer available.", "error")
+        else:
+            flash("Thank you. Your report has been sent to the moderation team.", "success")
+        return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
+
+    @market.route("/admin/market-reviews", methods=["GET"])
+    @login_required
+    def admin_market_reviews():
+        admin = get_db().execute(
+            "SELECT is_admin FROM users WHERE id = ?", (session["user_id"],)
+        ).fetchone()
+        if not admin or not admin["is_admin"] or session.get("admin_impersonator_id"):
+            abort(403)
+        status = request.args.get("status", "open").strip().casefold()
+        if status not in {"open", "dismissed", "actioned", "all"}:
+            status = "open"
+        reports = list_market_review_reports(get_db(), status)
+        return render_template("admin_market_reviews.html", reports=reports, status=status)
+
+    @market.route("/admin/market-reviews/action", methods=["POST"])
+    @login_required
+    def admin_market_review_action():
+        db = get_db()
+        admin = db.execute(
+            "SELECT is_admin FROM users WHERE id = ?", (session["user_id"],)
+        ).fetchone()
+        if not admin or not admin["is_admin"] or session.get("admin_impersonator_id"):
+            abort(403)
+        try:
+            report_id = int(request.form.get("report_id", "0"))
+            review_id = int(request.form.get("review_id", "0"))
+        except (TypeError, ValueError):
+            abort(400)
+        action = str(request.form.get("action") or "").strip()
+        note = str(request.form.get("note") or "").strip()[:500]
+        if action in {"hide", "restore"}:
+            if review_id < 1 or not moderate_market_review(
+                db, review_id, session["user_id"], action, note,
+            ):
+                abort(404)
+            db.execute(
+                """INSERT INTO admin_audit_logs
+                   (admin_id, target_user_id, action, details)
+                   SELECT ?, customer_id, ?, ? FROM business_service_reviews WHERE id = ?""",
+                (session["user_id"], "market_review_" + action,
+                 f"Review #{review_id}: {note}", review_id),
+            )
+            db.commit()
+            flash("Review hidden from public view." if action == "hide" else
+                  "Review restored to public view.", "success")
+        elif action in {"dismiss", "actioned"}:
+            if report_id < 1 or not resolve_market_review_report(
+                db, report_id, session["user_id"], action,
+            ):
+                abort(404)
+            flash("Review report dismissed." if action == "dismiss" else
+                  "Report marked as actioned.", "success")
+        else:
+            abort(400)
+        return redirect(url_for("market.admin_market_reviews"))
 
     @market.route("/businesses/<slug>/listings", methods=["GET"])
     @login_required
