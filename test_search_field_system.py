@@ -1,0 +1,24 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def test_shared_shell_loads_global_search_stylesheet():
+    shell = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
+    assert "zrydy-search-system.css" in shell
+    assert "zrydy-search-system-v1" in shell
+
+
+def test_global_search_styles_cover_feature_filters_and_mobile_layouts():
+    css = (ROOT / "static" / "zrydy-search-system.css").read_text(encoding="utf-8")
+    for required in (
+        'input[type="search"]',
+        ".discovery-search",
+        ".zrydy-search-form",
+        ".page-shell > form.glass-card:has(input[type=\"search\"])",
+        "max-width: 900px",
+        "max-width: 600px",
+        "body.light-mode",
+        ":focus-visible",
+    ):
+        assert required in css
