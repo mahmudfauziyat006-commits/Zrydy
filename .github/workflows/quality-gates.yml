@@ -18,6 +18,7 @@ on:
       - feat/market-listing-gallery
       - feat/market-service-bookings
       - feat/market-verified-reviews
+      - feat/market-review-moderation
   pull_request:
     branches:
       - main
