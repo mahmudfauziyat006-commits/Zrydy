@@ -34,3 +34,11 @@ def test_market_careers_and_property_searches_have_accessible_names():
         template = (ROOT / "templates" / module / "index.html").read_text(encoding="utf-8")
         assert f'aria-label="{accessible_name}"' in template
         assert 'enterkeyhint="search"' in template
+
+
+def test_global_and_people_search_controls_have_accessible_mobile_hints():
+    dashboard = (ROOT / "templates" / "dashboard.html").read_text(encoding="utf-8")
+    friends = (ROOT / "templates" / "friends.html").read_text(encoding="utf-8")
+    assert 'aria-label="Search Zrydy" enterkeyhint="search"' in dashboard
+    assert 'aria-label="Find people" enterkeyhint="search"' in friends
+    assert 'aria-label="Search friends by name or username" enterkeyhint="search"' in friends
