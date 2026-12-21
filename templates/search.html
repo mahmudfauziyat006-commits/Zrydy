@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Search people and public posts on Zrydy.">
+  <title>{% if query %}Search: {{ query }}{% else %}Search Zrydy{% endif %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261221-native-scroll-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261221-native-scroll-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-responsive-overrides.css', v='20261221-native-scroll-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='legal-pages.css', v='20261221-v1') }}">
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+  {% include "base.html" %}
+  <main id="main-content" class="zrydy-search-page">
+    <header class="zrydy-search-hero">
+      <p>DISCOVER ZRYDY</p><h1>Search people and posts</h1>
+      <form class="zrydy-search-form" action="{{ url_for('global_search') }}" method="get">
+        <input type="search" name="q" value="{{ query }}" maxlength="80" placeholder="Search a name, username, topic or post…" aria-label="Search Zrydy">
+        <button type="submit">Search</button>
+      </form>
+      <small>Search only returns public content or content you are allowed to see.</small>
+    </header>
+    {% if query %}
+      <p class="zrydy-search-summary">Results for <strong>“{{ query }}”</strong> · {{ people|length }} people · {{ posts|length }} posts</p>
+      <section class="zrydy-search-section">
+        <div class="zrydy-search-section-heading"><h2>People</h2><span>{{ people|length }} found</span></div>
+        {% if people %}
+          <div class="zrydy-search-people">
+            {% for person in people %}
+              <a class="zrydy-search-person" href="{{ url_for('view_profile', user_id=person['id']) }}">
+                {% if person['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=person['profile_picture']) }}" alt="">{% else %}<span class="zrydy-search-avatar">{{ person['full_name'][:1] }}</span>{% endif %}
+                <span><strong>{{ person['full_name'] }}</strong><small>@{{ person['username'] }} · {{ person['follower_count'] }} followers</small>{% if person['bio'] %}<em>{{ person['bio'] }}</em>{% endif %}</span>
+                <b aria-hidden="true">↗</b>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}<p class="zrydy-search-empty">No matching people were found.</p>{% endif %}
+      </section>
+      <section class="zrydy-search-section">
+        <div class="zrydy-search-section-heading"><h2>Posts</h2><span>{{ posts|length }} found</span></div>
+        {% if posts %}
+          <div class="zrydy-search-posts">
+            {% for post in posts %}
+              <article class="zrydy-search-post">
+                <header><a href="{{ url_for('view_profile', user_id=post['user_id']) }}">{% if post['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="">{% else %}<span class="zrydy-search-avatar">{{ post['full_name'][:1] }}</span>{% endif %}<span><strong>{{ post['full_name'] }}</strong><small>@{{ post['username'] }}</small></span></a><time>{{ post['created_at'] }}</time></header>
+                {% if post['caption'] %}<p>{{ post['caption'] }}</p>{% endif %}
+                {% if post['media_path'] %}
+                  {% if post['media_type'] == 'video' %}<video controls preload="metadata" src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                  {% elif post['media_type'] == 'audio' %}<audio controls preload="metadata" src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></audio>
+                  {% else %}<img class="zrydy-search-media" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post media" loading="lazy">{% endif %}
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}<p class="zrydy-search-empty">No matching public or authorised posts were found.</p>{% endif %}
+      </section>
+    {% else %}
+      <section class="zrydy-search-empty-state"><span>⌕</span><h2>Find your people and ideas</h2><p>Search names, usernames, bios, interests and post captions.</p></section>
+    {% endif %}
+  </main>
+  <style>
+  body.zrydy-search-page{color:inherit}
+  .zrydy-search-page{width:min(100%,1040px);min-width:0;margin:28px auto 110px;padding:0 18px}
+  .zrydy-search-hero{display:grid;gap:10px;padding:clamp(20px,4vw,34px);border:1px solid rgba(151,133,255,.28);border-radius:22px;background:radial-gradient(circle at 90% 0,rgba(117,83,255,.18),transparent 42%),linear-gradient(140deg,#171a42,#0c112d)}
+  .zrydy-search-hero>p{margin:0;color:#b8aaff;font-size:.72rem;font-weight:900;letter-spacing:.16em}
+  .zrydy-search-hero h1{margin:0;color:#fff;font-size:clamp(1.6rem,4vw,2.5rem)}
+  .zrydy-search-hero small{color:#aaa7d6}
+  .zrydy-search-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0 0}
+  .zrydy-search-form input{min-width:0;min-height:48px;padding:10px 14px;border:1px solid rgba(150,128,255,.42);border-radius:13px;background:#080d25;color:#fff;font:inherit;font-size:16px}
+  .zrydy-search-form button{min-width:96px;min-height:48px;border:0;border-radius:13px;background:linear-gradient(110deg,#8152ef,#4b43c9);color:#fff;font-weight:850}
+  .zrydy-search-summary{margin:18px 2px;color:var(--muted)}
+  .zrydy-search-section{margin:20px 0;padding:clamp(14px,3vw,22px);border:1px solid rgba(151,133,255,.2);border-radius:20px;background:rgba(17,20,48,.82)}
+  .zrydy-search-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+  .zrydy-search-section-heading h2{margin:0;color:#f4f1ff;font-size:1.15rem}.zrydy-search-section-heading span{color:#aaa7d6;font-size:.8rem}
+  .zrydy-search-people,.zrydy-search-posts{display:grid;gap:10px}
+  .zrydy-search-person{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border:1px solid rgba(151,133,255,.16);border-radius:14px;background:rgba(255,255,255,.025);color:inherit;text-decoration:none}
+  .zrydy-search-person>img,.zrydy-search-person>.zrydy-search-avatar,.zrydy-search-post header img,.zrydy-search-post header .zrydy-search-avatar{display:grid;flex:0 0 48px;width:48px;height:48px;place-items:center;border-radius:50%;object-fit:cover;background:#29245b;color:#fff;font-weight:850}
+  .zrydy-search-person>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}.zrydy-search-person strong{color:#fff}.zrydy-search-person small{color:#aaa7d6}.zrydy-search-person em{color:#d1cde8;font-size:.82rem;font-style:normal;overflow-wrap:anywhere}.zrydy-search-person>b{color:#b9aaff}
+  .zrydy-search-post{min-width:0;padding:15px;border:1px solid rgba(151,133,255,.18);border-radius:16px;background:rgba(255,255,255,.025)}
+  .zrydy-search-post header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.zrydy-search-post header>a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none}.zrydy-search-post header>a>span:last-child{display:grid;gap:2px}.zrydy-search-post header strong{color:#fff}.zrydy-search-post header small,.zrydy-search-post time{color:#aaa7d6;font-size:.76rem}.zrydy-search-post p{white-space:pre-wrap;overflow-wrap:anywhere;color:#f0edff}.zrydy-search-media,.zrydy-search-post video{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:12px;background:#050716}.zrydy-search-post audio{width:100%}
+  .zrydy-search-empty,.zrydy-search-empty-state{padding:28px;border:1px dashed rgba(151,133,255,.3);border-radius:15px;color:#aaa7d6;text-align:center}
+  .zrydy-search-empty-state{margin-top:20px}.zrydy-search-empty-state>span{font-size:2rem;color:#b8aaff}.zrydy-search-empty-state h2{margin:8px 0;color:#f4f1ff}
+  body.light-mode .zrydy-search-hero{background:linear-gradient(135deg,#f1edff,#fff);border-color:#ddd5f1}
+  body.light-mode .zrydy-search-hero h1,body.light-mode .zrydy-search-section-heading h2,body.light-mode .zrydy-search-person strong,body.light-mode .zrydy-search-post header strong,body.light-mode .zrydy-search-empty-state h2{color:#2d2645}
+  body.light-mode .zrydy-search-hero small,body.light-mode .zrydy-search-section-heading span,body.light-mode .zrydy-search-person small,body.light-mode .zrydy-search-post time{color:#6b6480}
+  body.light-mode .zrydy-search-form input{background:#fff;color:#292440;border-color:#d9d2ea}
+  body.light-mode .zrydy-search-section{background:#fff;border-color:#e3ddf0}
+  body.light-mode .zrydy-search-person,body.light-mode .zrydy-search-post{background:#faf9ff;border-color:#e8e2f2}
+  body.light-mode .zrydy-search-person em,body.light-mode .zrydy-search-post p{color:#48415e}
+  @media(max-width:480px){.zrydy-search-page{padding-inline:9px;margin-top:14px}.zrydy-search-form{grid-template-columns:minmax(0,1fr)}.zrydy-search-form button{width:100%}.zrydy-search-post{padding:11px}}
+  </style>
+</body>
+</html>
