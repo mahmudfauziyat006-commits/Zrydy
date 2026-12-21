@@ -3106,6 +3106,9 @@ def create_post():
             abort(404)
 
     existing_record = existing_post or existing_draft
+    account = get_user_by_id(session['user_id'])
+    account_is_private = bool(account and account['privacy_default'] == 'private')
+    post_media_scope = 'private' if privacy != 'public' or account_is_private else 'public'
     editor_url = (
         url_for('edit_own_post', post_id=existing_post['id']) if existing_post
         else url_for('edit_draft', post_id=existing_draft['id']) if existing_draft
@@ -3140,6 +3143,12 @@ def create_post():
     saved_remote_keys = []
 
     try:
+        if media_storage.enabled and post_media_scope == 'private':
+            if is_storage_key(existing_media_path, 'public') and not (media and media.filename):
+                raise ValueError('This post still uses publicly stored media. Upload the photo or video again to move it into private storage before saving a restricted audience.')
+            if is_storage_key(existing_music_path, 'public') and not (soundtrack and soundtrack.filename):
+                raise ValueError('This post still uses a publicly stored soundtrack. Upload the soundtrack again to move it into private storage before saving a restricted audience.')
+
         if media and media.filename:
             safe_name = secure_filename(media.filename)
             extension = Path(safe_name).suffix.lower()
@@ -3155,9 +3164,9 @@ def create_post():
             media.stream.seek(0)
             if media_size > 200 * 1024 * 1024:
                 raise ValueError('Posts can contain media up to 200 MB.')
-            media_path = save_media_upload(media, 'public', UPLOAD_FOLDER)
+            media_path = save_media_upload(media, post_media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', media_path))
+                saved_remote_keys.append((post_media_scope, media_path))
             else:
                 saved_paths.append(UPLOAD_FOLDER / media_path)
 
@@ -3165,9 +3174,9 @@ def create_post():
             sound_type, safe_sound_path = inspect_message_media(soundtrack)
             if sound_type != 'audio':
                 raise ValueError('Choose an audio file for the soundtrack.')
-            music_path = save_media_upload(soundtrack, 'public', UPLOAD_FOLDER)
+            music_path = save_media_upload(soundtrack, post_media_scope, UPLOAD_FOLDER)
             if media_storage.enabled:
-                saved_remote_keys.append(('public', music_path))
+                saved_remote_keys.append((post_media_scope, music_path))
             else:
                 saved_paths.append(UPLOAD_FOLDER / music_path)
 
@@ -3249,7 +3258,8 @@ def create_post():
     for previous, current in ((old_media_path, media_path), (old_music_path, music_path)):
         if previous and previous != current:
             try:
-                delete_stored_media('public', previous, UPLOAD_FOLDER)
+                previous_scope = 'private' if is_storage_key(previous, 'private') else 'public'
+                delete_stored_media(previous_scope, previous, UPLOAD_FOLDER)
             except (OSError, MediaStorageError):
                 app.logger.warning('Could not remove replaced post media: %s', previous)
 
