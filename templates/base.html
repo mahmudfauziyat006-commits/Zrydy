@@ -30,6 +30,10 @@
         <a href="{{ url_for('businesses.index') }}">Business profiles</a>
             <a href="{{ url_for('live') }}">Go Live</a>
             <a href="{{ url_for('help_page') }}">Help Centre</a>
+        <a href="{{ url_for('privacy_page') }}">Privacy Policy</a>
+        <a href="{{ url_for('terms_page') }}">Terms and Conditions</a>
+            <a href="{{ url_for('privacy_page') }}">Privacy Policy</a>
+            <a href="{{ url_for('terms_page') }}">Terms and Conditions</a>
             <a href="{{ url_for('about') }}">About Zrydy</a>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
         </div>
@@ -263,6 +267,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 .mall-ai-message.user{align-self:flex-end;background:rgba(114,91,235,.3)}
 .mall-ai-message a{display:inline-block;margin-top:8px;color:#d5caff;font-weight:850}
 .mall-ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(165,148,255,.2)}
+.mall-ai-form .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mall-ai-form input{flex:1;min-width:0;min-height:44px;border:1px solid rgba(165,148,255,.32);border-radius:12px;padding:0 12px;background:#1b1e40;color:#fff;font:inherit;font-size:16px}
 .mall-ai-form button{min-width:48px;border:0;border-radius:12px;background:#8066f2;color:#fff;font-weight:900;cursor:pointer}
 .mall-ai-disclaimer{margin:0;padding:0 14px 12px;color:#aaa6c6;font-size:.68rem;line-height:1.4}
