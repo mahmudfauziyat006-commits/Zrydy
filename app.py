@@ -28,8 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
-LEGAL_TERMS_VERSION = '2026-12-21-v1'
-LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
+LEGAL_TERMS_VERSION = '2026-12-21-v2'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v2'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
@@ -1118,7 +1118,7 @@ def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
     """Return a post only when the viewer is allowed to see its content."""
     viewer_id = session.get('user_id', 0) if viewer_id is None else viewer_id
     post = get_db().execute(
-        '''SELECT p.*, u.is_suspended
+        '''SELECT p.*, u.is_suspended, u.privacy_default
            FROM posts p JOIN users u ON u.id = p.user_id
            WHERE p.id = ?''',
         (post_id,),
@@ -1130,7 +1130,7 @@ def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
     if viewer_id and viewer_id == post['user_id']:
         return post
     if not viewer_id:
-        return post if (post['privacy'] or 'public') == 'public' else None
+        return post if (post['privacy'] or 'public') == 'public' and (post['privacy_default'] or 'public') == 'public' else None
     blocked = get_db().execute(
         '''SELECT 1 FROM blocks
            WHERE (blocker_id = ? AND blocked_id = ?)
@@ -1140,13 +1140,16 @@ def get_viewable_post(post_id, viewer_id=None, allow_draft=False):
     ).fetchone()
     if blocked:
         return None
+    following = bool(get_db().execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, post['user_id']),
+    ).fetchone())
+    if (post['privacy_default'] or 'public') != 'public' and not following:
+        return None
     privacy = post['privacy'] or 'public'
     if privacy == 'public':
         return post
-    if privacy == 'circle' and get_db().execute(
-        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
-        (viewer_id, post['user_id']),
-    ).fetchone():
+    if privacy == 'circle' and following:
         return post
     return None
 
@@ -1174,8 +1177,18 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     )'''
     muted_clause = 'AND NOT EXISTS (SELECT 1 FROM mutes m WHERE m.muter_id = ? AND m.muted_id = p.user_id)' if feed_mode else ''
     privacy_clause = '''AND (
-        COALESCE(p.privacy, 'public') = 'public'
-        OR p.user_id = ?
+        p.user_id = ?
+        OR (
+            COALESCE(p.privacy, 'public') = 'public'
+            AND (
+                COALESCE(u.privacy_default, 'public') = 'public'
+                OR EXISTS (
+                    SELECT 1 FROM follows public_follow
+                    WHERE public_follow.follower_id = ?
+                      AND public_follow.followed_id = p.user_id
+                )
+            )
+        )
         OR (
             COALESCE(p.privacy, 'public') = 'circle'
             AND EXISTS (
@@ -1195,7 +1208,7 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
     parameters.extend([user_id, user_id])
     if feed_mode:
         parameters.append(user_id)
-    parameters.extend([user_id, user_id])
+    parameters.extend([user_id, user_id, user_id])
     filters = '''
         FROM posts p
         JOIN users u ON u.id = p.user_id
@@ -1267,6 +1280,8 @@ def get_active_stories():
              ON story_poll.story_id = s.id AND story_poll.expires_at > ?
            WHERE s.expires_at > ?
              AND COALESCE(u.is_suspended, 0) = 0
+             AND (COALESCE(u.privacy_default, 'public') = 'public'
+                  OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = s.user_id))
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
                  WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
@@ -1277,7 +1292,7 @@ def get_active_stories():
                  WHERE m.muter_id = ? AND m.muted_id = s.user_id
              )
            ORDER BY s.created_at DESC LIMIT 40''',
-        (viewer_id, viewer_id, current_time, current_time, viewer_id, viewer_id, viewer_id),
+        (viewer_id, viewer_id, current_time, current_time, viewer_id, viewer_id, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1291,6 +1306,8 @@ def search_users(query):
         FROM users
                 WHERE id != ?
                     AND COALESCE(is_suspended, 0) = 0
+                    AND (COALESCE(privacy_default, 'public') = 'public'
+                         OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = users.id))
                     AND NOT EXISTS (
                         SELECT 1 FROM blocks b
                         WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
@@ -1300,7 +1317,7 @@ def search_users(query):
         ORDER BY username
         LIMIT 25
         ''',
-                (session['user_id'], session['user_id'], session['user_id'], query.strip(), search, search),
+                (session['user_id'], session['user_id'], session['user_id'], session['user_id'], query.strip(), search, search),
     ).fetchall()
 
 
@@ -1401,19 +1418,23 @@ def notifications():
 
 @app.route('/uploads/<path:filename>')
 def uploaded_file(filename):
-    # Post and message media must go through their owner/visibility-checked routes.
-    if is_storage_key(filename, 'private') or '/' in filename:
+    # Private post/message/story objects must use their audience-checked routes.
+    if is_storage_key(filename, 'private'):
         abort(404)
     db = get_db()
     if db.execute('SELECT 1 FROM messages WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
-    # Story media is only served through the expiry- and block-checked story route.
     if db.execute('SELECT 1 FROM stories WHERE media_path = ? LIMIT 1', (filename,)).fetchone():
         abort(404)
     if db.execute(
         '''SELECT 1 FROM posts
+           JOIN users u ON u.id = posts.user_id
            WHERE (media_path = ? OR music_path = ?)
-             AND COALESCE(privacy, 'public') != 'public'
+             AND (
+                 COALESCE(privacy, 'public') != 'public'
+                 OR COALESCE(u.privacy_default, 'public') != 'public'
+                 OR COALESCE(draft, 0) = 1
+             )
            LIMIT 1''',
         (filename, filename),
     ).fetchone():
@@ -1422,6 +1443,8 @@ def uploaded_file(filename):
         if not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(filename), code=302)
+    if '/' in filename or secure_filename(filename) != filename:
+        abort(404)
     return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 
@@ -1434,7 +1457,7 @@ def serve_post_asset(post_id, asset_name):
     media_path = (post['media_path'] if asset_name == 'media' else post['music_path']) or ''
     if not media_path:
         abort(404)
-    private_post = (post['privacy'] or 'public') != 'public'
+    private_post = bool(post['draft']) or (post['privacy'] or 'public') != 'public' or (post['privacy_default'] or 'public') != 'public'
     if is_storage_key(media_path, 'private'):
         if not media_storage.enabled:
             abort(404)
@@ -1452,10 +1475,12 @@ def serve_post_asset(post_id, asset_name):
         abort(404)
     filename = Path(media_path).name
     private_file = PRIVATE_UPLOAD_FOLDER / filename
-    if private_file.is_file():
+    if private_post:
+        if not private_file.is_file():
+            abort(404)
         directory = PRIVATE_UPLOAD_FOLDER
     else:
-        directory = Path(app.config['UPLOAD_FOLDER'])
+        directory = PRIVATE_UPLOAD_FOLDER if private_file.is_file() else Path(app.config['UPLOAD_FOLDER'])
     response = send_from_directory(directory, filename, max_age=0 if private_post else 3600)
     if private_post:
         response.headers['Cache-Control'] = 'private, no-store'
@@ -1942,8 +1967,8 @@ def create_story():
 def story_asset(story_id):
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = get_db().execute(
-        '''SELECT s.id, s.user_id, s.media_path
-           FROM stories s
+        '''SELECT s.id, s.user_id, s.media_path, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
            WHERE s.id = ?
              AND (
                  s.expires_at > ?
@@ -1955,9 +1980,16 @@ def story_asset(story_id):
              )''',
         (story_id, now),
     ).fetchone()
-    if story is None or not story['media_path']:
+    if story is None or not story['media_path'] or story['is_suspended']:
         abort(404)
     viewer_id = session.get('user_id', 0)
+    if (story['privacy_default'] or 'public') != 'public' and viewer_id != story['user_id'] and not (
+        viewer_id and get_db().execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, story['user_id']),
+        ).fetchone()
+    ):
+        abort(404)
     if viewer_id and get_db().execute(
         '''SELECT 1 FROM blocks
            WHERE (blocker_id = ? AND blocked_id = ?)
@@ -1974,15 +2006,16 @@ def story_asset(story_id):
         response.headers['Cache-Control'] = 'private, no-store'
         return response
     if is_storage_key(media_path, 'public'):
-        if not media_storage.enabled:
+        if (story['privacy_default'] or 'public') == 'private' or not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(media_path), code=302)
     if '/' in media_path:
         abort(404)
     filename = Path(media_path).name
     private_file = PRIVATE_UPLOAD_FOLDER / filename
-    directory = PRIVATE_UPLOAD_FOLDER if private_file.is_file() else Path(app.config['UPLOAD_FOLDER'])
-    response = send_from_directory(directory, filename, max_age=0)
+    if not private_file.is_file():
+        abort(404)
+    response = send_from_directory(PRIVATE_UPLOAD_FOLDER, filename, max_age=0)
     response.headers['Cache-Control'] = 'private, no-store'
     response.headers['Pragma'] = 'no-cache'
     return response
@@ -1994,10 +2027,20 @@ def view_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    viewer_id = session.get('user_id', 0)
+    if (story['privacy_default'] or 'public') == 'private' and viewer_id != story['user_id'] and not (
+        viewer_id and db.execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, story['user_id']),
+        ).fetchone()
+    ):
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
@@ -2028,10 +2071,17 @@ def react_to_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if (story['privacy_default'] or 'public') == 'private' and session['user_id'] != story['user_id'] and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (session['user_id'], story['user_id']),
+    ).fetchone():
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
@@ -2077,10 +2127,17 @@ def reply_to_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    if (story['privacy_default'] or 'public') == 'private' and session['user_id'] != story['user_id'] and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (session['user_id'], story['user_id']),
+    ).fetchone():
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
@@ -2666,7 +2723,7 @@ def view_profile(user_id):
     if user is None or user['is_suspended'] or (('is_banned' in user.keys()) and user['is_banned']):
         return 'Profile not found.', 404
     viewer_id = session.get('user_id', 0)
-    if viewer_id != user_id and user['privacy_default'] == 'private' and not db.execute(
+    if viewer_id != user_id and user['privacy_default'] != 'public' and not db.execute(
         'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
         (viewer_id, user_id),
     ).fetchone():
@@ -3920,7 +3977,7 @@ def create_post():
     privacy = request.form.get('privacy', privacy_default).strip()
     if privacy not in {'public', 'circle', 'private'}:
         privacy = privacy_default if privacy_default in {'public', 'circle', 'private'} else 'public'
-    media_scope = 'public' if privacy == 'public' else 'private'
+    media_scope = 'private' if post_action == 'draft' or privacy != 'public' or privacy_default != 'public' else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
     existing_media_path = (existing_draft['media_path'] or '') if existing_draft else ''
@@ -3936,13 +3993,13 @@ def create_post():
     saved_remote_keys = []
 
     try:
-        if existing_draft and privacy != 'public' and existing_media_path and not (
+        if existing_draft and media_scope == 'private' and existing_media_path and not (
             is_storage_key(existing_media_path, 'private')
             or (PRIVATE_UPLOAD_FOLDER / Path(existing_media_path).name).is_file()
         ) and not (media and media.filename):
             raise ValueError('Re-upload the photo or video after changing this draft to Circle or Only me, so its media is stored privately.')
 
-        if existing_draft and privacy != 'public' and existing_music_path and not (
+        if existing_draft and media_scope == 'private' and existing_music_path and not (
             is_storage_key(existing_music_path, 'private')
             or (PRIVATE_UPLOAD_FOLDER / Path(existing_music_path).name).is_file()
         ) and not (soundtrack and soundtrack.filename):
