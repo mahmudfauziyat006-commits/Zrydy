@@ -1,0 +1,28 @@
+{% extends "businesses/layout.html" %}
+{% block title %}Customer reviews · {{ business.name }} · Zrydy{% endblock %}
+{% block content %}
+<section class="page-shell" style="max-width:1000px;margin:2rem auto;padding:1rem;">
+  <p class="eyebrow">ZRYDY MARKET · {{ business.name }}</p>
+  <h1>Customer reviews</h1>
+  <p>Reviews are linked to completed service bookings. Respond professionally and never ask customers to change an honest rating.</p>
+  {% if reviews %}
+    {% for review in reviews %}
+      <article class="glass-card" style="padding:1.25rem;border-radius:16px;margin:1rem 0;">
+        <h2 style="font-size:1.1rem;">{{ review.listing_title }}</h2>
+        <p><strong>{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</strong> · {{ review.customer_name or review.customer_username }}</p>
+        {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+        <small>Verified completed appointment · {{ review.created_at }}</small>
+        <form method="post" action="{{ url_for('market.respond_market_review', slug=business.slug, review_id=review.id) }}" style="margin-top:1rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="business-response-{{ review.id }}">Your public response</label>
+          <textarea id="business-response-{{ review.id }}" name="response" rows="3" maxlength="2000" required>{{ review.business_response or '' }}</textarea>
+          <button class="btn btn-primary" type="submit">{% if review.business_response %}Update response{% else %}Respond publicly{% endif %}</button>
+        </form>
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No customer reviews have been received yet.</p>
+  {% endif %}
+  <p><a href="{{ url_for('market.business_service_bookings', slug=business.slug) }}">Service bookings</a> · <a href="{{ url_for('market.business_listings', slug=business.slug) }}">Manage listings</a></p>
+</section>
+{% endblock %}
