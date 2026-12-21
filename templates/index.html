@@ -48,6 +48,11 @@
             <label for="confirm_password">Confirm password</label>
             <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
 
+            <label class="zrydy-legal-consent" style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;line-height:1.5;">
+                <input type="checkbox" name="accept_terms" value="yes" required style="width:18px;height:18px;flex:0 0 18px;margin-top:3px;">
+                <span>I agree to the <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge that I have read the <a href="{{ url_for('privacy_page') }}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+            </label>
+
             <button type="submit">Create account</button>
         </form>
 
