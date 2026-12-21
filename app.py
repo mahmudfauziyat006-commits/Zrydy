@@ -28,8 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
-LEGAL_TERMS_VERSION = '2026-12-21-v1'
-LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
+LEGAL_TERMS_VERSION = '2026-12-21-v2'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v2'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
