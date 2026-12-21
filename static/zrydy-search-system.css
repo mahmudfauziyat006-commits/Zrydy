@@ -1,0 +1,216 @@
+/* Zrydy global search-field system — shared by every authenticated app module. */
+:root {
+  --zrydy-search-surface: #11152f;
+  --zrydy-search-surface-hover: #171d3d;
+  --zrydy-search-text: #f7f5ff;
+  --zrydy-search-muted: #aaa7c8;
+  --zrydy-search-border: rgba(157, 143, 255, .34);
+  --zrydy-search-border-strong: rgba(164, 145, 255, .72);
+  --zrydy-search-ring: rgba(132, 104, 255, .2);
+  --zrydy-search-accent: #8a68f5;
+}
+body.light-mode {
+  --zrydy-search-surface: #fff;
+  --zrydy-search-surface-hover: #f8f6ff;
+  --zrydy-search-text: #292440;
+  --zrydy-search-muted: #716b85;
+  --zrydy-search-border: #d9d2e9;
+  --zrydy-search-border-strong: #8c78d4;
+  --zrydy-search-ring: rgba(112, 83, 205, .14);
+  --zrydy-search-accent: #6346c7;
+}
+
+/* A predictable input surface, independent of which feature owns the form. */
+:is(body.zrydy-unified, body.zrydy-shell-page) input[type="search"],
+:is(body.zrydy-unified, body.zrydy-shell-page) .topbar .search-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 50px;
+  height: 50px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--zrydy-search-border);
+  border-radius: 14px;
+  outline: 0;
+  background: var(--zrydy-search-surface);
+  color: var(--zrydy-search-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 5px 18px rgba(0,0,0,.08);
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) input[type="search"]::placeholder,
+:is(body.zrydy-unified, body.zrydy-shell-page) .topbar .search-form input::placeholder {
+  color: var(--zrydy-search-muted);
+  opacity: .92;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(input[type="search"], .topbar .search-form input):hover {
+  border-color: var(--zrydy-search-border-strong);
+  background: var(--zrydy-search-surface-hover);
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(input[type="search"], .topbar .search-form input):focus,
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(input[type="search"], .topbar .search-form input):focus-visible {
+  border-color: var(--zrydy-search-border-strong);
+  outline: 0;
+  box-shadow: 0 0 0 4px var(--zrydy-search-ring), 0 8px 24px rgba(0,0,0,.1);
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+  filter: grayscale(1) opacity(.7);
+}
+
+/* Search bars keep the input flexible and the action button clearly separate. */
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(
+  .topbar .search-form,
+  .discovery-search,
+  .zrydy-search-form,
+  form[role="search"]
+) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  gap: 9px;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) {
+  display: flex;
+  align-items: center;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > input {
+  flex: 1 1 0;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > button,
+:is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > button {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 48px;
+  min-height: 50px;
+  height: 50px;
+  margin: 0;
+  padding: 0 18px;
+  border: 1px solid rgba(170,150,255,.3);
+  border-radius: 13px;
+  background: linear-gradient(120deg, #7955ed, #5147c9);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(91,65,190,.2);
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > button:hover,
+:is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > button:hover {
+  filter: brightness(1.1);
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .topbar .search-form .search-submit {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.35rem;
+}
+
+/* Market, Careers and Property use multi-field filter forms. Keep every field
+   inside its own grid track; the search input must never force overflow. */
+:is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > :is(input, select, button) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  height: auto;
+  margin: 0;
+  font-size: 16px;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > input[type="search"] {
+  min-height: 50px;
+  height: 50px;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > button {
+  min-height: 48px;
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+
+/* Discovery page search uses one comfortable full-width field on phones. */
+:is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > input { min-width: 0; }
+
+/* Dark and light themes retain strong contrast for both the input and hint. */
+body.light-mode :is(.discovery-search, .zrydy-search-form, .topbar .search-form) input[type="search"],
+body.light-mode input[type="search"] {
+  color: #292440;
+}
+body.light-mode :is(.discovery-search, .zrydy-search-form, .topbar .search-form) input[type="search"]::placeholder,
+body.light-mode input[type="search"]::placeholder {
+  color: #716b85;
+}
+@media (max-width: 900px) {
+  :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > input[type="search"] {
+    grid-column: 1 / -1;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  :is(body.zrydy-unified, body.zrydy-shell-page) input[type="search"],
+  :is(body.zrydy-unified, body.zrydy-shell-page) .topbar .search-form input {
+    min-height: 48px;
+    height: 48px;
+    padding-inline: 13px;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > * {
+    grid-column: 1 / -1;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) :is(.discovery-search, .topbar .search-form) {
+    gap: 7px;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .discovery-search > button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(body.zrydy-unified, body.zrydy-shell-page) input[type="search"],
+  :is(body.zrydy-unified, body.zrydy-shell-page) .topbar .search-form input {
+    transition: none;
+  }
+}
