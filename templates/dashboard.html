@@ -20,7 +20,7 @@
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <form class="search-form" action="{{ url_for('global_search') }}" method="GET">
-            <input type="search" name="q" placeholder="Search Zrydy" aria-label="Search Zrydy">
+            <input type="search" name="q" placeholder="Search people, posts, jobs, products…" aria-label="Search all of Zrydy" value="{{ query if query else '' }}"><button type="submit" aria-label="Search Zrydy">⌕</button>
         </form>
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
@@ -199,7 +199,7 @@
 
             <div class="post-grid">
             {% for post in posts %}
-                <article class="post-card card zrydy-post-card" data-post-id="{{ post['id'] }}">
+                <article class="post-card card zrydy-post-card" id="post-{{ post['id'] }}" data-post-id="{{ post['id'] }}">
                     <div class="post-main">
                         <header class="post-header">
                             <a class="post-avatar-link" href="{{ url_for('view_profile', user_id=post['user_id']) }}">
