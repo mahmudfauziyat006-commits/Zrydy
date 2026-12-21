@@ -526,20 +526,6 @@ def update_market_service_review(db, customer_id: int, review_id: int,
     return cursor.rowcount > 0
 
 
-def list_public_market_reviews(db, listing_id: int):
-    return db.execute(
-        """SELECT r.id, r.rating, r.body, r.business_response, r.created_at,
-                  u.username AS customer_username, u.full_name AS customer_name
-           FROM business_service_reviews r
-           JOIN users u ON u.id = r.customer_id
-           JOIN business_listings l ON l.id = r.listing_id
-           JOIN business_organisations o ON o.id = r.organisation_id
-           WHERE r.listing_id = ? AND l.status = 'published' AND o.visibility = 'public'
-           ORDER BY r.created_at DESC, r.id DESC LIMIT 50""",
-        (listing_id,),
-    ).fetchall()
-
-
 def get_market_review_summary(db, listing_id: int):
     row = db.execute(
         """SELECT COUNT(*) AS review_count, AVG(r.rating) AS average_rating
@@ -574,6 +560,106 @@ def respond_to_market_review(db, organisation_id: int, review_id: int,
                updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND organisation_id = ?""",
         (response, actor_id, review_id, organisation_id),
+    )
+    db.commit()
+    return cursor.rowcount > 0
+
+
+
+def create_market_review_report(db, review_id: int, reporter_id: int,
+                                reason: str, details: str = "") -> bool:
+    try:
+        db.execute(
+            """INSERT INTO business_service_review_reports
+               (review_id, reporter_id, reason, details) VALUES (?, ?, ?, ?)""",
+            (review_id, reporter_id, reason, details),
+        )
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        raise
+
+
+def list_public_market_reviews(db, listing_id: int):
+    return db.execute(
+        """SELECT r.id, r.rating, r.body, r.business_response, r.created_at,
+                  u.username AS customer_username, u.full_name AS customer_name
+           FROM business_service_reviews r
+           JOIN users u ON u.id = r.customer_id
+           JOIN business_listings l ON l.id = r.listing_id
+           JOIN business_organisations o ON o.id = r.organisation_id
+           WHERE r.listing_id = ? AND r.status = 'published'
+             AND l.status = 'published' AND o.visibility = 'public'
+           ORDER BY r.created_at DESC, r.id DESC LIMIT 50""",
+        (listing_id,),
+    ).fetchall()
+
+
+def get_market_review_for_report(db, review_id: int):
+    return db.execute(
+        """SELECT r.id, r.listing_id, r.organisation_id, r.customer_id,
+                  r.status, l.title AS listing_title
+           FROM business_service_reviews r
+           JOIN business_listings l ON l.id = r.listing_id
+           WHERE r.id = ?""",
+        (review_id,),
+    ).fetchone()
+
+
+def list_market_review_reports(db, status: str = "open"):
+    clause = "WHERE q.status = ?" if status in {"open", "dismissed", "actioned"} else ""
+    params = (status,) if clause else ()
+    return db.execute(
+        """SELECT q.*, r.rating, r.body, r.status AS review_status,
+                  l.title AS listing_title, o.name AS business_name,
+                  reporter.username AS reporter_username,
+                  author.username AS author_username
+           FROM business_service_review_reports q
+           JOIN business_service_reviews r ON r.id = q.review_id
+           JOIN business_listings l ON l.id = r.listing_id
+           JOIN business_organisations o ON o.id = r.organisation_id
+           JOIN users reporter ON reporter.id = q.reporter_id
+           JOIN users author ON author.id = r.customer_id
+           """ + clause + " ORDER BY CASE q.status WHEN 'open' THEN 0 ELSE 1 END, q.created_at DESC LIMIT 200",
+        params,
+    ).fetchall()
+
+
+def moderate_market_review(db, review_id: int, admin_id: int,
+                           action: str, note: str = "") -> bool:
+    if action not in {"hide", "restore"}:
+        return False
+    status = "hidden" if action == "hide" else "published"
+    cursor = db.execute(
+        """UPDATE business_service_reviews
+           SET status = ?, moderation_note = ?, moderated_by = ?,
+               moderated_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+           WHERE id = ?""",
+        (status, note[:500], admin_id, review_id),
+    )
+    if cursor.rowcount:
+        db.execute(
+            """UPDATE business_service_review_reports
+               SET status = 'actioned', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
+               WHERE review_id = ? AND status = 'open'""",
+            (admin_id, review_id),
+        )
+        db.commit()
+        return True
+    db.rollback()
+    return False
+
+
+def resolve_market_review_report(db, report_id: int, admin_id: int,
+                                 action: str) -> bool:
+    if action not in {"dismiss", "actioned"}:
+        return False
+    cursor = db.execute(
+        """UPDATE business_service_review_reports
+           SET status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'open'""",
+        (action, admin_id, report_id),
     )
     db.commit()
     return cursor.rowcount > 0
@@ -640,12 +726,30 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
             organisation_id INTEGER NOT NULL REFERENCES business_organisations(id) ON DELETE CASCADE,
             customer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
             rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            status VARCHAR(12) NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'hidden')),
+            moderation_note VARCHAR(500) NOT NULL DEFAULT '',
+            moderated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            moderated_at TIMESTAMP,
             body VARCHAR(2000) NOT NULL DEFAULT '',
             business_response VARCHAR(2000) NOT NULL DEFAULT '',
             responded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
             responded_at TIMESTAMP,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )"""
+    )
+    db.execute(
+        f"""CREATE TABLE IF NOT EXISTS business_service_review_reports (
+            id {identity},
+            review_id INTEGER NOT NULL REFERENCES business_service_reviews(id) ON DELETE CASCADE,
+            reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+            reason VARCHAR(40) NOT NULL CHECK (reason IN ('spam', 'abuse', 'fake', 'private_information', 'other')),
+            details VARCHAR(1000) NOT NULL DEFAULT '',
+            status VARCHAR(12) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'dismissed', 'actioned')),
+            reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            reviewed_at TIMESTAMP,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (review_id, reporter_id)
         )"""
     )
     db.execute(
@@ -676,6 +780,7 @@ def ensure_market_schema(db, postgres: bool = False) -> None:
         "CREATE INDEX IF NOT EXISTS ix_market_service_bookings_listing_status_time ON business_service_bookings (listing_id, status, requested_start_utc)",
         "CREATE INDEX IF NOT EXISTS ix_market_reviews_listing_created ON business_service_reviews (listing_id, created_at)",
         "CREATE INDEX IF NOT EXISTS ix_market_reviews_org_created ON business_service_reviews (organisation_id, created_at)",
+        "CREATE INDEX IF NOT EXISTS ix_market_review_reports_status_created ON business_service_review_reports (status, created_at)",
     ):
         db.execute(statement)
     db.commit()
