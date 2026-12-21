@@ -1666,12 +1666,11 @@ def dashboard():
 
 @app.route('/search')
 def global_search():
-    """Search public Zrydy content across people, posts, Market and Careers."""
+    """Search public Zrydy content across people, posts, Market, Careers and Property."""
     query = request.args.get('q', '').strip()[:80]
+    empty = dict(query=query, people=[], posts=[], listings=[], jobs=[], properties=[])
     if not query:
-        return render_template(
-            'search.html', query='', people=[], posts=[], listings=[], jobs=[]
-        )
+        return render_template('search.html', **empty)
 
     db = get_db()
     term = '%' + query.casefold() + '%'
@@ -1682,6 +1681,8 @@ def global_search():
                   (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS follower_count
            FROM users u
            WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+             AND (COALESCE(u.privacy_default, 'public') = 'public'
+                  OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = u.id))
              AND (LOWER(u.full_name) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(COALESCE(u.bio, '')) LIKE ?)
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
@@ -1689,7 +1690,7 @@ def global_search():
                     OR (b.blocker_id = u.id AND b.blocked_id = ?)
              )
            ORDER BY follower_count DESC, LOWER(u.username) ASC LIMIT 20''',
-        (viewer_id, term, term, term, viewer_id, viewer_id),
+        (viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
     ).fetchall()
 
     post_rows = db.execute(
@@ -1698,6 +1699,7 @@ def global_search():
            FROM posts p JOIN users u ON u.id = p.user_id
            WHERE COALESCE(p.draft, 0) = 0
              AND COALESCE(p.privacy, 'public') = 'public'
+             AND COALESCE(u.privacy_default, 'public') = 'public'
              AND COALESCE(u.is_suspended, 0) = 0
              AND (LOWER(COALESCE(p.caption, '')) LIKE ?
                   OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
@@ -1710,7 +1712,8 @@ def global_search():
         (term, term, term, viewer_id, viewer_id),
     ).fetchall()
 
-    # Keep each vertical independently resilient while preview databases apply migrations.
+    # Each business vertical is isolated so a preview with a not-yet-applied
+    # optional migration still returns the other available result categories.
     try:
         listing_rows = db.execute(
             '''SELECT l.id, l.title, l.listing_type, l.category, l.description,
@@ -1744,13 +1747,80 @@ def global_search():
         app.logger.exception('Global search could not query Careers jobs')
         job_rows = []
 
+    try:
+        property_rows = db.execute(
+            '''SELECT p.id, p.title, p.transaction_type, p.property_type,
+                      p.description, p.city, p.country_code, p.price_amount,
+                      p.price_currency, p.price_period, o.name AS business_name
+               FROM property_listings p
+               JOIN business_organisations o ON o.id = p.organisation_id
+               WHERE p.status = 'published'
+                 AND p.verification_status <> 'rejected'
+                 AND o.visibility = 'public'
+                 AND (LOWER(p.title) LIKE ? OR LOWER(p.description) LIKE ?
+                      OR LOWER(p.city) LIKE ? OR LOWER(COALESCE(p.neighborhood, '')) LIKE ?
+                      OR LOWER(o.name) LIKE ?)
+               ORDER BY p.published_at DESC, p.id DESC LIMIT 20''',
+            (term, term, term, term, term),
+        ).fetchall()
+    except Exception:
+        app.logger.exception('Global search could not query Property listings')
+        property_rows = []
+
     return render_template(
         'search.html', query=query,
         people=[dict(row) for row in people_rows],
         posts=[dict(row) for row in post_rows],
         listings=[dict(row) for row in listing_rows],
         jobs=[dict(row) for row in job_rows],
+        properties=[dict(row) for row in property_rows],
     )
+
+
+@app.route('/mall-ai/resolve', methods=['POST'])
+def mall_ai_resolve():
+    """Resolve common natural-language navigation requests without external tracking."""
+    payload = request.get_json(silent=True) or {}
+    query = str(payload.get('query', '')).strip()[:160]
+    if not query:
+        return jsonify({'message': 'Tell me what you want to find or open.', 'url': None}), 400
+
+    normalised = ' '.join(query.casefold().split())
+    destinations = [
+        (('home', 'feed', 'timeline'), 'dashboard', {}, 'Home feed'),
+        (('create post', 'make a post', 'upload', 'creator studio', 'create content'), 'create_post', {}, 'Create'),
+        (('message', 'inbox', 'chat', 'chats'), 'messages', {}, 'Messages'),
+        (('notification', 'alerts'), 'messages', {}, 'Notifications'),
+        (('friend', 'people', 'connections', 'followers'), 'friends', {}, 'People'),
+        (('my profile', 'my account', 'profile'), 'me', {}, 'My profile'),
+        (('setting', 'preferences', 'privacy setting', 'security setting'), 'settings_page', {}, 'Settings'),
+        (('saved post', 'bookmarks', 'saved'), 'me', {'section': 'saved'}, 'Saved posts'),
+        (('market', 'product', 'service', 'shop', 'mall'), 'market.index', {}, 'Zrydy Market'),
+        (('job', 'career', 'employment', 'vacancy', 'work'), 'careers.index', {}, 'Zrydy Careers'),
+        (('property', 'house', 'land', 'apartment', 'rent', 'real estate'), 'property.index', {}, 'Zrydy Property'),
+        (('business profile', 'my business', 'businesses', 'business dashboard'), 'businesses.index', {}, 'Business profiles'),
+        (('help', 'support', 'how do i'), 'help_page', {}, 'Help Centre'),
+        (('privacy policy', 'privacy notice'), 'privacy_page', {}, 'Privacy policy'),
+        (('terms', 'terms and conditions', 'rules'), 'terms_page', {}, 'Terms and conditions'),
+    ]
+    for phrases, endpoint, values, label in destinations:
+        if any(phrase in normalised for phrase in phrases):
+            return jsonify({
+                'message': f'I can take you to {label}.',
+                'label': label,
+                'url': url_for(endpoint, **values),
+            })
+
+    search_query = normalised
+    for prefix in ('search for ', 'find ', 'look for ', 'show me ', 'where can i find '):
+        if search_query.startswith(prefix):
+            search_query = search_query[len(prefix):].strip()
+            break
+    return jsonify({
+        'message': f'I found a place to start for “{search_query}”. Here are matching public results.',
+        'label': 'Search Zrydy',
+        'url': url_for('global_search', q=search_query or query),
+    })
 
 
 @app.route('/stories/create', methods=['POST'])
@@ -2183,6 +2253,12 @@ def view_profile(user_id):
     user = get_user_by_id(user_id)
     if user is None:
         return 'Profile not found.', 404
+    viewer_id = session.get('user_id', 0)
+    if viewer_id != user_id and user['privacy_default'] == 'private' and not db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, user_id),
+    ).fetchone():
+        return 'Profile not found.', 404
     if 'user_id' in session and db.execute(
         'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)',
         (session['user_id'], user_id, user_id, session['user_id']),
@@ -2203,8 +2279,12 @@ def view_profile(user_id):
         '''SELECT p.*, (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
-           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0 ORDER BY p.created_at DESC''',
-        (user_id,),
+           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
+             AND (COALESCE(p.privacy, 'public') = 'public' OR ? = ? OR EXISTS (
+                 SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id
+             ))
+           ORDER BY p.created_at DESC''',
+        (user_id, viewer_id, user_id, viewer_id),
     ).fetchall()
     reposts = db.execute(
         '''SELECT p.*, u.username, u.full_name, u.profile_picture,
@@ -3385,12 +3465,12 @@ def faq_page():
 
 @app.route('/terms')
 def terms_page():
-    return info_page('Terms', 'Terms of Service', 'Use the app responsibly and keep your account information secure.')
+    return render_template('terms.html')
 
 
 @app.route('/privacy')
 def privacy_page():
-    return info_page('Privacy', 'Privacy Policy', 'We protect your information and only use it for app functionality and account access.')
+    return render_template('privacy.html')
 
 
 @app.route('/support')
