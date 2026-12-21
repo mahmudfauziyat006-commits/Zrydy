@@ -24,7 +24,7 @@
     <section class="discovery-heading">
       <p class="discovery-eyebrow">ONE SEARCH · THE WHOLE ZRYDY WORLD</p>
       <h1>{% if query %}Results for “{{ query }}”{% else %}Discover Zrydy{% endif %}</h1>
-      <p>Find people, public posts, products, services, jobs and property in one place.</p>
+      <p>Find people, posts, public businesses, products, services, jobs and property in one place.</p>
     </section>
     {% if query %}
       {% set total = people|length + posts|length + businesses|length + listings|length + jobs|length + properties|length %}
