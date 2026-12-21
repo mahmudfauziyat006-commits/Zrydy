@@ -22,6 +22,7 @@
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
         <form class="search-form" action="{{ url_for('global_search') }}" method="GET">
             <input type="search" name="q" placeholder="Search people, posts, profiles and interests…" aria-label="Search Zrydy">
+            <button type="submit" class="search-submit" aria-label="Search Zrydy">⌕</button>
         </form>
         <div class="nav-actions zrydy-mobile-activity">
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
