@@ -138,7 +138,7 @@ def test_mall_ai_routes_common_requests_and_falls_back_to_search(client):
         headers={'X-CSRFToken': token or ''},
     )
     assert response.status_code == 200
-    assert '/search?q=' in response.get_json()['url']
+    assert '/search?q=photographers' in response.get_json()['url']
 
 
 def test_terms_and_privacy_pages_are_real_policy_documents(client):
