@@ -1316,7 +1316,7 @@ def viewer_can_access_post_media(post, viewer_id):
     ).fetchone())
     account_privacy = post['privacy_default'] or 'public'
     post_privacy = post['privacy'] or 'public'
-    if account_privacy == 'private' and not following:
+    if account_privacy != 'public' and not following:
         return False
     if post_privacy == 'public':
         return account_privacy != 'private' or following
@@ -1340,7 +1340,7 @@ def viewer_can_access_story_media(story, viewer_id):
         (viewer_id, owner_id, owner_id, viewer_id),
     ).fetchone():
         return False
-    if story['privacy_default'] == 'private':
+    if story['privacy_default'] != 'public':
         return bool(viewer_id and db.execute(
             'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
             (viewer_id, owner_id),
@@ -1367,8 +1367,8 @@ def uploaded_file(filename):
         (filename, datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')),
     ).fetchone()
     profile_picture = db.execute(
-        'SELECT 1 FROM users WHERE profile_picture = ? LIMIT 1',
-        (filename,),
+        'SELECT 1 FROM users WHERE profile_picture = ? OR banner_picture = ? LIMIT 1',
+        (filename, filename),
     ).fetchone()
 
     is_public_key = is_storage_key(filename, 'public')
@@ -1378,7 +1378,7 @@ def uploaded_file(filename):
             abort(404)
         restricted_audience = (
             (post['privacy'] or 'public') != 'public'
-            or (post['privacy_default'] or 'public') == 'private'
+            or (post['privacy_default'] or 'public') != 'public'
         )
         if is_public_key and restricted_audience:
             # Legacy public objects cannot be made private by hiding their page link.
@@ -1975,7 +1975,7 @@ def create_story():
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
         story_owner = get_user_by_id(session['user_id'])
-        story_scope = 'private' if story_owner and story_owner['privacy_default'] == 'private' else 'public'
+        story_scope = 'private' if story_owner and story_owner['privacy_default'] != 'public' else 'public'
         try:
             media_path = save_media_upload(media, story_scope, UPLOAD_FOLDER)
         except (MediaStorageError, OSError, ValueError):
@@ -3123,7 +3123,7 @@ def create_post():
     if privacy not in {'public', 'circle', 'private'}:
         privacy = 'public'
     account = get_user_by_id(session['user_id'])
-    account_is_private = bool(account and account['privacy_default'] == 'private')
+    account_is_private = bool(account and account['privacy_default'] != 'public')
     post_media_scope = 'private' if privacy != 'public' or account_is_private else 'public'
     is_living_drop = 1 if request.form.get('living_drop') == 'on' else 0
 
