@@ -62,3 +62,7 @@ The migration is additive and has a downgrade ownership marker. App startup sche
 
 ## Verified service reviews
 Customer ratings are linked to completed Market service bookings. A customer can submit one 1–5-star review for a completed booking they own; the unique booking constraint prevents duplicates. Public listing pages display the verified review count, average rating, review text and any business response. Business team members with enquiry-management permission can publish or update a response. This initial slice does not yet provide customer review reporting or admin moderation, so it should remain a controlled preview until those safeguards are added.
+
+
+## Market review reporting and moderation
+Authenticated users can report a public review for spam, harassment, private information, suspected fake content, or another concern. A user can report a given review once; the author cannot report their own review. Reports and reporter identities are visible only to platform administrators. Administrators can hide or restore a review, or dismiss open reports. Hiding excludes the review from public listing pages and rating aggregates without deleting the original content. Every moderation action is recorded in the existing administrator audit log. This is an initial report-and-review queue, not an automated verdict system; administrators must assess context before taking action.
