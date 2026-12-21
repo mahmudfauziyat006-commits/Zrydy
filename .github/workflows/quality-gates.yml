@@ -17,6 +17,7 @@ on:
       - feat/market-listing-management
       - feat/market-listing-gallery
       - feat/market-service-bookings
+      - feat/market-verified-reviews
   pull_request:
     branches:
       - main
@@ -36,6 +37,7 @@ on:
       - feat/market-listing-management
       - feat/market-listing-gallery
       - feat/market-service-bookings
+      - feat/market-verified-reviews
 
 permissions:
   contents: read
@@ -94,6 +96,7 @@ jobs:
             test_market_workflows.py \
             test_market_gallery.py \
             test_market_bookings.py \
+            test_market_reviews.py \
             test_careers_workflows.py \
             test_property_workflows.py \
             test_property_verification.py \
