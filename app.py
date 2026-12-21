@@ -28,6 +28,8 @@ except ImportError:
     ConnectionPool = None
 
 app = Flask(__name__)
+LEGAL_TERMS_VERSION = '2026-12-21-v1'
+LEGAL_PRIVACY_VERSION = '2026-12-21-v1'
 _postgres_pool = None
 _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
@@ -557,6 +559,11 @@ def init_postgres_db():
         'CREATE INDEX IF NOT EXISTS stories_expiry_created_idx ON stories (expires_at, created_at DESC)',
     ):
         db.execute(index_statement)
+    db.execute('''CREATE TABLE IF NOT EXISTS user_legal_acceptances (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        terms_version TEXT NOT NULL, privacy_version TEXT NOT NULL,
+        accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )''')
     harden_legacy_admin(db)
     provision_configured_admin(db)
     db.commit()
@@ -819,6 +826,11 @@ def init_db():
             target_user_id INTEGER, action TEXT NOT NULL, details TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS user_legal_acceptances (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            terms_version TEXT NOT NULL, privacy_version TEXT NOT NULL,
+            accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )''')
         harden_legacy_admin(db)
         provision_configured_admin(db)
         db.commit()
@@ -912,6 +924,34 @@ def login_required(view):
         return view(*args, **kwargs)
 
     return wrapped_view
+
+
+@app.before_request
+def require_current_legal_acceptance():
+    if app.testing or not session.get('user_id'):
+        return None
+    if request.endpoint in {
+        'static', 'index', 'login', 'signup', 'logout', 'health',
+        'terms_page', 'privacy_page', 'legal_accept_page',
+        'about', 'contact', 'help_page', 'faq_page', 'support_page',
+        'feedback_page', 'careers_page', 'press_page', 'blog_page', 'developers_page',
+    }:
+        return None
+    try:
+        accepted = get_db().execute(
+            'SELECT terms_version, privacy_version FROM user_legal_acceptances WHERE user_id = ?',
+            (session['user_id'],),
+        ).fetchone()
+    except Exception:
+        app.logger.exception('Could not verify current legal acceptance')
+        return redirect(url_for('legal_accept_page'))
+    if (
+        accepted is None
+        or accepted['terms_version'] != LEGAL_TERMS_VERSION
+        or accepted['privacy_version'] != LEGAL_PRIVACY_VERSION
+    ):
+        return redirect(url_for('legal_accept_page'))
+    return None
 
 
 @app.route('/settings', methods=['GET', 'POST'])
@@ -1028,7 +1068,7 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
            OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
     )'''
-    parameters = [query.strip(), search, search, search]
+    parameters = [query.strip(), search, search, search, user_id, user_id, user_id]
     if feed_mode == 'following':
         parameters.extend([user_id, user_id])
     if feed_mode == 'saved':
@@ -1044,6 +1084,15 @@ def get_feed_posts(query='', feed_mode='for_you', page=1, per_page=20):
         JOIN users u ON u.id = p.user_id
         WHERE (? = '' OR p.caption LIKE ? OR u.username LIKE ? OR u.full_name LIKE ?)
         AND COALESCE(p.draft, 0) = 0
+        AND COALESCE(u.is_suspended, 0) = 0
+        AND (
+            p.user_id = ?
+            OR (COALESCE(p.privacy, 'public') = 'public'
+                AND (COALESCE(u.privacy_default, 'public') = 'public'
+                     OR EXISTS (SELECT 1 FROM follows vf WHERE vf.follower_id = ? AND vf.followed_id = p.user_id)))
+            OR (COALESCE(p.privacy, 'public') IN ('followers', 'circle')
+                AND EXISTS (SELECT 1 FROM follows vf WHERE vf.follower_id = ? AND vf.followed_id = p.user_id))
+        )
         {following_clause}
         {living_drop_clause}
         {inner_circle_clause}
@@ -1097,13 +1146,15 @@ def get_active_stories():
            FROM stories s JOIN users u ON u.id = s.user_id
            WHERE s.expires_at > ?
              AND COALESCE(u.is_suspended, 0) = 0
+             AND (COALESCE(u.privacy_default, 'public') = 'public'
+                  OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = s.user_id))
              AND NOT EXISTS (
                  SELECT 1 FROM blocks b
                  WHERE (b.blocker_id = ? AND b.blocked_id = s.user_id)
                     OR (b.blocker_id = s.user_id AND b.blocked_id = ?)
              )
            ORDER BY s.created_at DESC LIMIT 40''',
-        (viewer_id, current_time, viewer_id, viewer_id),
+        (viewer_id, current_time, viewer_id, viewer_id, viewer_id),
     ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1118,6 +1169,8 @@ def search_users(query):
         FROM users
         WHERE id != ?
           AND COALESCE(is_suspended, 0) = 0
+          AND (COALESCE(privacy_default, 'public') = 'public'
+               OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = users.id))
           AND NOT EXISTS (
               SELECT 1 FROM blocks b
               WHERE (b.blocker_id = ? AND b.blocked_id = users.id)
@@ -1127,7 +1180,7 @@ def search_users(query):
         ORDER BY username
         LIMIT 25
         ''',
-        (viewer_id, viewer_id, viewer_id, query.strip(), search, search),
+        (viewer_id, viewer_id, viewer_id, viewer_id, query.strip(), search, search),
     ).fetchall()
 
 
@@ -1315,6 +1368,9 @@ def health():
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
+        if not app.testing and request.form.get('accept_terms') != 'yes':
+            flash('You must agree to the Terms and Conditions and acknowledge the Privacy Policy to create an account.', 'error')
+            return render_template('index.html'), 400
         signup_ip = f"ip:{request.remote_addr or 'unknown'}"
         if app.config['AUTH_RATE_LIMITS_ENABLED']:
             if rate_limit_exceeded('signup-ip', [signup_ip], 20, 3600):
@@ -1354,6 +1410,17 @@ def signup():
         db.commit()
 
         user = get_user_by_username(username)
+        if not app.testing:
+            db.execute(
+                '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT (user_id) DO UPDATE SET
+                     terms_version = excluded.terms_version,
+                     privacy_version = excluded.privacy_version,
+                     accepted_at = CURRENT_TIMESTAMP''',
+                (user['id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+            )
+            db.commit()
         session.clear()
         session['user_id'] = user['id']
         session['username'] = user['username']
@@ -1651,6 +1718,111 @@ def dashboard():
         post_count=total_posts, page=page, page_count=page_count, category_query='', feed_error=False,
         friends_online=friends_online, trending_tags=trending_tags,
     )
+
+
+@app.route('/search')
+def global_search():
+    """Search people and posts while enforcing audience, block and account visibility."""
+    query = request.args.get('q', '').strip()[:80]
+    people, posts = [], []
+    if query:
+        db = get_db()
+        viewer_id = session.get('user_id', 0)
+        term = '%' + query.casefold() + '%'
+        people_rows = db.execute(
+            '''SELECT u.id, u.full_name, u.username, u.bio, u.profile_picture,
+                      (SELECT COUNT(*) FROM follows f WHERE f.followed_id = u.id) AS follower_count
+               FROM users u
+               WHERE u.id != ? AND COALESCE(u.is_suspended, 0) = 0
+                 AND (COALESCE(u.privacy_default, 'public') = 'public'
+                      OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = u.id))
+                 AND (LOWER(u.full_name) LIKE ? OR LOWER(u.username) LIKE ?
+                      OR LOWER(COALESCE(u.bio, '')) LIKE ?)
+                 AND NOT EXISTS (
+                     SELECT 1 FROM blocks b
+                     WHERE (b.blocker_id = ? AND b.blocked_id = u.id)
+                        OR (b.blocker_id = u.id AND b.blocked_id = ?)
+                 )
+               ORDER BY follower_count DESC, LOWER(u.username) ASC LIMIT 25''',
+            (viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
+        ).fetchall()
+        post_rows = db.execute(
+            '''SELECT p.id, p.caption, p.media_path, p.media_type, p.created_at,
+                      u.id AS user_id, u.full_name, u.username, u.profile_picture
+               FROM posts p JOIN users u ON u.id = p.user_id
+               WHERE COALESCE(p.draft, 0) = 0 AND COALESCE(u.is_suspended, 0) = 0
+                 AND (
+                     p.user_id = ?
+                     OR (COALESCE(p.privacy, 'public') = 'public'
+                         AND (COALESCE(u.privacy_default, 'public') = 'public'
+                              OR EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id)))
+                     OR (COALESCE(p.privacy, 'public') IN ('followers', 'circle')
+                         AND EXISTS (SELECT 1 FROM follows pf WHERE pf.follower_id = ? AND pf.followed_id = p.user_id))
+                 )
+                 AND (LOWER(COALESCE(p.caption, '')) LIKE ?
+                      OR LOWER(u.username) LIKE ? OR LOWER(u.full_name) LIKE ?)
+                 AND NOT EXISTS (
+                     SELECT 1 FROM blocks b
+                     WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                        OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+                 )
+               ORDER BY p.created_at DESC, p.id DESC LIMIT 30''',
+            (viewer_id, viewer_id, viewer_id, term, term, term, viewer_id, viewer_id),
+        ).fetchall()
+        people = [dict(row) for row in people_rows]
+        posts = [dict(row) for row in post_rows]
+    return render_template('search.html', query=query, people=people, posts=posts)
+
+
+@app.route('/mall-ai/resolve', methods=['POST'])
+def mall_ai_resolve():
+    """A privacy-conscious in-app navigation helper with no third-party AI calls."""
+    payload = request.get_json(silent=True) or {}
+    query = str(payload.get('query', '')).strip()[:120]
+    if not query:
+        return jsonify({'message': 'Tell me what you want to find in Zrydy.'}), 400
+    normalized = re.sub(r'[^a-z0-9 ]+', ' ', query.casefold())
+    normalized = ' '.join(normalized.split())
+    destinations = [
+        (('home', 'feed', 'timeline', 'for you'), 'dashboard', 'Home feed', 'Your main feed is ready.'),
+        (('following feed', 'people i follow', 'following posts'), 'dashboard', 'Following feed', 'Here are posts from people you follow.'),
+        (('friends', 'people', 'find people', 'members', 'users'), 'friends', 'Friends', 'Open the people directory to find members.'),
+        (('messages', 'message', 'chat', 'inbox', 'dm'), 'messages', 'Messages', 'Open your inbox and conversations.'),
+        (('notifications', 'alerts', 'updates'), 'messages', 'Notifications', 'Open your notifications.'),
+        (('saved posts', 'saved items', 'bookmarks'), 'dashboard', 'Saved posts', 'Open your saved posts.'),
+        (('drafts', 'my drafts'), 'me', 'Drafts', 'Open your saved drafts.'),
+        (('profile', 'my account', 'my posts', 'my profile'), 'me', 'My profile', 'Open your profile and account activity.'),
+        (('privacy policy', 'data policy'), 'privacy_page', 'Privacy Policy', 'Read the Zrydy Privacy Policy.'),
+        (('terms', 'terms and conditions'), 'terms_page', 'Terms and Conditions', 'Read the Zrydy Terms and Conditions.'),
+        (('settings', 'privacy settings', 'security', 'password', 'account settings'), 'settings_page', 'Settings', 'Open your account and privacy settings.'),
+        (('create post', 'upload', 'publish', 'creator', 'new post'), 'create_post', 'Create a post', 'Open the post creator.'),
+        (('stories', 'story'), 'dashboard', 'Stories', 'Jump to Stories on your home feed.'),
+        (('live', 'go live', 'stream'), 'live', 'Live', 'Open Zrydy Live.'),
+        (('premium', 'subscription'), 'premium', 'Premium', 'Explore Zrydy Premium.'),
+        (('help', 'support', 'report a problem'), 'help_page', 'Help Centre', 'Open the Help Centre.'),
+        (('explore', 'trending', 'popular'), 'dashboard', 'Explore', 'Open the trending feed.'),
+    ]
+    for phrases, endpoint, label, message in destinations:
+        if any(phrase in normalized for phrase in phrases):
+            values = {'feed': 'following'} if label == 'Following feed' else (
+                {'feed': 'trending'} if label == 'Explore' else (
+                    {'feed': 'saved'} if label == 'Saved posts' else (
+                        {'section': 'drafts'} if label == 'Drafts' else {}
+                    )
+                )
+            )
+            url = url_for(endpoint, **values)
+            if label == 'Stories':
+                url += '#stories'
+            if label == 'Notifications':
+                url = url_for('messages') + '#notifications'
+            return jsonify({'url': url, 'label': label, 'message': message})
+    search_query = re.sub(r'^(?:search(?: for)?|find|look for|show me)\s+', '', query, flags=re.IGNORECASE).strip() or query
+    return jsonify({
+        'url': url_for('global_search', q=search_query),
+        'label': 'Search results',
+        'message': 'I searched Zrydy for related people and posts.',
+    })
 
 
 @app.route('/stories/create', methods=['POST'])
@@ -2081,7 +2253,15 @@ def delete_draft(post_id):
 def view_profile(user_id):
     db = get_db()
     user = get_user_by_id(user_id)
-    if user is None:
+    if user is None or (user['is_suspended'] if 'is_suspended' in user.keys() else False):
+        return 'Profile not found.', 404
+    viewer_id = session.get('user_id', 0)
+    is_self = viewer_id == user_id
+    is_following = bool(db.execute(
+        'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+        (viewer_id, user_id),
+    ).fetchone()) if viewer_id else False
+    if not is_self and user['privacy_default'] == 'private' and not is_following:
         return 'Profile not found.', 404
     if 'user_id' in session and db.execute(
         'SELECT 1 FROM blocks WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)',
@@ -2103,8 +2283,15 @@ def view_profile(user_id):
         '''SELECT p.*, (SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id) AS like_count,
                   (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count,
                   (SELECT COUNT(*) FROM reposts r WHERE r.post_id = p.id) AS repost_count
-           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0 ORDER BY p.created_at DESC''',
-        (user_id,),
+           FROM posts p WHERE p.user_id = ? AND COALESCE(p.draft, 0) = 0
+             AND (
+                 p.user_id = ?
+                 OR (COALESCE(p.privacy, 'public') = 'public'
+                     AND (COALESCE(?, 'public') = 'public' OR ? = 1))
+                 OR (COALESCE(p.privacy, 'public') IN ('followers', 'circle') AND ? = 1)
+             )
+           ORDER BY p.created_at DESC''',
+        (user_id, viewer_id, user['privacy_default'], int(is_following), int(is_following)),
     ).fetchall()
     reposts = db.execute(
         '''SELECT p.*, u.username, u.full_name, u.profile_picture,
@@ -3285,12 +3472,35 @@ def faq_page():
 
 @app.route('/terms')
 def terms_page():
-    return info_page('Terms', 'Terms of Service', 'Use the app responsibly and keep your account information secure.')
+    return render_template('terms.html')
 
 
 @app.route('/privacy')
 def privacy_page():
-    return info_page('Privacy', 'Privacy Policy', 'We protect your information and only use it for app functionality and account access.')
+    return render_template('privacy.html')
+
+
+@app.route('/legal/accept', methods=['GET', 'POST'])
+@login_required
+def legal_accept_page():
+    if request.method == 'POST':
+        if request.form.get('accept_terms') != 'yes':
+            flash('Please accept the current Terms and Privacy Policy to continue.', 'error')
+            return render_template('legal_accept.html'), 400
+        db = get_db()
+        db.execute(
+            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
+               VALUES (?, ?, ?)
+               ON CONFLICT (user_id) DO UPDATE SET
+                 terms_version = excluded.terms_version,
+                 privacy_version = excluded.privacy_version,
+                 accepted_at = CURRENT_TIMESTAMP''',
+            (session['user_id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
+        )
+        db.commit()
+        flash('Your acceptance has been saved.', 'success')
+        return redirect(url_for('dashboard'))
+    return render_template('legal_accept.html')
 
 
 @app.route('/support')

@@ -75,4 +75,5 @@ jobs:
             test_feed_profile_visuals.py \
             test_feed_recommendations.py \
             test_username_change_notifications.py \
-            test_scroll_usability.py
+            test_scroll_usability.py \
+            test_global_search_mall_ai_privacy.py

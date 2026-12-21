@@ -352,60 +352,36 @@
             openPalette();
         }
     });
-    // Capture feed gestures before page widgets can swallow them.
-    const feedCards = Array.from(document.querySelectorAll('body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card'));
+    Use native browser wheel and touch scrolling. Keep only optional keyboard
+    // post navigation; intercepting wheel/touch gestures makes the feed feel locked.
+    const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
     if (feedCards.length) {
         document.documentElement.classList.add('zrydy-post-scroll');
-        let feedMoveLocked = false;
-        let wheelGestureTimer = null;
-        let touchStartY = null;
-        function nearestFeedCard() {
-            const anchor = Math.min(window.innerHeight * 0.22, 180);
-            let best = 0, distance = Infinity;
+        document.addEventListener('keydown', function (event) {
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const active = event.target;
+            if (active && active.closest && active.closest('input, textarea, select, button, a, summary, [contenteditable="true"], [role="textbox"]')) return;
+            const centre = window.innerHeight * 0.45;
+            let currentIndex = 0;
+            let nearestDistance = Infinity;
             feedCards.forEach(function (card, index) {
                 const rect = card.getBoundingClientRect();
-                const d = Math.abs(rect.top - anchor);
-                if (d < distance) { distance = d; best = index; }
+                const distance = Math.abs((rect.top + Math.min(rect.height, window.innerHeight) * 0.35) - centre);
+                if (distance < nearestDistance) {
+                    nearestDistance = distance;
+                    currentIndex = index;
+                }
             });
-            return best;
-        }
-        function moveFeed(direction) {
-            if (feedMoveLocked) return;
-            const current = nearestFeedCard();
-            const next = Math.max(0, Math.min(feedCards.length - 1, current + direction));
-            if (next === current) return;
-            feedMoveLocked = true;
-            feedCards[next].scrollIntoView({
+            const forward = event.key === 'ArrowDown';
+            const nextIndex = Math.max(0, Math.min(feedCards.length - 1, currentIndex + (forward ? 1 : -1)));
+            if (nextIndex === currentIndex) return;
+            event.preventDefault();
+            feedCards[nextIndex].scrollIntoView({
                 behavior: body.classList.contains('zrydy-reduced-motion') ? 'auto' : 'smooth',
                 block: 'start'
             });
-            window.setTimeout(function () { feedMoveLocked = false; }, 900);
-        }
-        function isInteractive(target) {
-            return target && target.closest && target.closest('input, textarea, select, button, a, summary, audio, video, [contenteditable="true"], [role="textbox"], .modal, dialog');
-        }
-        document.addEventListener('wheel', function (event) {
-            if (isInteractive(event.target) || Math.abs(event.deltaY) < Math.abs(event.deltaX) || Math.abs(event.deltaY) < 12) return;
-            event.preventDefault();
-            if (wheelGestureTimer) return;
-            moveFeed(event.deltaY > 0 ? 1 : -1);
-            wheelGestureTimer = window.setTimeout(function () { wheelGestureTimer = null; }, 850);
-        }, {passive:false, capture:true});
-        document.addEventListener('touchstart', function (event) {
-            if (event.touches.length === 1 && !isInteractive(event.target)) touchStartY = event.touches[0].clientY;
-            else touchStartY = null;
-        }, {passive:true, capture:true});
-        document.addEventListener('touchend', function (event) {
-            if (touchStartY === null || !event.changedTouches.length) return;
-            const delta = touchStartY - event.changedTouches[0].clientY;
-            touchStartY = null;
-            if (Math.abs(delta) > 45 && !isInteractive(event.target)) moveFeed(delta > 0 ? 1 : -1);
-        }, {passive:true, capture:true});
-        document.addEventListener('keydown', function (event) {
-            if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || isInteractive(event.target)) return;
-            event.preventDefault();
-            moveFeed(event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1);
-        }, true);
+        });
     }
 
 })();
