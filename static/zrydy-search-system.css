@@ -67,6 +67,7 @@ body.light-mode {
 /* Search bars keep the input flexible and the action button clearly separate. */
 :is(body.zrydy-unified, body.zrydy-shell-page) :is(
   .topbar .search-form,
+  .search-form,
   .discovery-search,
   .zrydy-search-form,
   form[role="search"]
@@ -76,14 +77,14 @@ body.light-mode {
   max-width: 100%;
   gap: 9px;
 }
-:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) {
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .search-form, .discovery-search) {
   display: flex;
   align-items: center;
 }
-:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > input {
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .search-form, .discovery-search) > input {
   flex: 1 1 0;
 }
-:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > button,
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .search-form, .discovery-search) > button,
 :is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > button {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -102,7 +103,7 @@ body.light-mode {
   white-space: nowrap;
   box-shadow: 0 8px 20px rgba(91,65,190,.2);
 }
-:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .discovery-search) > button:hover,
+:is(body.zrydy-unified, body.zrydy-shell-page) :is(.topbar .search-form, .search-form, .discovery-search) > button:hover,
 :is(body.zrydy-unified, body.zrydy-shell-page) .zrydy-search-form > button:hover {
   filter: brightness(1.1);
 }
@@ -117,6 +118,35 @@ body.light-mode {
   font-size: 1.35rem;
 }
 
+/* The friends directory has a search-and-clear row separate from the top bar. */
+:is(body.zrydy-unified, body.zrydy-shell-page) .friends-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 9px;
+}
+:is(body.zrydy-unified, body.zrydy-shell-page) .friends-search > input { min-width: 0; width: 100%; }
+:is(body.zrydy-unified, body.zrydy-shell-page) .friends-search > button,
+:is(body.zrydy-unified, body.zrydy-shell-page) .friends-search > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid rgba(170,150,255,.3);
+  border-radius: 13px;
+  background: linear-gradient(120deg, #7955ed, #5147c9);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
 /* Market, Careers and Property use multi-field filter forms. Keep every field
    inside its own grid track; the search input must never force overflow. */
 :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) {
@@ -191,9 +221,11 @@ body.light-mode input[type="search"]::placeholder {
   :is(body.zrydy-unified, body.zrydy-shell-page) .page-shell > form.glass-card:has(input[type="search"]) > * {
     grid-column: 1 / -1;
   }
-  :is(body.zrydy-unified, body.zrydy-shell-page) :is(.discovery-search, .topbar .search-form) {
+  :is(body.zrydy-unified, body.zrydy-shell-page) :is(.discovery-search, .topbar .search-form, .search-form) {
     gap: 7px;
   }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .friends-search { grid-template-columns: minmax(0, 1fr) auto; }
+  :is(body.zrydy-unified, body.zrydy-shell-page) .friends-search > a { grid-column: 1 / -1; }
   :is(body.zrydy-unified, body.zrydy-shell-page) .discovery-search > button {
     width: 44px;
     min-width: 44px;
