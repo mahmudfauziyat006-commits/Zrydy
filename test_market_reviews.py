@@ -284,7 +284,7 @@ def test_review_reports_and_admin_moderation_hide_and_restore(client):
     assert hidden.status_code == 200
     detail = client.get(f"/market/listings/{listing_id}")
     assert b"A review that needs moderation." not in detail.data
-    assert b"0 verified reviews" in detail.data
+    assert b"No verified customer reviews yet." in detail.data
     queue = client.get("/admin/market-reviews")
     assert b"hidden" in queue.data
     restored = client.post(
