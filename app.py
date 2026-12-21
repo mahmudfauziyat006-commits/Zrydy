@@ -1963,8 +1963,8 @@ def create_story():
 def story_asset(story_id):
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = get_db().execute(
-        '''SELECT s.id, s.user_id, s.media_path
-           FROM stories s
+        '''SELECT s.id, s.user_id, s.media_path, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
            WHERE s.id = ?
              AND (
                  s.expires_at > ?
@@ -1976,9 +1976,16 @@ def story_asset(story_id):
              )''',
         (story_id, now),
     ).fetchone()
-    if story is None or not story['media_path']:
+    if story is None or not story['media_path'] or story['is_suspended']:
         abort(404)
     viewer_id = session.get('user_id', 0)
+    if (story['privacy_default'] or 'public') == 'private' and viewer_id != story['user_id'] and not (
+        viewer_id and get_db().execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, story['user_id']),
+        ).fetchone()
+    ):
+        abort(404)
     if viewer_id and get_db().execute(
         '''SELECT 1 FROM blocks
            WHERE (blocker_id = ? AND blocked_id = ?)
@@ -1995,15 +2002,16 @@ def story_asset(story_id):
         response.headers['Cache-Control'] = 'private, no-store'
         return response
     if is_storage_key(media_path, 'public'):
-        if not media_storage.enabled:
+        if (story['privacy_default'] or 'public') == 'private' or not media_storage.enabled:
             abort(404)
         return redirect(media_storage.public_url(media_path), code=302)
     if '/' in media_path:
         abort(404)
     filename = Path(media_path).name
     private_file = PRIVATE_UPLOAD_FOLDER / filename
-    directory = PRIVATE_UPLOAD_FOLDER if private_file.is_file() else Path(app.config['UPLOAD_FOLDER'])
-    response = send_from_directory(directory, filename, max_age=0)
+    if not private_file.is_file():
+        abort(404)
+    response = send_from_directory(PRIVATE_UPLOAD_FOLDER, filename, max_age=0)
     response.headers['Cache-Control'] = 'private, no-store'
     response.headers['Pragma'] = 'no-cache'
     return response
@@ -2015,10 +2023,20 @@ def view_story(story_id):
     db = get_db()
     now = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     story = db.execute(
-        'SELECT id, user_id FROM stories WHERE id = ? AND expires_at > ?',
+        '''SELECT s.id, s.user_id, u.privacy_default, u.is_suspended
+           FROM stories s JOIN users u ON u.id = s.user_id
+           WHERE s.id = ? AND s.expires_at > ?''',
         (story_id, now),
     ).fetchone()
-    if story is None:
+    if story is None or story['is_suspended']:
+        return jsonify({'error': 'Story is no longer available.'}), 404
+    viewer_id = session.get('user_id', 0)
+    if (story['privacy_default'] or 'public') == 'private' and viewer_id != story['user_id'] and not (
+        viewer_id and db.execute(
+            'SELECT 1 FROM follows WHERE follower_id = ? AND followed_id = ?',
+            (viewer_id, story['user_id']),
+        ).fetchone()
+    ):
         return jsonify({'error': 'Story is no longer available.'}), 404
     if db.execute(
         '''SELECT 1 FROM blocks
