@@ -93,3 +93,10 @@ body.zrydy-shell-page :is(.post-caption,.post-header,.post-main,.post-actions) {
 @media(prefers-reduced-motion:reduce) {
   html.zrydy-post-scroll {scroll-behavior:auto!important}
 }
+
+/* Search affordance: make the icon an actual submit control at every width. */
+body.zrydy-shell-page .topbar .search-form{display:flex;align-items:center;gap:6px;min-width:0}
+body.zrydy-shell-page .topbar .search-form input{flex:1 1 auto;min-width:0;width:100%}
+body.zrydy-shell-page .topbar .search-form .search-submit{flex:0 0 42px;display:grid;place-items:center;width:42px;min-width:42px;height:42px;min-height:42px;margin:0;padding:0;border:1px solid rgba(150,128,255,.4);border-radius:12px;background:linear-gradient(115deg,#7647e8,#3c45c8);color:#fff;font-size:1.45rem;line-height:1}
+body.zrydy-shell-page .topbar .search-form .search-submit:hover{filter:brightness(1.12)}
+@media(max-width:480px){body.zrydy-shell-page .topbar .search-form .search-submit{flex-basis:38px;width:38px;min-width:38px;height:40px;min-height:40px}}
