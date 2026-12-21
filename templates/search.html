@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="Search people, posts, products, services, jobs and property across Zrydy.">
+  <title>{% if query %}Search: {{ query }} · {% endif %}Zrydy Discovery</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261221-discovery-v1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='search-discovery.css', v='20261221-v1') }}">
+</head>
+<body class="zrydy-unified dark-mode zrydy-shell-page">
+  {% include "base.html" %}
+  <header class="discovery-topbar">
+    <a class="discovery-brand" href="{{ url_for('dashboard') }}">Zrydy</a>
+    <form class="discovery-search" action="{{ url_for('global_search') }}" method="get" role="search">
+      <label class="sr-only" for="zrydy-global-query">Search all of Zrydy</label>
+      <input id="zrydy-global-query" type="search" name="q" value="{{ query }}" maxlength="80" placeholder="Search people, posts, businesses, products, jobs, property…" autofocus>
+      <button type="submit" aria-label="Search Zrydy">⌕</button>
+    </form>
+  </header>
+  <main id="main-content" class="discovery-main">
+    <section class="discovery-heading">
+      <p class="discovery-eyebrow">ONE SEARCH · THE WHOLE ZRYDY WORLD</p>
+      <h1>{% if query %}Results for “{{ query }}”{% else %}Discover Zrydy{% endif %}</h1>
+      <p>Find people, public posts, products, services, jobs and property in one place.</p>
+    </section>
+    {% if query %}
+      {% set total = people|length + posts|length + listings|length + jobs|length + properties|length %}
+      <p class="discovery-count" role="status">{{ total }} matching result{% if total != 1 %}s{% endif %} across Zrydy.</p>
+      {% if people %}
+      <section class="discovery-section" aria-labelledby="people-results">
+        <div class="discovery-section-head"><div><span>01</span><h2 id="people-results">People</h2></div><small>{{ people|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for person in people %}
+          <article class="discovery-card discovery-person">
+            {% if person.profile_picture %}<img class="discovery-avatar" src="{{ url_for('uploaded_file', filename=person.profile_picture) }}" alt="" loading="lazy">{% else %}<span class="discovery-avatar discovery-avatar-empty" aria-hidden="true">{{ (person.full_name or person.username or 'Z')[0]|upper }}</span>{% endif %}
+            <div class="discovery-card-copy"><h3><a href="{{ url_for('view_profile', user_id=person.id) }}">{{ person.full_name or person.username }}</a></h3><p>@{{ person.username }}</p><small>{{ person.follower_count }} followers</small></div>
+            <a class="discovery-arrow" href="{{ url_for('view_profile', user_id=person.id) }}" aria-label="View {{ person.username }}">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if posts %}
+      <section class="discovery-section" aria-labelledby="post-results">
+        <div class="discovery-section-head"><div><span>02</span><h2 id="post-results">Posts</h2></div><small>{{ posts|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for post in posts %}
+          <article class="discovery-card discovery-post">
+            <div class="discovery-card-copy"><p class="discovery-byline">POST BY <a href="{{ url_for('view_profile', user_id=post.user_id) }}">@{{ post.username }}</a></p><h3>{{ post.caption or 'Shared a post' }}</h3><p>{{ post.full_name }}</p><small>{{ post.created_at }}</small></div>
+            <a class="discovery-arrow" href="{{ url_for('dashboard') }}#post-{{ post.id }}" aria-label="Open post">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if listings %}
+      <section class="discovery-section" aria-labelledby="market-results">
+        <div class="discovery-section-head"><div><span>03</span><h2 id="market-results">Market · Products & Services</h2></div><small>{{ listings|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for listing in listings %}
+          <article class="discovery-card">
+            <div class="discovery-card-copy"><p class="discovery-byline">{{ listing.listing_type|title }} · {{ listing.category }}</p><h3><a href="{{ url_for('market.listing_detail', listing_id=listing.id) }}">{{ listing.title }}</a></h3><p>{{ listing.description[:180] }}{% if listing.description|length > 180 %}…{% endif %}</p><small>{{ listing.business_name }}{% if listing.city %} · {{ listing.city }}{% endif %}</small></div>
+            <a class="discovery-arrow" href="{{ url_for('market.listing_detail', listing_id=listing.id) }}" aria-label="Open listing">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if jobs %}
+      <section class="discovery-section" aria-labelledby="job-results">
+        <div class="discovery-section-head"><div><span>04</span><h2 id="job-results">Careers · Jobs</h2></div><small>{{ jobs|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for job in jobs %}
+          <article class="discovery-card">
+            <div class="discovery-card-copy"><p class="discovery-byline">{{ job.job_type|replace('_',' ')|title }} · {{ job.workplace|replace('_',' ')|title }}</p><h3><a href="{{ url_for('careers.job_detail', job_id=job.id) }}">{{ job.title }}</a></h3><p>{{ job.description[:180] }}{% if job.description|length > 180 %}…{% endif %}</p><small>{{ job.business_name }}{% if job.location %} · {{ job.location }}{% endif %}</small></div>
+            <a class="discovery-arrow" href="{{ url_for('careers.job_detail', job_id=job.id) }}" aria-label="Open job">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if properties %}
+      <section class="discovery-section" aria-labelledby="property-results">
+        <div class="discovery-section-head"><div><span>05</span><h2 id="property-results">Property</h2></div><small>{{ properties|length }} found</small></div>
+        <div class="discovery-grid">
+          {% for property in properties %}
+          <article class="discovery-card">
+            <div class="discovery-card-copy"><p class="discovery-byline">{{ property.transaction_type|title }} · {{ property.property_type|title }}</p><h3><a href="{{ url_for('property.detail', property_id=property.id) }}">{{ property.title }}</a></h3><p>{{ property.description[:180] }}{% if property.description|length > 180 %}…{% endif %}</p><small>{{ property.price_currency }} {{ property.price_amount }}{% if property.price_period != 'one_time' %} / {{ property.price_period }}{% endif %} · {{ property.city }} · {{ property.business_name }}</small></div>
+            <a class="discovery-arrow" href="{{ url_for('property.detail', property_id=property.id) }}" aria-label="Open property">↗</a>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+      {% if total == 0 %}
+      <section class="discovery-empty"><span aria-hidden="true">⌕</span><h2>No matching public results yet</h2><p>Try a different spelling or a broader phrase. Private content and accounts you cannot access are intentionally excluded.</p><a href="{{ url_for('market.index') }}">Explore Market</a> <a href="{{ url_for('careers.index') }}">Explore Careers</a> <a href="{{ url_for('property.index') }}">Explore Property</a></section>
+      {% endif %}
+    {% else %}
+      <section class="discovery-shortcuts">
+        <a href="{{ url_for('friends') }}"><span>◎</span><strong>People</strong><small>Find your community</small></a>
+        <a href="{{ url_for('market.index') }}"><span>▣</span><strong>Market</strong><small>Products and services</small></a>
+        <a href="{{ url_for('careers.index') }}"><span>↗</span><strong>Careers</strong><small>Find your next role</small></a>
+        <a href="{{ url_for('property.index') }}"><span>⌂</span><strong>Property</strong><small>Homes and spaces</small></a>
+      </section>
+    {% endif %}
+    <footer class="discovery-footer"><a href="{{ url_for('privacy_page') }}">Privacy</a><a href="{{ url_for('terms_page') }}">Terms</a><a href="{{ url_for('help_page') }}">Help</a></footer>
+  </main>
+</body>
+</html>
