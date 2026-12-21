@@ -40,7 +40,7 @@ def _login(client, user_id, username):
 
 @pytest.mark.parametrize(
     ('account_privacy', 'post_privacy'),
-    [('public', 'private'), ('private', 'public'), ('private', 'circle')],
+    [('public', 'private'), ('private', 'public'), ('private', 'circle'), ('circle', 'public')],
 )
 def test_restricted_posts_are_uploaded_to_private_storage(
     client, monkeypatch, account_privacy, post_privacy
@@ -183,3 +183,23 @@ def test_private_account_stories_use_private_storage_and_expire_from_media_route
         get_db().commit()
     assert client.get('/uploads/private/story-image.jpg').status_code == 302
     assert client.post(f'/stories/{story_id}/view').status_code == 200
+
+
+
+def test_public_banner_picture_storage_remains_available(client, monkeypatch):
+    with app.app_context():
+        user = _user('banneruser')
+        get_db().execute(
+            'UPDATE users SET banner_picture = ? WHERE id = ?',
+            ('public/banner.jpg', user),
+        )
+        get_db().commit()
+    monkeypatch.setattr(app_module.media_storage, 'enabled', True)
+    monkeypatch.setattr(
+        app_module.media_storage,
+        'public_url',
+        lambda key: 'https://public.example/' + key,
+    )
+    response = client.get('/uploads/public/banner.jpg')
+    assert response.status_code == 302
+    assert response.headers['Location'] == 'https://public.example/public/banner.jpg'
