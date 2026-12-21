@@ -22,3 +22,15 @@ def test_global_search_styles_cover_feature_filters_and_mobile_layouts():
         ":focus-visible",
     ):
         assert required in css
+
+
+def test_market_careers_and_property_searches_have_accessible_names():
+    templates = {
+        "market": "Search products, services and businesses",
+        "careers": "Search job titles, skills and employers",
+        "property": "Search property, area or business",
+    }
+    for module, accessible_name in templates.items():
+        template = (ROOT / "templates" / module / "index.html").read_text(encoding="utf-8")
+        assert f'aria-label="{accessible_name}"' in template
+        assert 'enterkeyhint="search"' in template
