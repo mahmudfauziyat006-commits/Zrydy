@@ -1,7 +1,7 @@
 {% extends "businesses/layout.html" %}
 {% block title %}{{ listing.title }} · Zrydy Market{% endblock %}
 {% block content %}
-<section class="page-shell" style="max-width:900px;margin:2rem auto;padding:1rem;">
+<section class="page-shell market-detail-page" style="max-width:900px;margin:2rem auto;padding:1rem;">
   <p class="eyebrow">ZRYDY MARKET · {{ listing.listing_type|title }} · {{ listing.category }}</p>
   <article class="glass-card" style="padding:2rem;border-radius:20px;">
     <h1>{{ listing.title }}</h1>
@@ -63,12 +63,12 @@
   {% else %}
     <p><a href="{{ url_for('login', next=request.path) }}">Sign in to contact this business.</a></p>
   {% endif %}
-  <section class="glass-card" style="padding:1.5rem;border-radius:18px;margin-top:1rem;" aria-labelledby="market-reviews-heading">
+  <section class="glass-card market-reviews-panel" style="padding:1.5rem;border-radius:18px;margin-top:1rem;" aria-labelledby="market-reviews-heading">
     <h2 id="market-reviews-heading">Customer reviews</h2>
     {% if review_summary.review_count %}
       <p><strong>{{ '%.1f'|format(review_summary.average_rating) }} / 5</strong> · {{ review_summary.review_count }} verified review{{ '' if review_summary.review_count == 1 else 's' }}</p>
       {% for review in reviews %}
-        <article style="padding:1rem 0;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
+        <article class="market-review-card" style="padding:1rem 0;border-top:1px solid var(--border-color,rgba(127,127,127,.2));">
           <p><strong>{{ '★' * review.rating }}{{ '☆' * (5 - review.rating) }}</strong> · {{ review.customer_name or review.customer_username }}</p>
           {% if review.body %}<p>{{ review.body }}</p>{% endif %}
           <small>Verified completed appointment · {{ review.created_at }}</small>
