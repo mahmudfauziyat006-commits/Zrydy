@@ -305,6 +305,35 @@ def respond_to_market_enquiry(db, organisation_id: int, enquiry_id: int, user_id
     return cursor.rowcount > 0
 
 
+def create_market_notification(db, user_id: int, actor_id: int,
+                            body: str, target_url: str = "") -> None:
+    if user_id == actor_id:
+        return
+    preferences = db.execute(
+        "SELECT notification_preferences, quiet_mode FROM users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    if preferences and (
+        preferences["quiet_mode"]
+        or preferences["notification_preferences"] in {"none", "essential"}
+    ):
+        return
+    db.execute(
+        "INSERT INTO notifications (user_id, actor_id, kind, body, target_url) "
+        "VALUES (?, ?, 'market', ?, ?)",
+        (user_id, actor_id, body, target_url),
+    )
+    db.commit()
+
+
+def list_market_business_notification_recipients(db, organisation_id: int):
+    return db.execute(
+        """SELECT user_id FROM business_memberships
+           WHERE organisation_id = ? AND role IN ('owner', 'admin')""",
+        (organisation_id,),
+    ).fetchall()
+
+
 def create_market_service_booking(db, listing, customer_id: int,
                                   booking: dict[str, object]) -> int:
     row = db.execute(
