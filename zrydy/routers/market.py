@@ -27,6 +27,10 @@ from zrydy.repositories.market import (
     get_market_review_summary,
     list_business_market_reviews,
     respond_to_market_review,
+    create_market_review_report,
+    list_market_review_moderation_queue,
+    list_market_review_reports,
+    moderate_market_review,
     count_market_listing_images,
     create_market_listing_image,
     delete_market_listing_image,
@@ -452,6 +456,72 @@ def register_market_routes(app, get_db, login_required):
             abort(404)
         flash("Your response has been published.", "success")
         return redirect(url_for("market.business_market_reviews", slug=slug))
+
+
+    @market.route("/market/reviews/<int:review_id>/report", methods=["POST"])
+    @login_required
+    def report_market_review(review_id):
+        db = get_db()
+        review = db.execute(
+            """SELECT id, customer_id, organisation_id, listing_id
+               FROM business_service_reviews
+               WHERE id = ? AND moderation_status = 'published'""",
+            (review_id,),
+        ).fetchone()
+        if review is None:
+            abort(404)
+        if int(review["customer_id"]) == int(session["user_id"]):
+            abort(403)
+        reason = str(request.form.get("reason") or "").strip().casefold()
+        allowed_reasons = {"spam", "harassment", "private_information", "fake_review", "other"}
+        details = str(request.form.get("details") or "").strip()
+        if reason not in allowed_reasons or len(details) > 1000:
+            flash("Choose a valid report reason and keep details under 1,000 characters.", "error")
+            return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
+        created = create_market_review_report(db, review_id, session["user_id"], reason, details)
+        flash(
+            "Thank you. Your report has been sent to the Zrydy moderation team."
+            if created else "You have already reported this review.",
+            "success" if created else "error",
+        )
+        return redirect(url_for("market.listing_detail", listing_id=review["listing_id"]))
+
+    @market.route("/admin/market-reviews", methods=["GET"])
+    @login_required
+    def admin_market_reviews():
+        admin = get_db().execute(
+            "SELECT is_admin FROM users WHERE id = ?", (session["user_id"],)
+        ).fetchone()
+        if not admin or not admin["is_admin"] or session.get("admin_impersonator_id"):
+            abort(403)
+        queue = [dict(row) for row in list_market_review_moderation_queue(get_db())]
+        reports = {
+            item["id"]: [dict(report) for report in list_market_review_reports(get_db(), item["id"])]
+            for item in queue
+        }
+        return render_template("admin_market_reviews.html", queue=queue, reports=reports)
+
+    @market.route("/admin/market-reviews/<int:review_id>/moderate", methods=["POST"])
+    @login_required
+    def moderate_market_review_action(review_id):
+        admin = get_db().execute(
+            "SELECT is_admin FROM users WHERE id = ?", (session["user_id"],)
+        ).fetchone()
+        if not admin or not admin["is_admin"] or session.get("admin_impersonator_id"):
+            abort(403)
+        action = str(request.form.get("action") or "").strip().casefold()
+        note = str(request.form.get("note") or "").strip()
+        if action not in {"hide", "restore", "dismiss_reports"} or len(note) > 500:
+            abort(400)
+        if not moderate_market_review(get_db(), review_id, session["user_id"], action, note):
+            abort(404)
+        flash(
+            {"hide": "Review hidden from public listings.",
+             "restore": "Review restored and reports resolved.",
+             "dismiss_reports": "Open reports dismissed."}[action],
+            "success",
+        )
+        return redirect(url_for("market.admin_market_reviews"))
 
     @market.route("/businesses/<slug>/listings", methods=["GET"])
     @login_required
