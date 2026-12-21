@@ -19,6 +19,14 @@ from zrydy.repositories.market import (
     list_market_service_bookings_for_business,
     list_market_service_bookings_for_customer,
     update_market_service_booking_status,
+    get_completed_market_booking_for_review,
+    get_market_review_for_booking,
+    create_market_service_review,
+    update_market_service_review,
+    list_public_market_reviews,
+    get_market_review_summary,
+    list_business_market_reviews,
+    respond_to_market_review,
     count_market_listing_images,
     create_market_listing_image,
     delete_market_listing_image,
@@ -41,6 +49,7 @@ from zrydy.services.businesses import role_allows
 from zrydy.services.market_images import public_market_image_path, store_public_market_image
 from zrydy_storage import MediaStorageError, media_storage
 from zrydy.services.market_bookings import format_market_booking_time, normalize_service_booking
+from zrydy.services.market_reviews import normalize_market_review
 from zrydy.services.market import (
     normalize_enquiry_message,
     normalize_enquiry_response,
@@ -107,7 +116,12 @@ def register_market_routes(app, get_db, login_required):
         images = [dict(row) for row in list_public_market_listing_images(db, listing_id)]
         for image in images:
             image["url"] = market_image_url(image)
-        return render_template("market/detail.html", listing=listing, images=images)
+        reviews = [dict(row) for row in list_public_market_reviews(db, listing_id)]
+        review_summary = get_market_review_summary(db, listing_id)
+        return render_template(
+            "market/detail.html", listing=listing, images=images,
+            reviews=reviews, review_summary=review_summary,
+        )
 
     @market.route("/market/images/<int:image_id>", methods=["GET"])
     def public_market_image(image_id):
@@ -385,6 +399,59 @@ def register_market_routes(app, get_db, login_required):
         )
         flash(f"Booking marked {action}.", "success")
         return redirect(url_for("market.business_service_bookings", slug=slug))
+
+
+    @market.route("/market/my-bookings/<int:booking_id>/review", methods=["POST"])
+    @login_required
+    def submit_market_service_review(booking_id):
+        db = get_db()
+        booking = get_completed_market_booking_for_review(db, session["user_id"], booking_id)
+        if booking is None:
+            abort(404)
+        if get_membership(db, booking["organisation_id"], session["user_id"]):
+            abort(403)
+        try:
+            review = normalize_market_review(request.form)
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("market.my_service_bookings"))
+        existing = get_market_review_for_booking(db, session["user_id"], booking_id)
+        if existing:
+            flash("You have already reviewed this completed appointment.", "error")
+            return redirect(url_for("market.my_service_bookings"))
+        create_market_service_review(db, booking, session["user_id"], review)
+        for recipient in list_market_business_notification_recipients(db, booking["organisation_id"]):
+            create_market_notification(
+                db, recipient["user_id"], session["user_id"],
+                f"A customer reviewed {booking['listing_title']}.",
+                url_for("market.business_market_reviews", slug=booking["business_slug"]),
+            )
+        flash("Your verified review has been published.", "success")
+        return redirect(url_for("market.my_service_bookings"))
+
+    @market.route("/businesses/<slug>/reviews", methods=["GET"])
+    @login_required
+    def business_market_reviews(slug):
+        business = business_for_member(slug)
+        require_permission(business, "manage_inquiries")
+        reviews = list_business_market_reviews(get_db(), business["id"])
+        return render_template("businesses/market_reviews.html", business=business, reviews=reviews)
+
+    @market.route("/businesses/<slug>/reviews/<int:review_id>/respond", methods=["POST"])
+    @login_required
+    def respond_market_review(slug, review_id):
+        business = business_for_member(slug)
+        require_permission(business, "manage_inquiries")
+        response = str(request.form.get("response") or "").strip()
+        if not response or len(response) > 2000:
+            flash("Write a business response of up to 2,000 characters.", "error")
+            return redirect(url_for("market.business_market_reviews", slug=slug))
+        if not respond_to_market_review(
+            get_db(), business["id"], review_id, session["user_id"], response,
+        ):
+            abort(404)
+        flash("Your response has been published.", "success")
+        return redirect(url_for("market.business_market_reviews", slug=slug))
 
     @market.route("/businesses/<slug>/listings", methods=["GET"])
     @login_required
