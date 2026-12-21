@@ -23,7 +23,7 @@
             <h1>Friends and connections</h1>
             <p>Find people, reconnect, and grow your circle.</p>
             <form class="friends-search" method="GET" action="{{ url_for('friends') }}">
-                <input type="search" name="q" value="{{ query }}" placeholder="Search names or usernames">
+                <input type="search" name="q" value="{{ query }}" placeholder="Search names or usernames" aria-label="Search friends by name or username" enterkeyhint="search">
                 <button type="submit">Search</button>
                 {% if query %}<a href="{{ url_for('friends') }}">Clear</a>{% endif %}
             </form>
