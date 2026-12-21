@@ -14,6 +14,8 @@ def test_global_search_styles_cover_feature_filters_and_mobile_layouts():
     for required in (
         'input[type="search"]',
         ".discovery-search",
+        ".search-form",
+        ".friends-search",
         ".zrydy-search-form",
         ".page-shell > form.glass-card:has(input[type=\"search\"])",
         "max-width: 900px",
