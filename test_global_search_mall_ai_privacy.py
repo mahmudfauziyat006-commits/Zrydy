@@ -200,6 +200,8 @@ def test_signup_requires_and_records_current_policy_acceptance(client):
         redirect = client.get('/dashboard', follow_redirects=False)
         assert redirect.status_code == 302
         assert redirect.headers['Location'].endswith('/legal/accept')
+        accept_page = client.get('/legal/accept')
+        assert accept_page.status_code == 200
 
         with client.session_transaction() as session:
             token = session.get('_csrf_token')
