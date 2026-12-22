@@ -267,6 +267,8 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 .mall-ai-message{max-width:92%;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.08);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}
 .mall-ai-message.user{align-self:flex-end;background:rgba(114,91,235,.3)}
 .mall-ai-message a{display:inline-block;margin-top:8px;color:#d5caff;font-weight:850}
+.mall-ai-tip{margin:8px 0 0;padding:8px 10px;border-left:3px solid #9a83ff;border-radius:7px;background:rgba(129,104,230,.12);font-size:.78rem}
+.mall-ai-message p{white-space:normal}
 .mall-ai-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(165,148,255,.2)}
 .mall-ai-form .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mall-ai-form input{flex:1;min-width:0;min-height:44px;border:1px solid rgba(165,148,255,.32);border-radius:12px;padding:0 12px;background:#1b1e40;color:#fff;font:inherit;font-size:16px}
@@ -285,14 +287,14 @@ body.light-mode .mall-ai-form input{background:#fff;color:#302844;border-color:#
 <div class="mall-ai-widget" id="mall-ai-widget">
   <button class="mall-ai-launcher" id="mall-ai-launcher" type="button" aria-expanded="false" aria-controls="mall-ai-panel"><span aria-hidden="true">✦</span> Mall AI <small>Guide</small></button>
   <section class="mall-ai-panel" id="mall-ai-panel" role="dialog" aria-label="Mall AI Zrydy navigation assistant" hidden>
-    <header class="mall-ai-head"><div><strong>✦ Mall AI</strong><small>Your guide around Zrydy</small></div><button class="mall-ai-close" id="mall-ai-close" type="button" aria-label="Close Mall AI">×</button></header>
+    <header class="mall-ai-head"><div><strong>✦ Mall AI</strong><small>Your friendly Zrydy guide · Ask, learn and explore</small></div><button class="mall-ai-close" id="mall-ai-close" type="button" aria-label="Close Mall AI">×</button></header>
     <div class="mall-ai-prompts" aria-label="Suggested requests">
       <button type="button" data-mall-ai-prompt="Find jobs">Find jobs</button>
       <button type="button" data-mall-ai-prompt="Open my saved posts">Saved posts</button>
       <button type="button" data-mall-ai-prompt="Take me to Market">Market</button>
       <button type="button" data-mall-ai-prompt="Open my settings">Settings</button>
     </div>
-    <div class="mall-ai-log" id="mall-ai-log" aria-live="polite"><div class="mall-ai-message">Hi! Tell me what you want to find or open in Zrydy. I can take you to a feature or search for matching public content.</div></div>
+    <div class="mall-ai-log" id="mall-ai-log" aria-live="polite"><div class="mall-ai-message">Hey! 👋 I’m your Zrydy guide. Ask me questions, request tips, or tell me where you want to go. I’ll help you find the right feature.</div></div>
     <form class="mall-ai-form" id="mall-ai-form">
       <input type="hidden" id="mall-ai-csrf" value="{{ csrf_token() }}">
       <label class="sr-only" for="mall-ai-query">What do you want to do?</label>

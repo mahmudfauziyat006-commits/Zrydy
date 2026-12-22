@@ -20,8 +20,8 @@ class SignupData:
             raise ValueError("Please fill in all fields.")
         if data.password != form.get("confirm_password", ""):
             raise ValueError("Passwords do not match.")
-        if len(data.password) < 12:
-            raise ValueError("Choose a password with at least 12 characters.")
+        if len(data.password) < 8:
+            raise ValueError("Choose a password with at least 8 characters.")
         return data
 
 
@@ -32,8 +32,8 @@ class PasswordResetData:
     @classmethod
     def from_form(cls, form):
         password = form.get("new_password", "")
-        if len(password) < 12:
-            raise ValueError("Choose a password with at least 12 characters.")
+        if len(password) < 8:
+            raise ValueError("Choose a password with at least 8 characters.")
         if password != form.get("confirm_password", ""):
             raise ValueError("Passwords do not match.")
         return cls(password=password)
