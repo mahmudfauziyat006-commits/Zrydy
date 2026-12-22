@@ -2005,7 +2005,7 @@ def mall_ai_resolve():
             'message': f'You got it! I am searching Zrydy for “{search_query}”.',
         })
 
-    if re.match(r'^(?:please\\s+)?(?:create|set\\s+up|manage)\\s+(?:my\\s+)?business\\s+profile\\b', normalized):
+    if re.match(r'^(?:please\s+)?(?:create|set\s+up|manage)\s+(?:my\s+)?business\s+profile\b', normalized):
         return jsonify({'kind': 'navigation', 'url': url_for('business_manage'), 'label': 'Business profile', 'message': 'Let’s build your business presence. I’ll take you to your business workspace.'})
     if navigation_intent:
         if 'business' in normalized and any(word in normalized for word in ('profile', 'page', 'area')):
@@ -2058,7 +2058,7 @@ def mall_ai_resolve():
     if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
 
-    if re.search(r'\\b(how\\s+can\\s+i\\s+get\\s+more\\s+customers|how\\s+do\\s+i\\s+promote\\s+my\\s+business|grow\\s+my\\s+business|business\\s+marketing\\s+tips)\\b', normalized):
+    if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
 
     return jsonify({
