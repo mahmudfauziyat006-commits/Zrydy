@@ -1995,7 +1995,11 @@ def mall_ai_resolve():
         return jsonify({'kind': 'chat', 'message': 'Zrydy is a place to connect, share stories and videos, chat, discover communities, and explore opportunities through business, jobs and the marketplace. Think social life and useful opportunities in one place.'})
     if re.search(r'\b(what\s+is\s+(?:a\s+)?business\s+profile|business\s+profile\s+meaning)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'A business profile is a dedicated page for a shop, brand or service. It helps a business introduce itself, show what it offers, publish updates and connect with potential customers. You can ask me to open the business area when you’re ready.'})
-    if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
+
+    if re.search(r'\b(how\s+(?:do\s+i|can\s+i)\s+change\s+my\s+password|forgot\s+my\s+password)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'You can manage that from Settings → Security → Change Password. You’ll need to follow the current-password check or the password-reset flow if you’ve forgotten it. I can take you to Settings if you ask me to open it.'})
+    if re.search(r'\b(what\s+are\s+settings|what\s+is\s+settings)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Settings is where you manage your account, privacy, security, notifications and preferences. If you want, say “open Settings” and I’ll take you there.'})    if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
 
     return jsonify({
