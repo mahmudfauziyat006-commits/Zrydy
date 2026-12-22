@@ -17,10 +17,11 @@
       if (open) input.focus();
       else launcher.focus();
     };
+
     const addMessage = (text, type, href, label) => {
       const item = document.createElement('div');
       item.className = 'mall-ai-message' + (type ? ' ' + type : '');
-      item.appendChild(document.createTextNode(text));
+      item.appendChild(document.createTextNode(text || 'I’m here with you.'));
       if (href) {
         const link = document.createElement('a');
         link.href = href;
@@ -38,21 +39,24 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !panel.hidden) setOpen(false);
     });
+
     root.querySelectorAll('[data-mall-ai-prompt]').forEach((button) => {
       button.addEventListener('click', () => {
         input.value = button.getAttribute('data-mall-ai-prompt') || '';
         form.requestSubmit();
       });
     });
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const query = input.value.trim();
       if (!query) return;
       addMessage(query, 'user');
       input.value = '';
-      const pending = addMessage('Let me find the right place…', 'assistant');
+      const pending = addMessage('Thinking…', 'assistant');
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
+      input.disabled = true;
       try {
         const response = await fetch('/mall-ai/resolve', {
           method: 'POST',
@@ -66,15 +70,25 @@
         const data = await response.json();
         pending.remove();
         if (!response.ok) {
-          addMessage(data.message || 'I could not understand that request. Try a feature name or search phrase.', 'assistant');
+          addMessage(data.message || 'I hit a small problem. Could you try that again?', 'assistant');
           return;
         }
-        addMessage(data.message || 'Here is the best place to start.', 'assistant', data.url, data.label ? 'Open ' + data.label : 'Open results');
+        const hasDestination = Boolean(data.url);
+        const linkLabel = data.kind === 'search' ? 'View search results' :
+          (data.label ? 'Open ' + data.label : 'Open destination');
+        addMessage(
+          data.message || 'I’m here. What would you like to do next?',
+          'assistant',
+          hasDestination ? data.url : null,
+          linkLabel
+        );
       } catch (_error) {
         pending.remove();
-        addMessage('I could not reach the navigation service. Please try again.', 'assistant');
+        addMessage('I couldn’t reach Zrydy just now. Check your connection and try me again.', 'assistant');
       } finally {
         submit.disabled = false;
+        input.disabled = false;
+        input.focus();
       }
     });
   };

@@ -1936,26 +1936,76 @@ def mall_ai_resolve():
         (('help', 'support', 'report a problem'), 'help_page', 'Help Centre', 'Open the Help Centre.'),
         (('explore', 'trending', 'popular'), 'dashboard', 'Explore', 'Open the trending feed.'),
     ]
-    for phrases, endpoint, label, message in destinations:
-        if any(phrase in normalized for phrase in phrases):
-            values = {'feed': 'following'} if label == 'Following feed' else (
-                {'feed': 'trending'} if label == 'Explore' else (
-                    {'feed': 'saved'} if label == 'Saved posts' else (
-                        {'section': 'drafts'} if label == 'Drafts' else {}
+    # Search is an explicit action, never the default response to ordinary chat.
+    search_intent = bool(re.match(
+        r'^(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|discover|show\s+me\s+(?:posts|people|businesses|jobs|results))\b',
+        normalized,
+    ))
+    navigation_intent = bool(re.match(
+        r'^(?:please\s+)?(?:open|go\s+to|take\s+me\s+to|navigate\s+to|where\s+is|where\s+can\s+i\s+find|how\s+do\s+i\s+get\s+to)\b',
+        normalized,
+    ))
+
+    if search_intent:
+        search_query = re.sub(
+            r'^(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|discover|show\s+me)\s+',
+            '', query, flags=re.IGNORECASE,
+        ).strip() or query
+        return jsonify({
+            'kind': 'search',
+            'url': url_for('global_search', q=search_query),
+            'label': 'Search results',
+            'message': f'You got it! I am searching Zrydy for “{search_query}”.',
+        })
+
+    if navigation_intent:
+        for phrases, endpoint, label, message in destinations:
+            if any(phrase in normalized for phrase in phrases):
+                values = {'feed': 'following'} if label == 'Following feed' else (
+                    {'feed': 'trending'} if label == 'Explore' else (
+                        {'feed': 'saved'} if label == 'Saved posts' else (
+                            {'section': 'drafts'} if label == 'Drafts' else {}
+                        )
                     )
                 )
-            )
-            url = url_for(endpoint, **values)
-            if label == 'Stories':
-                url += '#stories'
-            if label == 'Notifications':
-                url = url_for('messages') + '#notifications'
-            return jsonify({'url': url, 'label': label, 'message': message})
-    search_query = re.sub(r'^(?:search(?: for)?|find|look for|show me)\s+', '', query, flags=re.IGNORECASE).strip() or query
+                url = url_for(endpoint, **values)
+                if label == 'Stories':
+                    url += '#stories'
+                if label == 'Notifications':
+                    url = url_for('messages') + '#notifications'
+                return jsonify({'kind': 'navigation', 'url': url, 'label': label, 'message': message})
+        return jsonify({
+            'kind': 'chat',
+            'message': 'I can help you get there. Which part of Zrydy are you trying to open? For example, Settings, Messages, your profile, or the business area.',
+        })
+
+    # Friendly, lightweight conversational responses; these do not trigger search.
+    if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
+        return jsonify({
+            'kind': 'chat',
+            'message': 'Heyyy! 😎 I’m doing great, dude. What’s happening with you? Want to chat, get a tip, or work on something in Zrydy?',
+        })
+    if re.search(r'\b(how\s+are\s+you|how\s+is\s+it\s+going|how\s+you\s+doing)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'I’m doing well, thanks for asking! 😊 I’m right here and ready to help. How’s your day going?'})
+    if re.search(r'\b(thanks|thank\s+you|thx|cheers)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Anytime! 🙌 I’ve got you. What else can I help with?'})
+    if re.search(r'\b(joke|make\s+me\s+laugh)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Why did the developer go broke? Because they used up all their cache. 😂 Want another one?'})
+    if re.search(r'\b(what\s+is\s+zrydy|tell\s+me\s+about\s+zrydy)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Zrydy is a place to connect, share stories and videos, chat, discover communities, and explore opportunities through business, jobs and the marketplace. Think social life and useful opportunities in one place.'})
+    if re.search(r'\b(what\s+is\s+(?:a\s+)?business\s+profile|business\s+profile\s+meaning)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'A business profile is a dedicated page for a shop, brand or service. It helps a business introduce itself, show what it offers, publish updates and connect with potential customers. You can ask me to open the business area when you’re ready.'})
+
+    if re.search(r'\b(how\s+(?:do\s+i|can\s+i)\s+change\s+my\s+password|forgot\s+my\s+password)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'You can manage that from Settings → Security → Change Password. You’ll need to follow the current-password check or the password-reset flow if you’ve forgotten it. I can take you to Settings if you ask me to open it.'})
+    if re.search(r'\b(what\s+are\s+settings|what\s+is\s+settings)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Settings is where you manage your account, privacy, security, notifications and preferences. If you want, say “open Settings” and I’ll take you there.'})
+    if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
+
     return jsonify({
-        'url': url_for('global_search', q=search_query),
-        'label': 'Search results',
-        'message': 'I searched Zrydy for related people and posts.',
+        'kind': 'chat',
+        'message': 'I’m listening! 😊 Tell me a little more. I can chat and answer questions, explain Zrydy features, or take you somewhere when you ask. I’ll only run a search when you explicitly ask me to search or find something.',
     })
 
 
