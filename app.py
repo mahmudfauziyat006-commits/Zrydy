@@ -2045,7 +2045,7 @@ def mall_ai_resolve():
     if re.search(r'\b(what\s+is\s+zrydy|tell\s+me\s+about\s+zrydy)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Zrydy is a place to connect, share stories and videos, chat, discover communities, and explore opportunities through business, jobs and the marketplace. Think social life and useful opportunities in one place.'})
     if re.search(r'\b(what\s+is\s+(?:a\s+)?business\s+profile|business\s+profile\s+meaning)\b', normalized):
-        return jsonify({'kind': 'chat', 'message': 'A business profile is your public business identity on Zrydy. It gives customers one clear place to learn what you do, see your location and contact details, and discover your brand. Say “open my business profile” to create or edit yours.'})
+        return jsonify({'kind': 'chat', 'message': 'A business profile is a dedicated page for your business on Zrydy. It gives customers one clear place to learn what you do, see your location and contact details, and discover your brand. Say “open my business profile” to create or edit yours.'})
     if re.search(r'\b(how\s+(?:do\s+i|can\s+i)\s+(?:create|start|set\s+up)\s+(?:a\s+)?business\s+profile|how\s+to\s+create\s+a\s+business)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'It’s easy to get started: open your Business Profile workspace, add your business name, category, a short description, location and contact details, then save. Your public page can be shared with customers. Want me to open it?'})
     if re.search(r'\b(what\s+is\s+zrydy\s+ai|who\s+are\s+you)\b', normalized):
