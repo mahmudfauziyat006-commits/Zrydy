@@ -64,3 +64,22 @@ body.light-mode #mall-ai-widget .mall-ai-disclaimer { color:#706a80; }
 @media(prefers-reduced-motion:reduce) {
   #mall-ai-widget *, #mall-ai-widget *::before, #mall-ai-widget *::after { scroll-behavior:auto!important; transition:none!important; }
 }
+
+/* Reduce visual noise in the composer and assistant shortcuts. */
+#mall-ai-widget .mall-ai-prompts button:last-child { display:none; }
+body.zrydy-shell-page .zrydy-quick-composer { min-width:0; }
+body.zrydy-shell-page .quick-composer-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+body.zrydy-shell-page .quick-composer-actions>a {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:38px; margin:0; padding:8px 13px; border-radius:999px;
+  white-space:nowrap; line-height:1.2;
+}
+body.zrydy-shell-page .quick-composer-actions>a:nth-child(4) { display:none; }
+body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:auto; }
+@media(max-width:760px) {
+  body.zrydy-shell-page .quick-composer-actions { gap:6px; }
+  body.zrydy-shell-page .quick-composer-actions>a { min-height:36px; padding:7px 10px; font-size:.78rem; }
+  body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:0; }
+}
