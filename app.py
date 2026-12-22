@@ -3740,108 +3740,7 @@ def business_manage():
         if website and urlsplit(website).scheme not in {'http', 'https'}:
             flash('Enter a valid website address.', 'error')
             return render_template('business_profile.html', profile=profile, categories=categories)
-        if contact_email and not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+
-    return info_page('About', 'About Zrydy', 'Zrydy is a simple social media app built for connecting people, sharing posts, and chatting in real time.')
-
-
-@app.route('/contact')
-def contact():
-    return info_page('Contact', 'Contact Us', 'Phone: <a href="tel:08113373935">08113373935</a><br>Email: <a href="mailto:mahmudhafeez001@gmail.com">mahmudhafeez001@gmail.com</a>')
-
-
-@app.route('/help')
-def help_page():
-    return info_page('Help', 'Help Center', 'Need support? Use the contact page or reach out to the admin team through the app.')
-
-
-@app.route('/faq')
-def faq_page():
-    return info_page('FAQ', 'Frequently Asked Questions', 'Q: Can I upload photos and videos? A: Yes.<br>Q: Can I use my phone camera? A: Yes on supported mobile browsers.')
-
-
-@app.route('/terms')
-def terms_page():
-    return render_template('terms.html')
-
-
-@app.route('/privacy')
-def privacy_page():
-    return render_template('privacy.html')
-
-
-@app.route('/legal/accept', methods=['GET', 'POST'])
-@login_required
-def legal_accept_page():
-    if request.method == 'POST':
-        if request.form.get('accept_terms') != 'yes':
-            flash('Please accept the current Terms and Privacy Policy to continue.', 'error')
-            return render_template('legal_accept.html'), 400
-        db = get_db()
-        db.execute(
-            '''INSERT INTO user_legal_acceptances (user_id, terms_version, privacy_version)
-               VALUES (?, ?, ?)
-               ON CONFLICT (user_id) DO UPDATE SET
-                 terms_version = excluded.terms_version,
-                 privacy_version = excluded.privacy_version,
-                 accepted_at = CURRENT_TIMESTAMP''',
-            (session['user_id'], LEGAL_TERMS_VERSION, LEGAL_PRIVACY_VERSION),
-        )
-        db.commit()
-        flash('Your acceptance has been saved.', 'success')
-        return redirect(url_for('dashboard'))
-    return render_template('legal_accept.html')
-
-
-@app.route('/support')
-def support_page():
-    return info_page('Support', 'Support', 'Phone: <a href="tel:08113373935">08113373935</a>')
-
-
-@app.route('/feedback')
-def feedback_page():
-    return info_page('Feedback', 'Feedback', 'Tell us what you would like improved in the app.')
-
-
-@app.route('/careers')
-def careers_page():
-    return info_page('Careers', 'Careers', 'We are growing. Check back soon for openings.')
-
-
-@app.route('/press')
-def press_page():
-    return info_page('Press', 'Press', 'Zrydy is building a mobile-first social space.')
-
-
-@app.route('/blog')
-def blog_page():
-    return info_page('Blog', 'Blog', 'Welcome to the Zrydy blog. Updates are coming soon.')
-
-
-@app.route('/developers')
-def developers_page():
-    return info_page('Developers', 'Developers', 'Zrydy is designed to support mobile, messaging, posts, and camera features.')
-
-
-@app.route('/logout', methods=['POST'])
-def logout():
-    if session.get('user_id'):
-        get_db().execute('UPDATE users SET online = 0, last_seen = ? WHERE id = ?',
-                         (datetime.utcnow().isoformat(timespec='seconds'), session['user_id']))
-        get_db().commit()
-    session.clear()
-    return redirect(url_for('login'))
-
-
-init_db()
-
-
-if __name__ == '__main__':
-    app.run(
-        host='0.0.0.0',
-        port=int(os.environ.get('PORT', 5000)),
-        debug=os.environ.get('FLASK_DEBUG') == '1',
-    )
-, contact_email):
+        if contact_email and not re.fullmatch(r'[^@\\s]+@[^@\\s]+\\.[^@\\s]+', contact_email):
             flash('Enter a valid business contact email.', 'error')
             return render_template('business_profile.html', profile=profile, categories=categories)
         slug = profile['slug'] if profile else (
@@ -3886,7 +3785,7 @@ def business_directory():
     query = request.args.get('q', '').strip()[:100]
     db = get_db()
     if query:
-        term = f'%{query.casefold()}%'
+        term = '%' + query.casefold() + '%'
         rows = db.execute(
             '''SELECT bp.*, u.username, u.profile_picture
                FROM business_profiles bp JOIN users u ON u.id = bp.owner_id
