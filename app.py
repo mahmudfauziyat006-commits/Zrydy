@@ -1987,9 +1987,10 @@ def mall_ai_resolve():
             '', query, flags=re.IGNORECASE,
         ).strip() or query
         if re.search(r'\bbusiness(?:es)?\b', normalized):
+            business_query = re.sub(r'^business(?:es)?\s*(?:for|in|near)?\s*', '', search_query, flags=re.IGNORECASE).strip() or search_query
             return jsonify({
                 'kind': 'search',
-                'url': url_for('business_directory', q=search_query),
+                'url': url_for('business_directory', q=business_query),
                 'label': 'Business results',
                 'message': f'Absolutely! I’m looking for businesses matching “{search_query}”.',
             })
@@ -3885,7 +3886,7 @@ def business_directory():
                WHERE COALESCE(u.is_suspended, 0) = 0
                  AND (LOWER(bp.business_name) LIKE ? OR LOWER(bp.category) LIKE ?
                       OR LOWER(bp.description) LIKE ? OR LOWER(bp.location) LIKE ?)
-               ORDER BY bp.is_verified DESC, bp.business_name COLLATE NOCASE LIMIT 60''',
+               ORDER BY bp.is_verified DESC, LOWER(bp.business_name) ASC LIMIT 60''',
             (term, term, term, term),
         ).fetchall()
     else:
