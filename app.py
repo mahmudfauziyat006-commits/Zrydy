@@ -3740,7 +3740,7 @@ def business_manage():
         if website and urlsplit(website).scheme not in {'http', 'https'}:
             flash('Enter a valid website address.', 'error')
             return render_template('business_profile.html', profile=profile, categories=categories)
-        if contact_email and not re.fullmatch(r'[^@\\s]+@[^@\\s]+\\.[^@\\s]+', contact_email):
+        if contact_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email):
             flash('Enter a valid business contact email.', 'error')
             return render_template('business_profile.html', profile=profile, categories=categories)
         slug = profile['slug'] if profile else (
