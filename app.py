@@ -1980,7 +1980,7 @@ def mall_ai_resolve():
         })
 
     # Friendly, lightweight conversational responses; these do not trigger search.
-    if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what\s*up)\b', normalized):
+    if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
         return jsonify({
             'kind': 'chat',
             'message': 'Heyyy! 😎 I’m doing great, dude. What’s happening with you? Want to chat, get a tip, or work on something in Zrydy?',
