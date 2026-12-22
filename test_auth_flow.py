@@ -281,3 +281,42 @@ def test_user_can_create_post_in_feed(client):
     assert response.status_code == 200
     assert b'A new social post' in response.data
     assert b'class="post-media' in response.data
+
+
+def test_signup_requires_at_least_eight_password_characters(client):
+    short = client.post('/signup', data={
+        'full_name': 'Short Password',
+        'username': 'shortpassword',
+        'email': 'short-password@example.com',
+        'password': '1234567',
+        'confirm_password': '1234567',
+    }, follow_redirects=True)
+    assert short.status_code == 200
+    assert b'at least 8 characters' in short.data
+
+    valid = client.post('/signup', data={
+        'full_name': 'Eight Character',
+        'username': 'eightcharacter',
+        'email': 'eight-character@example.com',
+        'password': '12345678',
+        'confirm_password': '12345678',
+    }, follow_redirects=True)
+    assert valid.status_code == 200
+    assert b'dashboard' in valid.data.lower()
+
+
+def test_change_password_requires_eight_characters(client):
+    client.post('/signup', data={
+        'full_name': 'Password Change',
+        'username': 'passwordchange',
+        'email': 'password-change@example.com',
+        'password': 'oldpass123',
+        'confirm_password': 'oldpass123',
+    }, follow_redirects=True)
+    response = client.post('/change-password', data={
+        'current_password': 'oldpass123',
+        'new_password': '1234567',
+        'confirm_password': '1234567',
+    }, follow_redirects=True)
+    assert response.status_code == 200
+    assert b'at least 8 characters' in response.data
