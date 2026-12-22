@@ -1574,6 +1574,10 @@ def signup():
             flash('Please fill in all fields.', 'error')
             return render_template('index.html')
 
+        if len(password) < 8:
+            flash('Choose a password with at least 8 characters.', 'error')
+            return render_template('index.html')
+
         if password != confirm_password:
             flash('Passwords do not match.', 'error')
             return render_template('index.html')
@@ -1676,8 +1680,8 @@ def change_password():
     if not check_password_hash(user['password_hash'], current_password):
         flash('Current password is incorrect.', 'error')
         return redirect(url_for('profile'))
-    if len(new_password) < 12:
-        flash('Choose a new password with at least 12 characters.', 'error')
+    if len(new_password) < 8:
+        flash('Choose a new password with at least 8 characters.', 'error')
         return redirect(url_for('profile'))
     if new_password != confirm_password:
         flash('New passwords do not match.', 'error')
@@ -4808,40 +4812,65 @@ def public_business_profile(slug):
 
 @app.route('/mall-ai/resolve', methods=['POST'])
 def mall_ai_resolve():
-    """Resolve common natural-language navigation requests without external tracking."""
+    """Offer friendly in-app guidance and resolve navigation requests locally."""
     payload = request.get_json(silent=True) or {}
     query = str(payload.get('query', '')).strip()[:160]
     if not query:
-        return jsonify({'message': 'Tell me what you want to find or open.', 'url': None}), 400
+        return jsonify({'message': 'Tell me what you want to do and I’ll help you find it.', 'url': None}), 400
 
     normalised = ' '.join(query.casefold().split())
+    if normalised in {'hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening', 'how are you'} or normalised.startswith(('hi ', 'hello ', 'hey ')):
+        return jsonify({
+            'message': 'Hey! 😊 I’m glad you’re here. I can show you around Zrydy, help you find a feature, or share tips. What would you like to do today?',
+            'tip': 'Try “open my settings”, “create a business profile”, or “how do I find a job?”',
+            'url': None,
+        })
+
+    if any(term in normalised for term in ('thank you', 'thanks', 'that helped', 'great job')):
+        return jsonify({
+            'message': 'You’re very welcome! I’m here whenever you need a hand. You can ask me a question or tell me the exact page you want to open.',
+            'tip': 'Quick tip: use the search bar to find people, posts, businesses, products, jobs and property.',
+            'url': None,
+        })
+
+    if any(term in normalised for term in ('what can you do', 'help me', 'how do i use zrydy', 'show me tips', 'give me tips')):
+        return jsonify({
+            'message': 'Absolutely! I can guide you around Zrydy. You can discover people and posts, create content, chat, manage your profile and privacy, explore Market, set up a business presence, find jobs, or browse property. Tell me what you want to achieve and I’ll point you to the right place.',
+            'tip': 'Safety tip: never share your password or verification codes in chat. Use the Report option on content or accounts that break the community rules.',
+            'url': url_for('help_page'),
+            'label': 'Help Centre',
+        })
+
     destinations = [
-        (('home', 'feed', 'timeline'), 'dashboard', {}, 'Home feed'),
-        (('create post', 'make a post', 'upload', 'creator studio', 'create content'), 'create_post', {}, 'Create'),
-        (('message', 'inbox', 'chat', 'chats'), 'messages', {}, 'Messages'),
-        (('notification', 'alerts'), 'messages', {}, 'Notifications'),
-        (('friend', 'people', 'connections', 'followers'), 'friends', {}, 'People'),
-        (('my profile', 'my account', 'profile'), 'me', {}, 'My profile'),
-        (('setting', 'preferences', 'privacy setting', 'security setting'), 'settings_page', {}, 'Settings'),
-        (('saved post', 'bookmarks', 'saved'), 'me', {'section': 'saved'}, 'Saved posts'),
-        (('market', 'product', 'service', 'shop', 'mall'), 'market.index', {}, 'Zrydy Market'),
-        (('job', 'career', 'employment', 'vacancy', 'work'), 'careers.index', {}, 'Zrydy Careers'),
-        (('property', 'house', 'land', 'apartment', 'rent', 'real estate'), 'property.index', {}, 'Zrydy Property'),
-        (('business profile', 'my business', 'businesses', 'business dashboard'), 'businesses.index', {}, 'Business profiles'),
-        (('help', 'support', 'how do i'), 'help', {}, 'Help Centre'),
-        (('privacy policy', 'privacy notice'), 'privacy_page', {}, 'Privacy policy'),
-        (('terms', 'terms and conditions', 'rules'), 'terms_page', {}, 'Terms and conditions'),
+        (('home', 'feed', 'timeline'), 'dashboard', {}, 'Home feed', 'Your feed brings posts and updates from the people and topics you follow. Tip: use Explore to discover more.'),
+        (('create post', 'make a post', 'upload', 'creator studio', 'create content', 'create a story'), 'create_post', {}, 'Creator Studio', 'You can create a post and add media or a caption. Tip: preview your content before publishing.'),
+        (('message', 'inbox', 'chat', 'chats'), 'messages', {}, 'Messages', 'Your conversations and notifications are here. Tip: check message requests and never share verification codes.'),
+        (('notification', 'alerts'), 'messages', {}, 'Notifications', 'You can review your recent alerts from the Messages area.'),
+        (('friend', 'people', 'connections', 'followers'), 'friends', {}, 'People and Friends', 'Find people, send friend requests and build your circle. Tip: review a profile before connecting.'),
+        (('my profile', 'my account', 'profile', 'edit profile'), 'profile', {}, 'My Profile', 'Update your profile details, picture, bio and account information. Tip: avoid putting sensitive personal details in your public bio.'),
+        (('setting', 'preferences', 'privacy setting', 'security setting', 'account setting'), 'settings_page', {}, 'Settings', 'Manage your preferences and privacy controls here. Tip: review who can see your posts and profile.'),
+        (('password', 'change password', 'reset password', 'account security'), 'profile', {}, 'Password and Account Security', 'Open your profile and scroll to the Change password section. Choose a unique password of at least 8 characters and never reuse it elsewhere.',),
+        (('saved post', 'bookmarks', 'saved'), 'me', {'section': 'saved'}, 'Saved posts', 'Your saved posts are kept in your profile. Tip: save useful posts to return to them later.'),
+        (('market', 'product', 'service', 'shop', 'mall'), 'market.index', {}, 'Zrydy Market', 'Explore products, services and businesses. Tip: check seller details and report suspicious listings.'),
+        (('job', 'career', 'employment', 'vacancy', 'work'), 'careers.index', {}, 'Zrydy Careers', 'Explore opportunities and employer listings. Tip: never pay an unverified person to guarantee a job.'),
+        (('property', 'house', 'land', 'apartment', 'rent', 'real estate'), 'property.index', {}, 'Zrydy Property', 'Browse property listings. Tip: verify ownership and inspect documents before making payments.'),
+        (('business profile', 'my business', 'businesses', 'business dashboard', 'create a business'), 'businesses.index', {}, 'Business Profiles', 'Open Business Profiles to discover or manage a business presence. Tip: complete your business details and keep contact information current.'),
+        (('help centre', 'support', 'faq'), 'help_page', {}, 'Help Centre', 'Find help and guidance about using Zrydy.'),
+        (('privacy policy', 'privacy notice'), 'privacy_page', {}, 'Privacy Policy', 'Review how Zrydy handles personal information and privacy.'),
+        (('terms', 'terms and conditions', 'community rules', 'rules'), 'terms_page', {}, 'Terms and Community Rules', 'Review the platform rules. If you see a violation, use Report so the admin team can review it.'),
+        (('report', 'report abuse', 'someone broke rules', 'violation'), 'terms_page', {}, 'Community Rules', 'Open the rules first, then use the Report option on the relevant post, message or profile. Reports are added to the administrator’s safety queue for review.'),
     ]
-    for phrases, endpoint, values, label in destinations:
+    for phrases, endpoint, values, label, tip in destinations:
         if any(phrase in normalised for phrase in phrases):
             return jsonify({
-                'message': f'I can take you to {label}.',
+                'message': f'Of course! I can take you to {label}. {tip}',
+                'tip': tip,
                 'label': label,
                 'url': url_for(endpoint, **values),
             })
 
     search_query = normalised
-    for prefix in ('search for ', 'find ', 'look for ', 'show me ', 'where can i find '):
+    for prefix in ('search for ', 'find ', 'look for ', 'show me ', 'where can i find ', 'take me to ', 'open '):
         if search_query.startswith(prefix):
             search_query = search_query[len(prefix):].strip()
             break
@@ -4850,12 +4879,18 @@ def mall_ai_resolve():
         if search_query.startswith(prefix):
             search_query = search_query[len(prefix):].strip()
             break
+    if not search_query:
+        return jsonify({
+            'message': 'I can help with that. Tell me the feature name or what you are trying to find.',
+            'tip': 'For example, try “Business Profile”, “privacy settings”, or “find a teaching job”.',
+            'url': None,
+        })
     return jsonify({
-        'message': f'I found a place to start for “{search_query}”. Here are matching public results.',
+        'message': f'Got it! I’ll help you look for “{search_query}”. These are the matching results I can find. If you meant a feature rather than content, tell me its name and I’ll take you there.',
+        'tip': 'Search results respect the visibility and privacy settings on Zrydy.',
         'label': 'Search Zrydy',
-        'url': url_for('global_search', q=search_query or query),
+        'url': url_for('global_search', q=search_query),
     })
-
 
 
 
