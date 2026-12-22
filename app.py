@@ -1936,21 +1936,6 @@ def mall_ai_resolve():
         (('help', 'support', 'report a problem'), 'help_page', 'Help Centre', 'Open the Help Centre.'),
         (('explore', 'trending', 'popular'), 'dashboard', 'Explore', 'Open the trending feed.'),
     ]
-    for phrases, endpoint, label, message in destinations:
-        if any(phrase in normalized for phrase in phrases):
-            values = {'feed': 'following'} if label == 'Following feed' else (
-                {'feed': 'trending'} if label == 'Explore' else (
-                    {'feed': 'saved'} if label == 'Saved posts' else (
-                        {'section': 'drafts'} if label == 'Drafts' else {}
-                    )
-                )
-            )
-            url = url_for(endpoint, **values)
-            if label == 'Stories':
-                url += '#stories'
-            if label == 'Notifications':
-                url = url_for('messages') + '#notifications'
-            return jsonify({'url': url, 'label': label, 'message': message})
     # Search is an explicit action, never the default response to ordinary chat.
     search_intent = bool(re.match(
         r'^(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|discover|show\s+me\s+(?:posts|people|businesses|jobs|results))\b',
