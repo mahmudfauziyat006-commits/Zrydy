@@ -43,10 +43,10 @@
             <input type="email" id="email" name="email" placeholder="Enter your email" required>
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Create a password" required>
+            <input type="password" id="password" name="password" placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required>
 
             <label for="confirm_password">Confirm password</label>
-            <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+            <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" minlength="8" autocomplete="new-password" required>
 
             <label class="zrydy-legal-consent" style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;line-height:1.5;">
                 <input type="checkbox" name="accept_terms" value="yes" required style="width:18px;height:18px;flex:0 0 18px;margin-top:3px;">
