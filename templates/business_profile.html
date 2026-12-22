@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% if profile %}Edit business profile{% else %}Create business profile{% endif %} | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css') }}">
+  <style>
+    .business-page{max-width:920px;margin:30px auto;padding:0 18px 60px;color:var(--text,#f7f5ff)}
+    .business-card{background:rgba(19,22,52,.94);border:1px solid rgba(151,126,255,.25);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 50px rgba(0,0,0,.18)}
+    .business-intro{max-width:680px;margin-bottom:22px}.business-intro p{color:#aaa7c7;line-height:1.65}
+    .business-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .business-field{display:grid;gap:7px;min-width:0}.business-field.full{grid-column:1/-1}
+    .business-field label{font-weight:750;font-size:.9rem}
+    .business-field input,.business-field select,.business-field textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(155,139,220,.35);border-radius:12px;padding:12px 13px;background:#0d1230;color:#f7f5ff;font:inherit;font-size:16px}
+    .business-field textarea{min-height:130px;resize:vertical}.business-hint{font-size:.78rem;color:#aaa7c7}
+    .business-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+    .business-actions button,.business-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 17px;border-radius:12px;border:0;background:linear-gradient(110deg,#8b45f5,#4d35d7);color:white;font-weight:800;text-decoration:none}
+    .business-actions a{background:#24234c;border:1px solid rgba(155,139,220,.35)}
+    @media(max-width:640px){.business-page{margin:16px auto}.business-form{grid-template-columns:1fr}.business-field.full,.business-actions{grid-column:auto}}
+    body.light-mode .business-card{background:#fff;color:#29233f}body.light-mode .business-field input,body.light-mode .business-field select,body.light-mode .business-field textarea{background:#faf9ff;color:#29233f}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+{% include "base.html" %}
+<main id="main-content" class="business-page">
+  <section class="business-card">
+    <div class="business-intro">
+      <p><a href="{{ url_for('business_directory') }}">← Business directory</a></p>
+      <h1>{% if profile %}Manage your business profile{% else %}Create your business profile{% endif %}</h1>
+      <p>Give customers a clear, trustworthy introduction to your business. Add only details you are comfortable making public. You can update this page at any time.</p>
+    </div>
+    <form class="business-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="business-field">
+        <label for="business_name">Business name *</label>
+        <input id="business_name" name="business_name" maxlength="100" required value="{{ profile.business_name if profile else '' }}" placeholder="e.g. Bright Future Foods">
+      </div>
+      <div class="business-field">
+        <label for="category">Business category</label>
+        <select id="category" name="category">
+          {% for category in categories %}<option value="{{ category }}" {% if profile and profile.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="business-field full">
+        <label for="tagline">Short introduction</label>
+        <input id="tagline" name="tagline" maxlength="140" value="{{ profile.tagline if profile else '' }}" placeholder="A short line that tells people what makes you special">
+      </div>
+      <div class="business-field full">
+        <label for="description">About your business</label>
+        <textarea id="description" name="description" maxlength="1200" placeholder="Describe your products, services and what customers can expect.">{{ profile.description if profile else '' }}</textarea>
+        <span class="business-hint">Up to 1,200 characters. Keep it clear and useful.</span>
+      </div>
+      <div class="business-field">
+        <label for="location">Business location</label>
+        <input id="location" name="location" maxlength="140" value="{{ profile.location if profile else '' }}" placeholder="City or general area">
+        <span class="business-hint">A city or general area is enough; avoid posting a private home address.</span>
+      </div>
+      <div class="business-field">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="url" maxlength="240" value="{{ profile.website if profile else '' }}" placeholder="https://example.com">
+      </div>
+      <div class="business-field">
+        <label for="contact_email">Business email</label>
+        <input id="contact_email" name="contact_email" type="email" maxlength="254" value="{{ profile.contact_email if profile else '' }}" placeholder="hello@example.com">
+      </div>
+      <div class="business-field">
+        <label for="contact_phone">Business phone</label>
+        <input id="contact_phone" name="contact_phone" type="tel" maxlength="40" value="{{ profile.contact_phone if profile else '' }}" placeholder="+234...">
+      </div>
+      <div class="business-actions">
+        <button type="submit">Save business profile</button>
+        <a href="{{ url_for('business_directory') }}">Browse businesses</a>
+        {% if profile %}<a href="{{ url_for('business_public_profile', slug=profile.slug) }}">View public page</a>{% endif %}
+      </div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

@@ -404,6 +404,22 @@ def init_postgres_db():
             profile_picture TEXT DEFAULT '', phone TEXT DEFAULT '', is_admin INTEGER NOT NULL DEFAULT 0,
             settings_json TEXT NOT NULL DEFAULT '{}'
         )''',
+        '''CREATE TABLE IF NOT EXISTS business_profiles (
+            id SERIAL PRIMARY KEY,
+            owner_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+            business_name TEXT NOT NULL,
+            slug TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL DEFAULT '',
+            tagline TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            website TEXT NOT NULL DEFAULT '',
+            contact_email TEXT NOT NULL DEFAULT '',
+            contact_phone TEXT NOT NULL DEFAULT '',
+            is_verified INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''',
         '''CREATE TABLE IF NOT EXISTS posts (
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), caption TEXT,
             media_path TEXT, media_type TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -830,6 +846,23 @@ def init_db():
             user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             terms_version TEXT NOT NULL, privacy_version TEXT NOT NULL,
             accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS business_profiles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id INTEGER NOT NULL UNIQUE,
+            business_name TEXT NOT NULL,
+            slug TEXT NOT NULL UNIQUE,
+            category TEXT NOT NULL DEFAULT '',
+            tagline TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            location TEXT NOT NULL DEFAULT '',
+            website TEXT NOT NULL DEFAULT '',
+            contact_email TEXT NOT NULL DEFAULT '',
+            contact_phone TEXT NOT NULL DEFAULT '',
+            is_verified INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
         )''')
         harden_legacy_admin(db)
         provision_configured_admin(db)
@@ -1926,6 +1959,8 @@ def mall_ai_resolve():
         (('saved posts', 'saved items', 'bookmarks'), 'dashboard', 'Saved posts', 'Open your saved posts.'),
         (('drafts', 'my drafts'), 'me', 'Drafts', 'Open your saved drafts.'),
         (('profile', 'my account', 'my posts', 'my profile'), 'me', 'My profile', 'Open your profile and account activity.'),
+        (('business profile', 'my business', 'business area', 'business page'), 'business_manage', 'Business profile', 'Open your business profile workspace.'),
+        (('business directory', 'businesses', 'business listings'), 'business_directory', 'Business directory', 'Explore businesses on Zrydy.'),
         (('privacy policy', 'data policy'), 'privacy_page', 'Privacy Policy', 'Read the Zrydy Privacy Policy.'),
         (('terms', 'terms and conditions'), 'terms_page', 'Terms and Conditions', 'Read the Zrydy Terms and Conditions.'),
         (('settings', 'privacy settings', 'security', 'password', 'account settings'), 'settings_page', 'Settings', 'Open your account and privacy settings.'),
@@ -1951,6 +1986,18 @@ def mall_ai_resolve():
             r'^(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|discover|show\s+me)\s+',
             '', query, flags=re.IGNORECASE,
         ).strip() or query
+        if re.search(r'\bbusiness(?:es)?\b', normalized):
+            business_query = re.sub(r'^business(?:es)?\s*(?:for|in|near)?\s*', '', search_query, flags=re.IGNORECASE).strip() or search_query
+            return jsonify({
+                'kind': 'search',
+                'url': url_for('business_directory', q=business_query),
+                'label': 'Business results',
+                'message': f'Absolutely! I’m looking for businesses matching “{search_query}”.',
+            })
+        search_query = re.sub(
+            r'^(?:please\s+)?(?:search(?:\s+for)?|find|look\s+for|discover|show\s+me)\s+',
+            '', query, flags=re.IGNORECASE,
+        ).strip() or query
         return jsonify({
             'kind': 'search',
             'url': url_for('global_search', q=search_query),
@@ -1958,7 +2005,11 @@ def mall_ai_resolve():
             'message': f'You got it! I am searching Zrydy for “{search_query}”.',
         })
 
+    if re.match(r'^(?:please\s+)?(?:create|set\s+up|manage)\s+(?:my\s+)?business\s+profile\b', normalized):
+        return jsonify({'kind': 'navigation', 'url': url_for('business_manage'), 'label': 'Business profile', 'message': 'Let’s build your business presence. I’ll take you to your business workspace.'})
     if navigation_intent:
+        if 'business' in normalized and any(word in normalized for word in ('profile', 'page', 'area')):
+            return jsonify({'kind': 'navigation', 'url': url_for('business_manage'), 'label': 'Business profile', 'message': 'Let’s set up or update your business presence. This is your business workspace.'})
         for phrases, endpoint, label, message in destinations:
             if any(phrase in normalized for phrase in phrases):
                 values = {'feed': 'following'} if label == 'Following feed' else (
@@ -1994,7 +2045,11 @@ def mall_ai_resolve():
     if re.search(r'\b(what\s+is\s+zrydy|tell\s+me\s+about\s+zrydy)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Zrydy is a place to connect, share stories and videos, chat, discover communities, and explore opportunities through business, jobs and the marketplace. Think social life and useful opportunities in one place.'})
     if re.search(r'\b(what\s+is\s+(?:a\s+)?business\s+profile|business\s+profile\s+meaning)\b', normalized):
-        return jsonify({'kind': 'chat', 'message': 'A business profile is a dedicated page for a shop, brand or service. It helps a business introduce itself, show what it offers, publish updates and connect with potential customers. You can ask me to open the business area when you’re ready.'})
+        return jsonify({'kind': 'chat', 'message': 'A business profile is a dedicated page for your business on Zrydy. It gives customers one clear place to learn what you do, see your location and contact details, and discover your brand. Say “open my business profile” to create or edit yours.'})
+    if re.search(r'\b(how\s+(?:do\s+i|can\s+i)\s+(?:create|start|set\s+up)\s+(?:a\s+)?business\s+profile|how\s+to\s+create\s+a\s+business)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'It’s easy to get started: open your Business Profile workspace, add your business name, category, a short description, location and contact details, then save. Your public page can be shared with customers. Want me to open it?'})
+    if re.search(r'\b(what\s+is\s+zrydy\s+ai|who\s+are\s+you)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'I’m Zrydy AI ✨ — your friendly in-app guide. I can chat, explain features, share practical tips, help you navigate, and search when you clearly ask me to. I won’t turn casual conversation into a search.'})
 
     if re.search(r'\b(how\s+(?:do\s+i|can\s+i)\s+change\s+my\s+password|forgot\s+my\s+password)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'You can manage that from Settings → Security → Change Password. You’ll need to follow the current-password check or the password-reset flow if you’ve forgotten it. I can take you to Settings if you ask me to open it.'})
@@ -2002,6 +2057,9 @@ def mall_ai_resolve():
         return jsonify({'kind': 'chat', 'message': 'Settings is where you manage your account, privacy, security, notifications and preferences. If you want, say “open Settings” and I’ll take you there.'})
     if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
+
+    if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
 
     return jsonify({
         'kind': 'chat',
@@ -3646,6 +3704,105 @@ def info_page(title, heading, content):
     </body>
     </html>
     ''', title=title, heading=heading, content=content)
+
+
+
+@app.route('/business/manage', methods=['GET', 'POST'])
+@login_required
+def business_manage():
+    """Create or update the signed-in member's public business profile."""
+    db = get_db()
+    owner_id = session['user_id']
+    row = db.execute('SELECT * FROM business_profiles WHERE owner_id = ?', (owner_id,)).fetchone()
+    profile = dict(row) if row else None
+    categories = [
+        'Retail & Shopping', 'Food & Restaurants', 'Beauty & Wellness',
+        'Professional Services', 'Technology', 'Education', 'Real Estate',
+        'Transport & Logistics', 'Creative & Media', 'Agriculture',
+        'Manufacturing', 'Other',
+    ]
+    if request.method == 'POST':
+        business_name = request.form.get('business_name', '').strip()[:100]
+        category = request.form.get('category', 'Other').strip()[:60]
+        tagline = request.form.get('tagline', '').strip()[:140]
+        description = request.form.get('description', '').strip()[:1200]
+        location = request.form.get('location', '').strip()[:140]
+        website = request.form.get('website', '').strip()[:240]
+        contact_email = request.form.get('contact_email', '').strip().lower()[:254]
+        contact_phone = request.form.get('contact_phone', '').strip()[:40]
+        if len(business_name) < 2:
+            flash('Enter a business name with at least 2 characters.', 'error')
+            return render_template('business_profile.html', profile=profile, categories=categories)
+        if category not in categories:
+            category = 'Other'
+        if website and not re.match(r'^https?://', website, re.IGNORECASE):
+            website = 'https://' + website
+        if website and urlsplit(website).scheme not in {'http', 'https'}:
+            flash('Enter a valid website address.', 'error')
+            return render_template('business_profile.html', profile=profile, categories=categories)
+        if contact_email and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email):
+            flash('Enter a valid business contact email.', 'error')
+            return render_template('business_profile.html', profile=profile, categories=categories)
+        slug = profile['slug'] if profile else (
+            (re.sub(r'[^a-z0-9]+', '-', business_name.casefold()).strip('-')[:48] or 'business')
+            + '-' + str(owner_id)
+        )
+        db.execute(
+            '''INSERT INTO business_profiles
+               (owner_id, business_name, slug, category, tagline, description, location,
+                website, contact_email, contact_phone)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(owner_id) DO UPDATE SET
+                 business_name = excluded.business_name, category = excluded.category,
+                 tagline = excluded.tagline, description = excluded.description,
+                 location = excluded.location, website = excluded.website,
+                 contact_email = excluded.contact_email, contact_phone = excluded.contact_phone,
+                 updated_at = CURRENT_TIMESTAMP''',
+            (owner_id, business_name, slug, category, tagline, description, location,
+             website, contact_email, contact_phone),
+        )
+        db.commit()
+        flash('Your business profile has been saved.', 'success')
+        return redirect(url_for('business_public_profile', slug=slug))
+    return render_template('business_profile.html', profile=profile, categories=categories)
+
+
+@app.route('/business/<slug>')
+def business_public_profile(slug):
+    row = get_db().execute(
+        '''SELECT bp.*, u.username, u.full_name, u.profile_picture
+           FROM business_profiles bp JOIN users u ON u.id = bp.owner_id
+           WHERE bp.slug = ? AND COALESCE(u.is_suspended, 0) = 0''',
+        (slug,),
+    ).fetchone()
+    if not row:
+        abort(404)
+    return render_template('business_public.html', profile=dict(row))
+
+
+@app.route('/businesses')
+def business_directory():
+    query = request.args.get('q', '').strip()[:100]
+    db = get_db()
+    if query:
+        term = '%' + query.casefold() + '%'
+        rows = db.execute(
+            '''SELECT bp.*, u.username, u.profile_picture
+               FROM business_profiles bp JOIN users u ON u.id = bp.owner_id
+               WHERE COALESCE(u.is_suspended, 0) = 0
+                 AND (LOWER(bp.business_name) LIKE ? OR LOWER(bp.category) LIKE ?
+                      OR LOWER(bp.description) LIKE ? OR LOWER(bp.location) LIKE ?)
+               ORDER BY bp.is_verified DESC, LOWER(bp.business_name) ASC LIMIT 60''',
+            (term, term, term, term),
+        ).fetchall()
+    else:
+        rows = db.execute(
+            '''SELECT bp.*, u.username, u.profile_picture
+               FROM business_profiles bp JOIN users u ON u.id = bp.owner_id
+               WHERE COALESCE(u.is_suspended, 0) = 0
+               ORDER BY bp.is_verified DESC, bp.created_at DESC LIMIT 60'''
+        ).fetchall()
+    return render_template('business_directory.html', businesses=[dict(item) for item in rows], query=query)
 
 
 @app.route('/about')

@@ -59,3 +59,21 @@ def test_password_question_gets_guidance_without_search():
     assert result['kind'] == 'chat'
     assert 'Settings' in result['message']
     assert 'url' not in result
+
+
+
+def test_business_profile_navigation_is_explicit():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        result = ask(client, "Open my business profile")
+    assert result['kind'] == 'navigation'
+    assert result['url'].endswith('/business/manage')
+
+
+def test_business_search_uses_business_directory():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        result = ask(client, "Search for businesses in Lagos")
+    assert result['kind'] == 'search'
+    assert result['url'].startswith('/businesses?q=')
+    assert parse_qs(urlsplit(result['url']).query)['q'] == ['Lagos']
