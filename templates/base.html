@@ -22,6 +22,8 @@
     <details class="zrydy-rail-more">
         <summary><span aria-hidden="true">•••</span><small>More</small></summary>
         <div class="zrydy-more-menu">
+            <a href="{{ url_for('business_directory') }}">Business directory</a>
+            <a href="{{ url_for('business_manage') }}">Create / manage business profile</a>
             <a href="{{ url_for('live') }}">Go Live</a>
             <a href="{{ url_for('help_page') }}">Help Centre</a>
             <a href="{{ url_for('about') }}">About Zrydy</a>
@@ -45,6 +47,8 @@
         <a href="{{ url_for('friends') }}">Friends</a>
         <a href="{{ url_for('me') }}">Profile</a>
         <a href="{{ url_for('settings_page') }}">Settings</a>
+        <a href="{{ url_for('business_directory') }}">Business directory</a>
+        <a href="{{ url_for('business_manage') }}">Business profile</a>
         <a href="{{ url_for('premium') }}">Go Premium</a>
         <a href="{{ url_for('live') }}">Go Live</a>
         <a href="{{ url_for('help_page') }}">Help Centre</a>
@@ -246,28 +250,29 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 
 {% if request.endpoint != 'legal_accept_page' %}
 <div id="mall-ai-widget" class="mall-ai-widget">
-  <section id="mall-ai-panel" class="mall-ai-panel" aria-label="Mall AI navigation assistant" hidden>
+  <section id="mall-ai-panel" class="mall-ai-panel" aria-label="Zrydy AI navigation assistant" hidden>
     <header class="mall-ai-header">
-      <div><strong>Mall AI</strong><small>Your Zrydy navigation assistant</small></div>
-      <button type="button" id="mall-ai-close" aria-label="Close Mall AI">×</button>
+      <div><strong>Zrydy AI</strong><small>Your Zrydy navigation assistant</small></div>
+      <button type="button" id="mall-ai-close" aria-label="Close Zrydy AI">×</button>
     </header>
     <div id="mall-ai-log" class="mall-ai-log" role="log" aria-live="polite">
       <div class="mall-ai-message assistant">Hey! 👋 Good to see you. We can chat, I can answer questions and share Zrydy tips, or help you get somewhere. I only search when you ask me to search.</div>
     </div>
     <div class="mall-ai-prompts">
-      <button type="button" data-mall-ai-prompt="Find people">Find people</button>
+      <button type="button" data-mall-ai-prompt="Search for people">Find people</button>
+      <button type="button" data-mall-ai-prompt="Open business directory">Businesses</button>
       <button type="button" data-mall-ai-prompt="Open my messages">Messages</button>
       <button type="button" data-mall-ai-prompt="Open privacy settings">Privacy settings</button>
     </div>
     <form id="mall-ai-form" class="mall-ai-form">
-      <input id="mall-ai-query" type="search" maxlength="120" placeholder="Chat with me or ask me to find something…" aria-label="Chat with Mall AI or request a search" autocomplete="off" required>
+      <input id="mall-ai-query" type="search" maxlength="120" placeholder="Chat with me or ask me to find something…" aria-label="Chat with Zrydy AI or request a search" autocomplete="off" required>
       <input id="mall-ai-csrf" type="hidden" value="{{ csrf_token() }}">
       <button type="submit">Go</button>
     </form>
     <small class="mall-ai-disclaimer">Chat, tips and navigation are welcome. Only explicit search requests search Zrydy. Never share passwords or private information.</small>
   </section>
   <button type="button" id="mall-ai-launcher" class="mall-ai-launcher" aria-controls="mall-ai-panel" aria-expanded="false">
-    <span aria-hidden="true">✦</span><span>Mall AI</span>
+    <span aria-hidden="true">✦</span><span>Zrydy AI</span>
   </button>
 </div>
 <style>
@@ -296,7 +301,7 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 @media(max-width:760px){.mall-ai-widget{right:12px;bottom:calc(92px + env(safe-area-inset-bottom))}.mall-ai-launcher{min-width:112px;min-height:44px;padding:8px 13px}.mall-ai-panel{max-height:68dvh}.mall-ai-log{max-height:28dvh}}
 @media(max-width:380px){.mall-ai-widget{right:8px}.mall-ai-panel{width:calc(100vw - 16px);padding:11px}}
 </style>
-<link rel="stylesheet" href="{{ url_for('static', filename='mall-ai-polish.css', v='20261222-clean-chat-v1') }}">
-<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261222-chat-first-v2') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='mall-ai-polish.css', v='20261222-zrydy-ai-v2') }}">
+<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261222-zrydy-ai-v2') }}"></script>
 {% endif %}
 
