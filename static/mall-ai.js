@@ -17,10 +17,16 @@
       if (open) input.focus();
       else launcher.focus();
     };
-    const addMessage = (text, type, href, label) => {
+    const addMessage = (text, type, href, label, tip) => {
       const item = document.createElement('div');
       item.className = 'mall-ai-message' + (type ? ' ' + type : '');
       item.appendChild(document.createTextNode(text));
+      if (tip) {
+        const note = document.createElement('p');
+        note.className = 'mall-ai-tip';
+        note.textContent = '💡 ' + tip;
+        item.appendChild(note);
+      }
       if (href) {
         const link = document.createElement('a');
         link.href = href;
@@ -32,6 +38,8 @@
       log.scrollTop = log.scrollHeight;
       return item;
     };
+
+    addMessage('You can talk to me naturally. Ask a question, request a tip, or tell me where you want to go.', 'assistant', null, null, 'Try “How do I create a business profile?” or “Where are my privacy settings?”');
 
     launcher.addEventListener('click', () => setOpen(panel.hidden));
     close.addEventListener('click', () => setOpen(false));
@@ -66,10 +74,10 @@
         const data = await response.json();
         pending.remove();
         if (!response.ok) {
-          addMessage(data.message || 'I could not understand that request. Try a feature name or search phrase.', 'assistant');
+          addMessage(data.message || 'I could not understand that request. Try a feature name or search phrase.', 'assistant', null, null, data.tip);
           return;
         }
-        addMessage(data.message || 'Here is the best place to start.', 'assistant', data.url, data.label ? 'Open ' + data.label : 'Open results');
+        addMessage(data.message || 'Here is the best place to start.', 'assistant', data.url, data.label ? 'Open ' + data.label : 'Open results', data.tip);
       } catch (_error) {
         pending.remove();
         addMessage('I could not reach the navigation service. Please try again.', 'assistant');
