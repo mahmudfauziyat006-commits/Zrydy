@@ -39,8 +39,6 @@
       return item;
     };
 
-    addMessage('You can talk to me naturally. Ask a question, request a tip, or tell me where you want to go.', 'assistant', null, null, 'Try “How do I create a business profile?” or “Where are my privacy settings?”');
-
     launcher.addEventListener('click', () => setOpen(panel.hidden));
     close.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (event) => {
