@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ profile.business_name }} | Zrydy Business</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css') }}">
+  <style>
+    .biz-public{max-width:900px;margin:30px auto;padding:0 18px 60px;color:var(--text,#f7f5ff)}
+    .biz-hero{padding:clamp(22px,4vw,42px);border:1px solid rgba(151,126,255,.3);border-radius:24px;background:linear-gradient(145deg,rgba(77,55,151,.35),rgba(16,19,47,.96));}
+    .biz-category{display:inline-flex;padding:6px 10px;border-radius:999px;background:rgba(151,126,255,.16);font-size:.78rem}
+    .biz-public h1{font-size:clamp(2rem,5vw,3rem);margin:14px 0 6px}.biz-tagline{font-size:1.1rem;color:#c9c1ed}
+    .biz-description{max-width:720px;line-height:1.8;white-space:pre-wrap;margin-top:25px}
+    .biz-meta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.biz-meta a,.biz-meta span{padding:10px 13px;border:1px solid rgba(155,139,220,.35);border-radius:12px;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+    .biz-owner{margin-top:25px;color:#aaa7c7;font-size:.88rem}
+    body.light-mode .biz-hero{background:#fff;color:#29233f}body.light-mode .biz-tagline,body.light-mode .biz-owner{color:#665e7e}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+{% include "base.html" %}
+<main id="main-content" class="biz-public">
+  <p><a href="{{ url_for('business_directory') }}">← Explore businesses</a></p>
+  <article class="biz-hero">
+    <span class="biz-category">{{ profile.category }}</span>
+    {% if profile.is_verified %}<span class="biz-category">✓ Verified business</span>{% endif %}
+    <h1>{{ profile.business_name }}</h1>
+    {% if profile.tagline %}<p class="biz-tagline">{{ profile.tagline }}</p>{% endif %}
+    <p class="biz-owner">Managed by @{{ profile.username }}</p>
+    {% if profile.description %}<div class="biz-description">{{ profile.description }}</div>{% endif %}
+    <div class="biz-meta">
+      {% if profile.location %}<span>⌖ {{ profile.location }}</span>{% endif %}
+      {% if profile.website %}<a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer">Visit website ↗</a>{% endif %}
+      {% if profile.contact_email %}<a href="mailto:{{ profile.contact_email }}">Email business</a>{% endif %}
+      {% if profile.contact_phone %}<a href="tel:{{ profile.contact_phone }}">Call business</a>{% endif %}
+    </div>
+    {% if session.get('user_id') == profile.owner_id %}
+      <p><a href="{{ url_for('business_manage') }}">Edit business profile</a></p>
+    {% endif %}
+  </article>
+</main>
+</body>
+</html>
