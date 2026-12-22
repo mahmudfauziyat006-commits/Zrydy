@@ -254,7 +254,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
       <button type="button" id="mall-ai-close" aria-label="Close Mall AI">×</button>
     </header>
     <div id="mall-ai-log" class="mall-ai-log" role="log" aria-live="polite">
-      <div class="mall-ai-message assistant">Hi! Tell me what you want to find or do on Zrydy. I can take you to the right page or search people and posts.</div>
+      <div class="mall-ai-message assistant">Hey! 👋 Good to see you. We can chat, I can answer questions and share Zrydy tips, or help you get somewhere. I only search when you ask me to search.</div>
     </div>
     <div class="mall-ai-prompts">
       <button type="button" data-mall-ai-prompt="Find people">Find people</button>
@@ -262,11 +262,11 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
       <button type="button" data-mall-ai-prompt="Open privacy settings">Privacy settings</button>
     </div>
     <form id="mall-ai-form" class="mall-ai-form">
-      <input id="mall-ai-query" type="search" maxlength="120" placeholder="Where do you want to go?" aria-label="Ask Mall AI where to go" autocomplete="off" required>
+      <input id="mall-ai-query" type="search" maxlength="120" placeholder="Chat with me or ask me to find something…" aria-label="Chat with Mall AI or request a search" autocomplete="off" required>
       <input id="mall-ai-csrf" type="hidden" value="{{ csrf_token() }}">
       <button type="submit">Go</button>
     </form>
-    <small class="mall-ai-disclaimer">Mall AI navigates Zrydy. Do not enter passwords or private information.</small>
+    <small class="mall-ai-disclaimer">Chat, tips and navigation are welcome. Only explicit search requests search Zrydy. Never share passwords or private information.</small>
   </section>
   <button type="button" id="mall-ai-launcher" class="mall-ai-launcher" aria-controls="mall-ai-panel" aria-expanded="false">
     <span aria-hidden="true">✦</span><span>Mall AI</span>
@@ -298,6 +298,6 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 @media(max-width:760px){.mall-ai-widget{right:12px;bottom:calc(92px + env(safe-area-inset-bottom))}.mall-ai-launcher{min-width:112px;min-height:44px;padding:8px 13px}.mall-ai-panel{max-height:68dvh}.mall-ai-log{max-height:28dvh}}
 @media(max-width:380px){.mall-ai-widget{right:8px}.mall-ai-panel{width:calc(100vw - 16px);padding:11px}}
 </style>
-<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261221-v1') }}"></script>
+<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261222-chat-first-v2') }}"></script>
 {% endif %}
 
