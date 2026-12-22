@@ -2006,6 +2006,8 @@ def mall_ai_resolve():
         })
 
     if navigation_intent:
+        if 'business' in normalized and any(word in normalized for word in ('profile', 'page', 'area')):
+            return jsonify({'kind': 'navigation', 'url': url_for('business_manage'), 'label': 'Business profile', 'message': 'Let’s set up or update your business presence. This is your business workspace.'})
         for phrases, endpoint, label, message in destinations:
             if any(phrase in normalized for phrase in phrases):
                 values = {'feed': 'following'} if label == 'Following feed' else (
