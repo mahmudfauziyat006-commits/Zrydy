@@ -82,3 +82,37 @@ def test_signup_records_the_policy_versions_accepted():
     assert row["terms_version"] == LEGAL_TERMS_VERSION
     assert row["privacy_version"] == LEGAL_PRIVACY_VERSION
     assert row["accepted_at"] is not None
+
+
+def test_mall_ai_is_friendly_and_offers_practical_tips():
+    client = app.test_client()
+    hello = client.post("/mall-ai/resolve", json={"query": "hello"})
+    assert hello.status_code == 200
+    assert "glad you’re here" in hello.get_json()["message"]
+    assert "tip" in hello.get_json()
+
+    guidance = client.post("/mall-ai/resolve", json={"query": "give me tips"})
+    assert guidance.status_code == 200
+    assert guidance.get_json()["url"] == "/help"
+    assert "password" in guidance.get_json()["tip"].lower()
+
+
+def test_mall_ai_routes_exact_business_profile_and_account_security_requests():
+    client = app.test_client()
+    business = client.post("/mall-ai/resolve", json={"query": "open business profile"})
+    assert business.status_code == 200
+    assert business.get_json()["url"] == "/businesses"
+
+    security = client.post("/mall-ai/resolve", json={"query": "change password"})
+    assert security.status_code == 200
+    assert security.get_json()["url"] == "/profile"
+    assert "8 characters" in security.get_json()["tip"]
+
+
+def test_mall_ai_gives_a_conversational_fallback_for_unknown_intent():
+    client = app.test_client()
+    response = client.post("/mall-ai/resolve", json={"query": "help me find a graphic designer"})
+    data = response.get_json()
+    assert response.status_code == 200
+    assert "I’ll help you look for" in data["message"]
+    assert data["url"].startswith("/search?q=")
