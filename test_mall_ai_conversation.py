@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs, urlsplit
+
 from app import app
 
 
@@ -39,7 +41,7 @@ def test_explicit_search_returns_search_destination():
         result = ask(client, "Search for restaurants in Lagos")
     assert result['kind'] == 'search'
     assert result['url'].startswith('/search?q=')
-    assert 'restaurants in Lagos' in result['url']
+    assert parse_qs(urlsplit(result['url']).query)['q'] == ['restaurants in Lagos']
 
 
 def test_explicit_navigation_returns_exact_destination():
@@ -48,3 +50,12 @@ def test_explicit_navigation_returns_exact_destination():
         result = ask(client, "Open my messages")
     assert result['kind'] == 'navigation'
     assert result['url'].endswith('/messages')
+
+
+def test_password_question_gets_guidance_without_search():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        result = ask(client, "How do I change my password?")
+    assert result['kind'] == 'chat'
+    assert 'Settings' in result['message']
+    assert 'url' not in result
