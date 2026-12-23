@@ -1988,8 +1988,14 @@ def generate_mall_ai_reply(query):
         data = response.json()
         message = str(data['choices'][0]['message']['content'] or '').strip()
         return message[:1800] or None
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
-        app.logger.warning('Zrydy AI provider request failed; using local fallback.')
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        # Log a safe failure category for diagnosis, never the key or request headers.
+        status_code = getattr(getattr(exc, 'response', None), 'status_code', None)
+        app.logger.warning(
+            'Zrydy AI provider request failed (%s, status=%s); using local fallback.',
+            type(exc).__name__,
+            status_code or 'n/a',
+        )
         return None
 
 @app.route('/mall-ai/resolve', methods=['POST'])
@@ -2109,6 +2115,28 @@ def mall_ai_resolve():
     if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
 
+    if re.search(
+        r'\b(content ideas?|ideas for content|post ideas?|what should i post|what can i post|'
+        r'video ideas?|reel ideas?)\b',
+        normalized,
+    ):
+        return jsonify({
+            'kind': 'chat',
+            'message': (
+                'Absolutely! 🙌 Here are 7 ideas you can turn into posts or short videos:\n'
+                '1. Quick tip: teach one useful thing in 30–60 seconds.\n'
+                '2. Behind the scenes: show how you work, create, or prepare.\n'
+                '3. Myth vs. fact: correct a common misunderstanding in your niche.\n'
+                '4. Before and after: share a transformation or progress story.\n'
+                '5. Three mistakes: explain what beginners should avoid.\n'
+                '6. Storytime: share a lesson you learned from a real experience.\n'
+                '7. Ask your audience: post a question people will want to answer.\n\n'
+                'A hook you can try: “I wish more people knew this about [your topic]…”\n'
+                'Tell me your niche—such as fashion, food, tech, business, comedy, or education—and '
+                'I’ll make 10 tailored ideas with hooks and captions.'
+            ),
+        })
+
     if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
 
@@ -2118,7 +2146,7 @@ def mall_ai_resolve():
 
     return jsonify({
         'kind': 'chat',
-        'message': 'I’m listening! 😊 Tell me a little more. I can chat and answer questions, explain Zrydy features, or take you somewhere when you ask. I’ll only run a search when you explicitly ask me to search or find something.',
+        'message': 'I’m here to help! 😊 I can brainstorm content ideas, write captions, plan posts, explain Zrydy, share practical tips, or guide you to a page. What are you working on today? I’ll only search when you ask me to search or find something.',
     })
 
 

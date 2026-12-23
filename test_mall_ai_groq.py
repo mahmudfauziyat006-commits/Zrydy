@@ -44,7 +44,7 @@ def test_groq_failure_uses_local_fallback(monkeypatch):
         response = client.post('/mall-ai/resolve', json={'query': 'Can you help me plan a business launch?'})
     assert response.status_code == 200
     assert response.get_json()['kind'] == 'chat'
-    assert 'I’m listening' in response.get_json()['message']
+    assert 'I’m here to help' in response.get_json()['message']
 
 
 def test_explicit_search_stays_local_and_does_not_call_groq(monkeypatch):
@@ -89,3 +89,44 @@ def test_mall_ai_widget_refreshes_csrf_token_before_post(monkeypatch):
         )
         assert response.status_code == 200
         assert response.get_json()['kind'] == 'chat'
+
+
+
+def test_content_ideas_are_useful_when_groq_is_unavailable(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.delenv('GROQ_API_KEY', raising=False)
+    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query: None)
+
+    with app_module.app.test_client() as client:
+        response = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'Do you mind giving me some content idea?'},
+        )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result['kind'] == 'chat'
+    message = result['message'].lower()
+    assert 'quick tip' in message
+    assert 'behind the scenes' in message
+    assert 'myth vs. fact' in message
+    assert '10 tailored ideas' in message
+    assert 'your niche' in message
+    assert 'i’m listening' not in message
+
+
+def test_what_should_i_post_returns_ideas_without_search(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query: None)
+
+    with app_module.app.test_client() as client:
+        response = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'What should I post today?'},
+        )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result['kind'] == 'chat'
+    assert 'Quick tip' in result['message']
+    assert 'url' not in result
