@@ -311,12 +311,16 @@ def test_sensitive_user_input_is_not_saved_to_conversation_history(monkeypatch):
         raise AssertionError('Sensitive user input must not reach the provider')
 
     monkeypatch.setattr(app_module.httpx, 'post', unexpected_post)
-    with app_module.app.test_client() as client:
+    with app_module.app.app_context():
         before = app_module.fetch_scalar('SELECT COUNT(*) FROM mall_ai_history') or 0
+
+    with app_module.app.test_client() as client:
         response = client.post(
             '/mall-ai/resolve',
             json={'query': 'My email is private.person@example.com; can you help me?'},
         )
+
+    with app_module.app.app_context():
         after = app_module.fetch_scalar('SELECT COUNT(*) FROM mall_ai_history') or 0
 
     assert response.status_code == 200
@@ -357,6 +361,8 @@ def test_conversation_history_is_bounded_to_three_turns(monkeypatch):
             client.post('/mall-ai/resolve', json={'query': f'Help me plan task number {number} in detail.'})
         with client.session_transaction() as stored_session:
             key = stored_session['mall_ai_history_key']
+
+    with app_module.app.app_context():
         rows = app_module.get_db().execute(
             'SELECT role, content FROM mall_ai_history WHERE conversation_key = ? ORDER BY id',
             (key,),
