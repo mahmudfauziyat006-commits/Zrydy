@@ -82,3 +82,13 @@ jobs:
             test_mall_ai_layout.py \
             test_global_responsive_shell.py \
             test_private_post_media_access.py
+
+      # Current-app end-to-end journeys and the AI provider/privacy regressions.
+      # Superseded roadmap tests that assume removed schemas/routes are not used
+      # as release gates; real-time WebSocket transport remains a tracked gap.
+      - name: Run release-candidate user journeys
+        run: |
+          python -m pytest -q \
+            test_release_candidate_journey.py \
+            test_mall_ai_groq.py \
+            test_report_target_validation.py
