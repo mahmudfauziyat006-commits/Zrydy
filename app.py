@@ -2413,7 +2413,7 @@ def mall_ai_resolve():
 
     # Friendly first-turn greeting; subsequent social turns go through the model with context.
     # Friendly, lightweight conversational responses; these do not trigger search.
-    if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
+    if not conversation_history and re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
         return jsonify({
             'kind': 'chat',
             'message': 'Hey! 😊 Good to see you. What would you like to do today? We can chat, work through a question, or find the right place in Zrydy.',
