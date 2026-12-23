@@ -85,20 +85,20 @@ def test_signup_has_independent_show_hide_controls_on_small_phones(mobile_app):
             page.locator("#password").fill("MobileLayoutTest123!")
             page.locator("#confirm_password").fill("MobileLayoutTest123!")
 
-            page.locator('[data-password-toggle="password"]').click()
+            page.locator('[data-password-visibility="password"]').click()
             assert page.locator("#password").get_attribute("type") == "text"
             assert page.locator("#confirm_password").get_attribute("type") == "password"
-            assert page.locator('[data-password-toggle="password"]').get_attribute("aria-pressed") == "true"
+            assert page.locator('[data-password-visibility="password"]').get_attribute("aria-pressed") == "true"
 
-            page.locator('[data-password-toggle="password"]').click()
-            page.locator('[data-password-toggle="confirm_password"]').click()
+            page.locator('[data-password-visibility="password"]').click()
+            page.locator('[data-password-visibility="confirm_password"]').click()
             assert page.locator("#password").get_attribute("type") == "password"
             assert page.locator("#confirm_password").get_attribute("type") == "text"
-            assert page.locator('[data-password-toggle="confirm_password"]').get_attribute("aria-pressed") == "true"
+            assert page.locator('[data-password-visibility="confirm_password"]').get_attribute("aria-pressed") == "true"
 
             geometry = page.evaluate("""() => {
                 const input = document.querySelector('#confirm_password');
-                const toggle = document.querySelector('[data-password-toggle="confirm_password"]');
+                const toggle = document.querySelector('[data-password-visibility="confirm_password"]');
                 const field = input.closest('.zrydy-password-field');
                 const inputRect = input.getBoundingClientRect();
                 const toggleRect = toggle.getBoundingClientRect();
