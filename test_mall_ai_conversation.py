@@ -15,7 +15,7 @@ def test_greeting_is_a_chat_reply_not_a_search():
     with app.test_client() as client:
         result = ask(client, "Hey dude, what's up?")
     assert result['kind'] == 'chat'
-    assert 'Heyyy' in result['message']
+    assert 'Good to see you' in result['message']
     assert 'url' not in result
 
 
