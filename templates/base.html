@@ -8,9 +8,9 @@
 <aside class="zrydy-shell-rail" aria-label="Zrydy navigation">
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
     <nav class="zrydy-rail-nav" aria-label="Primary navigation">
-        <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Home</small></a>
-        <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'global_search' %} aria-current="page" class="active"{% endif %}><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><small>Explore</small></a>
-        <a href="{{ url_for('create_post') }}" id="desktop-create" aria-label="Create a post"{% if request.endpoint == 'create_post' %} aria-current="page" class="active"{% endif %}><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>Create</small></a>
+        <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌂</span><small>Home</small></a>
+        <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'global_search' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
+        <a href="{{ url_for('create_post') }}" id="desktop-create" aria-label="Create a post"{% if request.endpoint == 'create_post' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></a>
         <a href="{{ url_for('dashboard') }}#stories" aria-label="Stories"><span aria-hidden="true">◉</span><small>Stories</small></a>
         <a href="{{ url_for('messages') }}" aria-label="Messages"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">▤</span><small>Messages</small><b class="zrydy-rail-count" data-unread-type="messages" {% if not unread_message_count %}hidden{% endif %}>{{ unread_message_count or '' }}</b></a>
         <a href="{{ url_for('messages') }}#notifications" aria-label="Notifications"><span aria-hidden="true">♧</span><small>Notifications</small><b class="zrydy-rail-count" data-unread-type="notifications" {% if not unread_notification_count %}hidden{% endif %}>{{ unread_notification_count or '' }}</b></a>
@@ -243,9 +243,9 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-redesign.css', v='20261223-mobile-redesign-v1') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-visual-system.css', v='20261223-visual-system-v1') }}">
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
-    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
-    <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
-    <a class="dock-item dock-create" id="mobile-create" href="{{ url_for('create_post') }}" aria-label="Create a post"><span aria-hidden="true">＋</span><small>Create</small></a>
+    <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Home</small></a>
+    <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><small>Explore</small></a>
+    <a class="dock-item dock-create" id="mobile-create" href="{{ url_for('create_post') }}" aria-label="Create a post"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><small>Create</small></a>
     <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 13h4l2 3h4l2-3h4"/></svg><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg><small>Me</small></a>
 </nav>
@@ -352,3 +352,4 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 
 <!-- Final shell layer intentionally loads after all legacy and feature styles. -->
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-shell-rebuild.css', v='20261223-shell-rebuild-v2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-navigation-v2.css', v='20261223-mobile-navigation-v2') }}">
