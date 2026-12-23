@@ -1,0 +1,118 @@
+/* Zrydy mobile feed corrective layer — loaded after every legacy shell rule.
+   Fixes the actual cascade conflicts visible in the Dec 23 phone recording. */
+@media (max-width:760px){
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;overflow:hidden!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-main{
+    display:flex!important;grid-column:1/-1!important;grid-row:auto!important;
+    flex:1 1 auto!important;flex-direction:column!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    padding:12px!important;
+  }
+  /* Beat the older, more-specific inline shell rule that forced actions into a
+     narrow vertical side rail. Actions now sit in one horizontal row below media. */
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions{
+    grid-column:1/-1!important;grid-row:auto!important;
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:space-around!important;flex-wrap:nowrap!important;gap:3px!important;
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    max-width:100%!important;min-height:0!important;height:auto!important;
+    margin:0!important;padding:7px 6px!important;
+    border:0!important;border-top:1px solid rgba(145,125,235,.22)!important;
+    border-left:0!important;border-radius:0!important;background:transparent!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control{
+    display:flex!important;flex:1 1 0!important;flex-direction:row!important;
+    width:auto!important;min-width:0!important;max-width:none!important;
+    margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(form>button,a,button.reaction-toggle){
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:center!important;gap:4px!important;box-sizing:border-box!important;
+    width:100%!important;min-width:0!important;min-height:40px!important;
+    padding:5px 2px!important;border:0!important;border-radius:9px!important;
+    background:rgba(120,100,200,.09)!important;color:inherit!important;
+    font-size:11px!important;line-height:1.15!important;white-space:normal!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>span{
+    flex:0 0 auto!important;font-size:15px!important;line-height:1!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small{
+    display:inline!important;min-width:0!important;font-size:9px!important;
+    line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card .post-media{
+    display:block!important;width:100%!important;max-width:100%!important;
+    height:auto!important;max-height:min(66svh,620px)!important;
+    object-fit:contain!important;object-position:center!important;
+    margin:3px auto!important;border-radius:11px!important;
+  }
+  /* Story creation is a single compact Add Story tile; editing/upload controls
+     remain available in the story creator flow, not stretched across the feed. */
+  body.zrydy-shell-page .stories-section{height:auto!important;min-height:0!important}
+  body.zrydy-shell-page .stories-rail{
+    display:flex!important;align-items:flex-start!important;gap:9px!important;
+    width:100%!important;min-height:0!important;height:auto!important;
+    max-height:102px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    padding:3px 0 5px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create{
+    display:flex!important;flex:0 0 66px!important;flex-direction:column!important;
+    align-items:center!important;justify-content:flex-start!important;
+    box-sizing:border-box!important;width:66px!important;min-width:66px!important;
+    max-width:66px!important;height:82px!important;min-height:82px!important;
+    max-height:82px!important;margin:0!important;padding:3px!important;
+    overflow:hidden!important;border:0!important;background:transparent!important;
+    box-shadow:none!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create .story-add-avatar{
+    display:grid!important;place-items:center!important;flex:0 0 52px!important;
+    width:52px!important;height:52px!important;min-width:52px!important;
+    margin:0!important;border:2px dashed #9277f5!important;border-radius:50%!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create .story-caption-input,
+  body.zrydy-shell-page .stories-rail>.story-create .story-creator-tools,
+  body.zrydy-shell-page .stories-rail>.story-create>button[type=submit]{
+    display:none!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-item{
+    display:flex!important;flex:0 0 66px!important;flex-direction:column!important;
+    align-items:center!important;width:66px!important;min-width:66px!important;
+    max-width:66px!important;height:82px!important;min-height:82px!important;
+    margin:0!important;padding:3px!important;border:0!important;background:transparent!important;
+    box-shadow:none!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-item>img,
+  body.zrydy-shell-page .stories-rail>.story-item>.story-avatar-fallback{
+    display:grid!important;place-items:center!important;width:52px!important;height:52px!important;
+    min-width:52px!important;border-radius:50%!important;object-fit:cover!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-item .story-name{
+    display:block!important;width:64px!important;max-width:64px!important;
+    overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+    text-align:center!important;font-size:10px!important;
+  }
+  body.zrydy-shell-page .stories-empty{display:none!important}
+  /* The upload limit is useful in the composer, not as a large feed interruption. */
+  body.zrydy-shell-page .zrydy-feed-layout .upload-note{display:none!important}
+  body.zrydy-shell-page .zrydy-feed-layout{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+  /* Keep the AI launcher small and outside the post action area. */
+  body.zrydy-shell-page #mall-ai-widget{right:10px!important;bottom:calc(86px + env(safe-area-inset-bottom))!important}
+  body.zrydy-shell-page #mall-ai-launcher{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;font-size:0!important}
+  body.zrydy-shell-page #mall-ai-launcher span:last-child{display:none!important}
+  body.zrydy-shell-page #mall-ai-panel{width:min(350px,calc(100vw - 20px))!important;max-height:62svh!important}
+  /* Avoid the menu colliding with header actions. */
+  body.zrydy-shell-page .zrydy-mobile-feature-menu{top:calc(64px + env(safe-area-inset-top))!important;right:10px!important;z-index:1300!important}
+}
+@media(max-width:380px){
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions{gap:1px!important;padding-inline:4px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small{font-size:8px!important}
+}
