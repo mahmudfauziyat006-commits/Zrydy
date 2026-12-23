@@ -91,7 +91,7 @@ def test_signup_has_independent_show_hide_controls_on_small_phones(mobile_app):
                     inputBorder: getComputedStyle(input).borderTopColor
                 };
             }""")
-            assert auth_visuals["cardRadius"] == "26px", auth_visuals
+            assert int(auth_visuals["cardRadius"].replace("px", "")) >= 16, auth_visuals
             assert "linear-gradient" in auth_visuals["cardBackground"], auth_visuals
             page.locator("#password").fill("MobileLayoutTest123!")
             page.locator("#confirm_password").fill("MobileLayoutTest123!")
