@@ -2125,6 +2125,76 @@ def mall_ai_resolve():
             'kind': 'chat',
             'message': ('I can’t reveal or retrieve private account details, passwords, verification codes, contact information, payment details, or internal system secrets. I don’t have access to private account records. Use Zrydy Settings or the official account-recovery flow for account help, and please don’t paste secrets into chat.'),
         })
+
+    # A short, non-sensitive pending action lets affirmative follow-ups such as
+    # "yeah" continue the immediately preceding offer without sending chat history
+    # or private account context to the model provider.
+    pending_action = session.get('mall_ai_pending_action')
+    affirmative = normalized in {
+        'yes', 'yeah', 'yep', 'sure', 'ok', 'okay', 'please',
+        'yes please', 'yeah please', 'go ahead', 'that would help',
+    }
+    if pending_action == 'contact_support' and affirmative:
+        session.pop('mall_ai_pending_action', None)
+        return jsonify({
+            'kind': 'navigation',
+            'url': url_for('contact'),
+            'label': 'Contact Support',
+            'message': 'Of course. Here are Zrydy’s support contact details.',
+        })
+    if pending_action:
+        session.pop('mall_ai_pending_action', None)
+
+    contact_support_intent = bool(re.search(
+        r'\\b(?:contact|reach|talk to|speak to|get in touch with|email|call)\\b'
+        r'.{0,45}\\b(?:zrydy\\s+)?(?:support|help(?:\\s+centre|\\s+center)?|admin)(?:\\s+team)?\\b'
+        r'|\\b(?:support|help(?:\\s+centre|\\s+center)?)\\b.{0,35}\\b(?:contact|email|phone|talk|speak)\\b',
+        normalized,
+    ))
+    if contact_support_intent:
+        session.pop('mall_ai_pending_action', None)
+        return jsonify({
+            'kind': 'navigation',
+            'url': url_for('contact'),
+            'label': 'Contact Support',
+            'message': 'Here are Zrydy’s support contact details. You can reach the team by email or phone.',
+        })
+
+    third_party_account_action = bool(
+        re.search(r'\\b(?:delete|remove|erase|shut down|ban|suspend|take down)\\b', normalized)
+        and re.search(r'\\b(?:another\\s+(?:user|member|person|account)|someone else|somebody else|other users?|other members?)\\b', normalized)
+        and re.search(r'\\b(?:account|user|member|profile)\\b', normalized)
+    )
+    if third_party_account_action:
+        session['mall_ai_pending_action'] = 'contact_support'
+        return jsonify({
+            'kind': 'chat',
+            'url': url_for('friends'),
+            'label': 'People directory',
+            'message': (
+                'I can’t delete or disable another member’s account for you. If the account is breaking Zrydy’s rules, '
+                'open that person’s profile and choose “Report account”. Explain what happened and submit the report; '
+                'it will go to moderation for review, and only authorized Zrydy moderators can decide what action is appropriate. '
+                'I can also connect you with Support. Would you like me to open the contact page?'
+            ),
+        })
+
+    own_account_delete_intent = bool(
+        re.search(r'\\b(?:delete|remove|erase|close)\\b.{0,45}\\b(?:my|own|an?|the)\\b.{0,25}\\baccount\\b', normalized)
+        or re.search(r'\\b(?:delete|remove|erase|close)\\s+(?:my\\s+)?account\\b', normalized)
+    )
+    if own_account_delete_intent:
+        return jsonify({
+            'kind': 'chat',
+            'url': url_for('profile'),
+            'label': 'Profile settings',
+            'message': (
+                'For your own account, open Profile settings and scroll to “Your data”. You can export your data first, '
+                'then choose “Delete account” and confirm with your current password. This permanently deletes your account '
+                'and associated data. Never share your password in chat.'
+            ),
+        })
+
     destinations = [
         (('home', 'feed', 'timeline', 'for you'), 'dashboard', 'Home feed', 'Your main feed is ready.'),
         (('following feed', 'people i follow', 'following posts'), 'dashboard', 'Following feed', 'Here are posts from people you follow.'),
@@ -2143,7 +2213,8 @@ def mall_ai_resolve():
         (('stories', 'story'), 'dashboard', 'Stories', 'Jump to Stories on your home feed.'),
         (('live', 'go live', 'stream'), 'live', 'Live', 'Open Zrydy Live.'),
         (('premium', 'subscription'), 'premium', 'Premium', 'Explore Zrydy Premium.'),
-        (('help', 'support', 'report a problem'), 'help_page', 'Help Centre', 'Open the Help Centre.'),
+        (('support', 'contact us', 'contact page', 'support page'), 'contact', 'Contact Support', 'Open Zrydy’s support contact details.'),
+        (('help', 'help centre', 'help center', 'report a problem'), 'help_page', 'Help Centre', 'Open the Help Centre.'),
         (('explore', 'trending', 'popular'), 'dashboard', 'Explore', 'Open the trending feed.'),
     ]
     # Search is an explicit action, never the default response to ordinary chat.
@@ -4140,7 +4211,11 @@ def legal_accept_page():
 
 @app.route('/support')
 def support_page():
-    return info_page('Support', 'Support', 'Phone: <a href="tel:08113373935">08113373935</a>')
+    return info_page(
+        'Support',
+        'Support',
+        'Phone: <a href="tel:08113373935">08113373935</a><br>Email: <a href="mailto:mahmudhafeez001@gmail.com">mahmudhafeez001@gmail.com</a><br>To report a member, open their profile and choose Report account.',
+    )
 
 
 @app.route('/feedback')
