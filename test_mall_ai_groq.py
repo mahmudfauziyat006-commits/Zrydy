@@ -29,6 +29,7 @@ def test_open_ended_chat_uses_groq_without_sending_account_context(monkeypatch):
     assert 'practical plan' in response.get_json()['message']
     assert captured['json']['messages'][-1] == {'role': 'user', 'content': 'Can you help me plan a business launch?'}
     assert len(captured['json']['messages']) == 2
+    assert captured['json']['model'] == 'openai/gpt-oss-120b'
     assert captured['json']['max_tokens'] <= 350
 
 
