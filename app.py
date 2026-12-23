@@ -1965,7 +1965,7 @@ def generate_mall_ai_reply(query):
             'https://api.groq.com/openai/v1/chat/completions',
             headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
             json={
-                'model': os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+                'model': os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b'),
                 'messages': [
                     {'role': 'system', 'content': (
                         'You are Zrydy AI, the friendly, helpful guide inside the Zrydy social and business app. '
