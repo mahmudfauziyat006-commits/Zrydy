@@ -2475,10 +2475,89 @@ def report_content():
     if target_type not in {'post', 'comment', 'message', 'user', 'chat', 'problem'} or not target_id.isdigit() or not reason:
         flash('Choose a valid report type and reason.', 'error')
         return redirect(request.referrer or url_for('dashboard'))
+
     db = get_db()
+    reporter_id = session['user_id']
+    object_id = int(target_id)
+    target_exists = None
+
+    if target_type in {'post', 'comment'}:
+        # Never accept an arbitrary post/comment ID: it must exist, be published,
+        # and belong to content the reporter is allowed to see.
+        content_id_column = 'p.id' if target_type == 'post' else 'c.id'
+        content_join = '' if target_type == 'post' else 'JOIN comments c ON c.post_id = p.id'
+        content_filter = '' if target_type == 'post' else 'AND c.id = ?'
+        query = f'''
+            SELECT 1
+            FROM posts p
+            JOIN users u ON u.id = p.user_id
+            {content_join}
+            WHERE {content_id_column} = ?
+              AND COALESCE(p.draft, 0) = 0
+              AND COALESCE(u.is_suspended, 0) = 0
+              {content_filter}
+              AND (
+                  p.user_id = ?
+                  OR (
+                      COALESCE(p.privacy, 'public') = 'public'
+                      AND (
+                          COALESCE(u.privacy_default, 'public') = 'public'
+                          OR EXISTS (
+                              SELECT 1 FROM follows f
+                              WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                          )
+                      )
+                  )
+                  OR (
+                      COALESCE(p.privacy, 'public') IN ('followers', 'circle')
+                      AND EXISTS (
+                          SELECT 1 FROM follows f
+                          WHERE f.follower_id = ? AND f.followed_id = p.user_id
+                      )
+                  )
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM blocks b
+                  WHERE (b.blocker_id = ? AND b.blocked_id = p.user_id)
+                     OR (b.blocker_id = p.user_id AND b.blocked_id = ?)
+              )
+            LIMIT 1
+        '''
+        parameters = [object_id]
+        if target_type == 'comment':
+            parameters.append(object_id)
+        parameters.extend([reporter_id, reporter_id, reporter_id, reporter_id, reporter_id])
+        target_exists = db.execute(query, parameters).fetchone()
+
+    elif target_type == 'message':
+        # Message reports are limited to the sender or recipient of that message.
+        target_exists = db.execute(
+            '''SELECT 1 FROM messages
+               WHERE id = ? AND (sender_id = ? OR recipient_id = ?)
+                 AND COALESCE(is_deleted, 0) = 0
+               LIMIT 1''',
+            (object_id, reporter_id, reporter_id),
+        ).fetchone()
+
+    elif target_type in {'user', 'chat'}:
+        # A member may report another existing, active account, never themselves.
+        target_exists = db.execute(
+            '''SELECT 1 FROM users
+               WHERE id = ? AND id != ? AND COALESCE(is_suspended, 0) = 0
+               LIMIT 1''',
+            (object_id, reporter_id),
+        ).fetchone()
+
+    elif target_type == 'problem':
+        # General support/problem reports are filed against the signed-in account.
+        target_exists = object_id == reporter_id
+
+    if not target_exists:
+        abort(404)
+
     db.execute(
         'INSERT INTO reports (reporter_id, target_type, target_id, reason) VALUES (?, ?, ?, ?)',
-        (session['user_id'], target_type, int(target_id), reason),
+        (reporter_id, target_type, object_id, reason),
     )
     db.commit()
     flash('Report submitted for moderation.', 'success')
