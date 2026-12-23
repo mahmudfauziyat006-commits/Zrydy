@@ -1961,6 +1961,14 @@ _MALL_AI_CREDENTIAL_VALUE_RE = re.compile(
     r'refresh[\s_-]*token|otp|verification code|recovery code)\b\s*(?:is|:|=)\s*["\']?\S{4,}',
     re.IGNORECASE,
 )
+_MALL_AI_ADDRESS_VALUE_RE = re.compile(
+    r'\\b(?:my\\s+)?(?:home|residential|street|mailing|postal)\\s+address\\s*(?:is|:|=)\\s*.{8,}',
+    re.IGNORECASE,
+)
+_MALL_AI_BIRTH_VALUE_RE = re.compile(
+    r'\\b(?:date of birth|dob|birthday)\\s*(?:is|:|=)\\s*\\S+',
+    re.IGNORECASE,
+)
 _MALL_AI_PHONE_VALUE_RE = re.compile(
     r'\b(?:phone|mobile|telephone|whatsapp|call|text me|contact number)\b'
     r'.{0,24}(?:\+?\d[\d\s().-]{7,}\d)',
@@ -2025,6 +2033,8 @@ def mall_ai_contains_sensitive_data(value):
     if any(pattern.search(value) for pattern in (
         _MALL_AI_EMAIL_RE,
         _MALL_AI_CREDENTIAL_VALUE_RE,
+        _MALL_AI_ADDRESS_VALUE_RE,
+        _MALL_AI_BIRTH_VALUE_RE,
         _MALL_AI_PHONE_VALUE_RE,
         _MALL_AI_ID_VALUE_RE,
         _MALL_AI_SECRET_TOKEN_RE,
