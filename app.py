@@ -2146,9 +2146,9 @@ def mall_ai_resolve():
         session.pop('mall_ai_pending_action', None)
 
     contact_support_intent = bool(re.search(
-        r'\\b(?:contact|reach|talk to|speak to|get in touch with|email|call)\\b'
-        r'.{0,45}\\b(?:zrydy\\s+)?(?:support|help(?:\\s+centre|\\s+center)?|admin)(?:\\s+team)?\\b'
-        r'|\\b(?:support|help(?:\\s+centre|\\s+center)?)\\b.{0,35}\\b(?:contact|email|phone|talk|speak)\\b',
+        r'\b(?:contact|reach|talk to|speak to|get in touch with|email|call)\b'
+        r'.{0,45}\b(?:zrydy\s+)?(?:support|help(?:\s+centre|\s+center)?|admin)(?:\s+team)?\b'
+        r'|\b(?:support|help(?:\s+centre|\s+center)?)\b.{0,35}\b(?:contact|email|phone|talk|speak)\b',
         normalized,
     ))
     if contact_support_intent:
@@ -2161,9 +2161,9 @@ def mall_ai_resolve():
         })
 
     third_party_account_action = bool(
-        re.search(r'\\b(?:delete|remove|erase|shut down|ban|suspend|take down)\\b', normalized)
-        and re.search(r'\\b(?:another\\s+(?:user|member|person|account)|someone else|somebody else|other users?|other members?)\\b', normalized)
-        and re.search(r'\\b(?:account|user|member|profile)\\b', normalized)
+        re.search(r'\b(?:delete|remove|erase|shut down|ban|suspend|take down)\b', normalized)
+        and re.search(r'\b(?:another\s+(?:user|member|person|account)|someone else|somebody else|other users?|other members?)\b', normalized)
+        and re.search(r'\b(?:account|user|member|profile)\b', normalized)
     )
     if third_party_account_action:
         session['mall_ai_pending_action'] = 'contact_support'
@@ -2180,8 +2180,8 @@ def mall_ai_resolve():
         })
 
     own_account_delete_intent = bool(
-        re.search(r'\\b(?:delete|remove|erase|close)\\b.{0,45}\\b(?:my|own|an?|the)\\b.{0,25}\\baccount\\b', normalized)
-        or re.search(r'\\b(?:delete|remove|erase|close)\\s+(?:my\\s+)?account\\b', normalized)
+        re.search(r'\b(?:delete|remove|erase|close)\b.{0,45}\b(?:my|own|an?|the)\b.{0,25}\baccount\b', normalized)
+        or re.search(r'\b(?:delete|remove|erase|close)\s+(?:my\s+)?account\b', normalized)
     )
     if own_account_delete_intent:
         return jsonify({
