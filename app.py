@@ -2115,6 +2115,13 @@ def mall_ai_resolve():
     if re.search(r'\b(what\s+can\s+you\s+do|how\s+can\s+you\s+help)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Lots of things! 😊 I can chat, explain Zrydy features, share tips, help you find the right page, and search people or posts when you explicitly ask me to search. I won’t search just because you mention a feature.'})
 
+    if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
+        return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
+
+    ai_reply = generate_mall_ai_reply(query)
+    if ai_reply:
+        return jsonify({'kind': 'chat', 'message': ai_reply})
+
     if re.search(
         r'\b(content ideas?|ideas for content|post ideas?|what should i post|what can i post|'
         r'video ideas?|reel ideas?)\b',
@@ -2136,13 +2143,6 @@ def mall_ai_resolve():
                 'I’ll make 10 tailored ideas with hooks and captions.'
             ),
         })
-
-    if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
-        return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
-
-    ai_reply = generate_mall_ai_reply(query)
-    if ai_reply:
-        return jsonify({'kind': 'chat', 'message': ai_reply})
 
     return jsonify({
         'kind': 'chat',
