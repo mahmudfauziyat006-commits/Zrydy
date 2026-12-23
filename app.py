@@ -230,11 +230,16 @@ def protect_state_changing_requests():
         return None
     if app.testing or not app.config['CSRF_ENABLED'] or request.method in {'GET', 'HEAD', 'OPTIONS', 'TRACE'}:
         return None
-    expected = session.get('_csrf_token', '')
-    if not expected:
-        expected = request.cookies.get('zrydy_csrf', '')
+    expected_tokens = (
+        session.get('_csrf_token', ''),
+        request.cookies.get('zrydy_csrf', ''),
+    )
     supplied = request.form.get('csrf_token') or request.headers.get('X-CSRFToken', '')
-    if not expected or not supplied or not hmac.compare_digest(str(expected), str(supplied)):
+    valid_token = bool(supplied) and any(
+        expected and hmac.compare_digest(str(expected), str(supplied))
+        for expected in expected_tokens
+    )
+    if not valid_token:
         return 'CSRF validation failed.', 400
     return None
 
