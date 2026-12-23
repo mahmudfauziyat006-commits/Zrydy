@@ -13,6 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zrydy-icon.svg', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261207-password-responsive') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-redesign.css', v='20261223-mobile-redesign-v1') }}">
 
 <style>
 .legal-consent-row{display:flex;align-items:flex-start;gap:10px;margin:14px 0;line-height:1.5;font-size:.86rem}.legal-consent-row input{flex:0 0 18px;width:18px;height:18px;margin-top:3px}.legal-consent-row a{color:#c5b7ff;font-weight:750}body.light-mode .legal-consent-row a{color:#5b43b2}
@@ -47,10 +48,18 @@
             <input type="email" id="email" name="email" placeholder="Enter your email" required>
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Create a password" required>
+            <div class="zrydy-password-field">
+                <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="password-visibility-help" required>
+                <button type="button" class="zrydy-password-toggle" data-password-visibility="password" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+            <p class="password-visibility-help" id="password-visibility-help">Use Show to check your password before creating your account.</p>
 
             <label for="confirm_password">Confirm password</label>
-            <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+            <div class="zrydy-password-field">
+                <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="confirm-password-visibility-help" required>
+                <button type="button" class="zrydy-password-toggle" data-password-visibility="confirm_password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+            </div>
+            <p class="password-visibility-help" id="confirm-password-visibility-help">You can show or hide this field independently.</p>
 
             <label class="legal-consent-row"><input type="checkbox" name="accept_terms" value="yes" required><span>I agree to the <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a> and acknowledge the <a href="{{ url_for('privacy_page') }}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span></label>
 
@@ -72,5 +81,6 @@
         }
     </script>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='password-visibility.js', v='20261223-password-visibility-v1') }}"></script>
 </body>
 </html>
