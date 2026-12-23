@@ -1,16 +1,29 @@
 from pathlib import Path
 
 
-def test_shared_responsive_overrides_load_for_all_shell_pages():
+def test_single_canonical_mobile_stylesheet_loads_for_all_shell_pages():
     base = Path("templates/base.html").read_text(encoding="utf-8")
     dashboard = Path("templates/dashboard.html").read_text(encoding="utf-8")
-    stylesheet = Path("static/zrydy-responsive-overrides.css").read_text(encoding="utf-8")
+    stylesheet = Path("static/zrydy-mobile-v4.css").read_text(encoding="utf-8")
 
-    assert "zrydy-responsive-overrides.css" in base
-    assert "20261221-app-wide-responsive-v1" in base
-    assert "zrydy-responsive-overrides.css" not in dashboard
-    assert ":is(body.zrydy-unified,body.zrydy-shell-page)" in stylesheet
-    assert "overflow-y:auto!important" in stylesheet
-    assert "overflow-y:visible!important" in stylesheet
-    assert "@media(max-width:760px)" in stylesheet
-    assert "@media(max-width:380px)" in stylesheet
+    assert "zrydy-mobile-v4.css" in base
+    assert "20261223-mobile-v4" in base
+    assert "zrydy-mobile-shell.js" in base
+    assert "zrydy-mobile-v4.css" not in dashboard
+
+    # The old overlapping cascade is no longer loaded by the shared shell.
+    for legacy_layer in (
+        "zrydy-responsive-overrides.css",
+        "mobile-ux-layer.css",
+        "zrydy-mobile-redesign.css",
+        "zrydy-mobile-world-class.css",
+    ):
+        assert legacy_layer not in base
+
+    assert ".zrydy-shell-rail" in stylesheet
+    assert ".zrydy-mobile-dock" in stylesheet
+    assert ".zrydy-mobile-feature-menu" in stylesheet
+    assert ".zrydy-feed-layout .post-grid" in stylesheet
+    assert "overflow-y: auto" in stylesheet
+    assert "@media (max-width: 760px)" in stylesheet
+    assert "@media (max-width: 420px)" in stylesheet
