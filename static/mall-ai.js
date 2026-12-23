@@ -67,10 +67,19 @@
           },
           body: JSON.stringify({ query })
         });
-        const data = await response.json();
+        const responseText = await response.text();
+        let data = {};
+        try {
+          data = responseText ? JSON.parse(responseText) : {};
+        } catch (_parseError) {
+          data = { message: responseText || 'The server returned an unreadable response.' };
+        }
         pending.remove();
         if (!response.ok) {
-          addMessage(data.message || 'I hit a small problem. Could you try that again?', 'assistant');
+          addMessage(
+            data.message || data.error || 'Zrydy AI could not process that request (HTTP ' + response.status + '). Please try again.',
+            'assistant'
+          );
           return;
         }
         const hasDestination = Boolean(data.url);
