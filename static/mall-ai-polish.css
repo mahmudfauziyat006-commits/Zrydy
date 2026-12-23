@@ -83,3 +83,7 @@ body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:auto; }
   body.zrydy-shell-page .quick-composer-actions>a { min-height:36px; padding:7px 10px; font-size:.78rem; }
   body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:0; }
 }
+
+
+/* Keep multi-line coaching replies and numbered content ideas readable. */
+#mall-ai-widget .mall-ai-message { white-space: pre-line; }
