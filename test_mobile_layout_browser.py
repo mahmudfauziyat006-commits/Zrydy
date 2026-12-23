@@ -56,11 +56,11 @@ def mobile_app(tmp_path_factory):
             process.wait(timeout=5)
 
 
-def create_account(page, base_url):
+def create_account(page, base_url, username="mobile_layout_tester"):
     page.goto(f"{base_url}/signup")
     page.locator("#full_name").fill("Mobile Layout Tester")
-    page.locator("#username").fill("mobile_layout_tester")
-    page.locator("#email").fill("mobile-layout@example.test")
+    page.locator("#username").fill(username)
+    page.locator("#email").fill(f"{username}@example.test")
     page.locator("#password").fill("MobileLayoutTest123!")
     page.locator("#confirm_password").fill("MobileLayoutTest123!")
     page.locator('input[name="accept_terms"]').check()
@@ -229,7 +229,7 @@ def test_mobile_v4_shell_has_one_aligned_header_and_bottom_navigation(mobile_app
             has_touch=True,
             device_scale_factor=1,
         )
-        create_account(page, base_url)
+        create_account(page, base_url, username="mobile_layout_tester_v4")
 
         for width in (320, 360, 375, 390, 430):
             page.set_viewport_size({"width": width, "height": 812})
