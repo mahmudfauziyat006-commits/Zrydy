@@ -261,7 +261,7 @@
     height:auto!important;max-height:64svh!important;object-fit:contain!important;
     object-position:center!important;margin:2px auto!important;border-radius:12px!important;background:#050713!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions{
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions{
     position:relative!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
     align-items:stretch!important;justify-content:stretch!important;gap:6px!important;
     box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
@@ -269,30 +269,30 @@
     border:0!important;border-top:1px solid rgba(145,125,235,.20)!important;
     border-left:0!important;border-radius:0!important;background:transparent!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions>form,
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions>a,
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions>button,
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions>.reaction-control{
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control{
     display:flex!important;flex:initial!important;align-items:stretch!important;
     width:100%!important;min-width:0!important;max-width:100%!important;
     margin:0!important;padding:0!important;border:0!important;background:transparent!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(form>button,a,button.reaction-toggle){
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(form>button,a,button.reaction-toggle){
     display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
     gap:5px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
     min-height:40px!important;padding:5px 3px!important;border:1px solid rgba(145,124,255,.17)!important;
     border-radius:10px!important;background:rgba(120,100,200,.09)!important;color:inherit!important;
     font-size:11px!important;line-height:1.2!important;text-align:center!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>span{
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>span{
     display:inline-block!important;flex:0 0 auto!important;font-size:15px!important;line-height:1!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>small{
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small{
     display:block!important;min-width:0!important;max-width:100%!important;
     font-size:10px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions .reaction-control{position:relative!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions .reaction-picker{
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions .reaction-control{position:relative!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions .reaction-picker{
     position:absolute!important;top:auto!important;right:auto!important;left:0!important;bottom:calc(100% + 6px)!important;
     z-index:1000!important;width:min(220px,76vw)!important;
   }
@@ -329,9 +329,9 @@
 }
 @media (max-width:380px){
   body.zrydy-shell-page .zrydy-feed-layout{padding-inline:9px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions{gap:4px!important;padding-inline:8px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>small{font-size:9px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button){gap:3px!important;font-size:10px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions{gap:4px!important;padding-inline:8px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button)>small{font-size:9px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions :is(a,button){gap:3px!important;font-size:10px!important}
 }
 @media (prefers-reduced-motion:reduce){
   body.zrydy-shell-page *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
