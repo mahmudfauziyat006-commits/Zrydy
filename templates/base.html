@@ -239,6 +239,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 }
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-responsive-overrides.css', v='20261221-app-wide-responsive-v1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='mobile-ux-layer.css', v='20261223-mobile-ux-layer-v1') }}">
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
