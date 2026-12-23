@@ -91,5 +91,6 @@ jobs:
           python -m pytest -q \
             test_release_candidate_journey.py \
             test_mobile_layout_browser.py \
+            test_visual_design_system.py \
             test_mall_ai_groq.py \
             test_report_target_validation.py
