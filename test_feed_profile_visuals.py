@@ -75,6 +75,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
     base_stylesheet = Path('static/style.css').read_text(encoding='utf-8')
     futuristic_stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
     visual_stylesheet = Path('static/feed-profile-visual-fix.css').read_text(encoding='utf-8')
+    mobile_feed_stylesheet = Path('static/zrydy-mobile-feed-rebuild.css').read_text(encoding='utf-8')
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -84,6 +85,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         page.add_style_tag(content=base_stylesheet)
         page.add_style_tag(content=futuristic_stylesheet)
         page.add_style_tag(content=visual_stylesheet)
+        page.add_style_tag(content=mobile_feed_stylesheet)
 
         card = page.locator('.zrydy-post-card').first
         actions = card.locator(':scope > .post-actions')
@@ -118,14 +120,24 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         for width in (320, 360, 375, 390, 414, 430):
             page.set_viewport_size({'width': width, 'height': 844})
             page.wait_for_timeout(20)
-            assert actions.evaluate("(el) => getComputedStyle(el).display") == 'flex'
-            assert actions.evaluate("(el) => getComputedStyle(el).flexDirection") == 'column'
+            assert actions.evaluate("(el) => getComputedStyle(el).display") == 'grid'
+            action_columns = actions.evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length")
+            assert action_columns == 3
             card_box = card.bounding_box()
             main_box = card.locator(':scope > .post-main').bounding_box()
             actions_box = actions.bounding_box()
             assert card_box and main_box and actions_box
-            assert actions_box['x'] >= main_box['x'] + main_box['width'] - 1
+            assert abs(actions_box['x'] - main_box['x']) <= 1
+            assert actions_box['y'] >= main_box['y'] + main_box['height'] - 1
+            assert actions_box['width'] >= card_box['width'] - 2
             assert actions_box['x'] + actions_box['width'] <= card_box['x'] + card_box['width'] + 1
+            story_form = page.locator('.stories-rail > .story-create')
+            if story_form.count():
+                story_box = story_form.bounding_box()
+                assert story_box and story_box['width'] <= 70
+                assert not story_form.locator('.story-caption-input').is_visible()
+                assert not story_form.locator('.story-creator-tools').is_visible()
+                assert not story_form.locator('.story-composer-actions').is_visible()
             dock = page.locator('.zrydy-mobile-dock').bounding_box()
             create = page.locator('.zrydy-mobile-dock .dock-create').bounding_box()
             assert page.locator('.zrydy-mobile-dock .dock-item').count() == 5
