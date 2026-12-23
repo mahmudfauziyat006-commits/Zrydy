@@ -10,7 +10,7 @@
     <nav class="zrydy-rail-nav" aria-label="Primary navigation">
         <a href="{{ url_for('dashboard') }}" aria-label="Home"{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌂</span><small>Home</small></a>
         <a href="{{ url_for('global_search') }}" aria-label="Explore"{% if request.endpoint == 'global_search' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">⌕</span><small>Explore</small></a>
-        <button type="button" id="desktop-create" data-create-url="{{ url_for('create_post') }}"{% if request.endpoint == 'create_post' %} aria-current="page"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></button>
+        <a href="{{ url_for('create_post') }}" id="desktop-create" aria-label="Create a post"{% if request.endpoint == 'create_post' %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">＋</span><small>Create</small></a>
         <a href="{{ url_for('dashboard') }}#stories" aria-label="Stories"><span aria-hidden="true">◉</span><small>Stories</small></a>
         <a href="{{ url_for('messages') }}" aria-label="Messages"{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} aria-current="page" class="active"{% endif %}><span aria-hidden="true">▤</span><small>Messages</small><b class="zrydy-rail-count" data-unread-type="messages" {% if not unread_message_count %}hidden{% endif %}>{{ unread_message_count or '' }}</b></a>
         <a href="{{ url_for('messages') }}#notifications" aria-label="Notifications"><span aria-hidden="true">♧</span><small>Notifications</small><b class="zrydy-rail-count" data-unread-type="notifications" {% if not unread_notification_count %}hidden{% endif %}>{{ unread_notification_count or '' }}</b></a>
@@ -245,11 +245,53 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
-    <button class="dock-item dock-create" type="button" id="mobile-create" data-create-url="{{ url_for('create_post') }}" aria-label="Create"><span aria-hidden="true">＋</span><small>Create</small></button>
+    <a class="dock-item dock-create" id="mobile-create" href="{{ url_for('create_post') }}" aria-label="Create a post"><span aria-hidden="true">＋</span><small>Create</small></a>
     <a class="dock-item{% if request.endpoint in ['messages', 'conversation', 'group_conversation', 'pulse_room'] %} active{% endif %}" href="{{ url_for('messages') }}"><span aria-hidden="true">▤</span><small>Inbox</small></a>
     <a class="dock-item{% if request.endpoint in ['me', 'profile'] %} active{% endif %}" href="{{ url_for('me') }}"><span aria-hidden="true">◯</span><small>Me</small></a>
 </nav>
 
+<style id="zrydy-navigation-reliability">
+/* Navigation reliability overrides: keep the primary actions visible and use real links. */
+body.zrydy-shell-page .zrydy-rail-nav #desktop-create {
+  display:flex!important; align-items:center; justify-content:flex-start; gap:13px;
+  width:100%; min-height:48px; box-sizing:border-box; padding:10px 14px;
+  border:1px solid rgba(155,132,255,.30); border-radius:13px;
+  background:linear-gradient(115deg,rgba(117,77,220,.20),rgba(67,72,174,.14));
+  color:inherit; text-decoration:none; font:inherit; cursor:pointer;
+}
+body.zrydy-shell-page .zrydy-rail-nav #desktop-create:hover,
+body.zrydy-shell-page .zrydy-rail-nav #desktop-create:focus-visible {
+  background:linear-gradient(115deg,rgba(126,83,236,.38),rgba(67,72,174,.26)); outline:2px solid rgba(160,137,255,.65); outline-offset:2px;
+}
+body.zrydy-shell-page .zrydy-rail-nav #desktop-create span {font-size:1.45rem;line-height:1}
+body.zrydy-shell-page .zrydy-rail-nav #desktop-create small {font-size:.88rem;font-weight:750}
+@media(max-width:760px) {
+  body.zrydy-shell-page .zrydy-mobile-dock {
+    display:grid!important; visibility:visible!important; opacity:1!important;
+    position:fixed!important; inset:auto max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+    z-index:14000!important; width:auto!important; height:66px!important; min-height:66px!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important; grid-auto-flow:row!important;
+    align-items:stretch!important; gap:4px!important; padding:5px!important;
+    border:1px solid rgba(157,135,255,.42)!important; border-radius:18px!important;
+    background:rgba(10,13,36,.98)!important; box-shadow:0 12px 36px rgba(0,0,0,.38)!important;
+    transform:none!important; clip-path:none!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock>.dock-item {
+    display:flex!important; visibility:visible!important; opacity:1!important;
+    flex-direction:column!important; align-items:center!important; justify-content:center!important;
+    min-width:0!important; width:100%!important; height:100%!important; min-height:0!important;
+    margin:0!important; padding:3px 1px!important; border-radius:12px!important;
+    color:#e9e4ff!important; text-decoration:none!important; font:inherit!important;
+    line-height:1.1!important; overflow:visible!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-dock>.dock-item>span {display:block!important;font-size:21px!important;line-height:1!important}
+  body.zrydy-shell-page .zrydy-mobile-dock>.dock-item>small {display:block!important;font-size:10px!important;font-weight:800!important;white-space:nowrap!important;color:inherit!important}
+  body.zrydy-shell-page .zrydy-mobile-dock>.dock-item.active {background:rgba(128,94,235,.28)!important;color:#fff!important}
+  body.zrydy-shell-page .zrydy-mobile-dock>.dock-create {background:linear-gradient(135deg,#8b5be8,#5145c7)!important;color:#fff!important;box-shadow:0 4px 15px rgba(83,58,190,.35)!important}
+  body.zrydy-shell-page {padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}
+  body.zrydy-shell-page #mall-ai-widget {z-index:13000!important;bottom:calc(88px + env(safe-area-inset-bottom))!important}
+}
+</style>
 
 {% if request.endpoint != 'legal_accept_page' %}
 <div id="mall-ai-widget" class="mall-ai-widget">
