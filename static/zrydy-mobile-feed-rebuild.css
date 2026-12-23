@@ -1,165 +1,338 @@
-/* Zrydy mobile feed hierarchy rebuild: posts first, compact discovery, no content obstruction. */
+/* Zrydy mobile dashboard: one compact, centered content system.
+   Legacy side-rail action layouts have been removed; this file is the final feed layer. */
 @media (max-width:760px){
-  /* Remove the competing side rail and let the feed use the full phone width. */
+  body.zrydy-shell-page, body.zrydy-unified{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    padding:0 0 calc(88px + env(safe-area-inset-bottom))!important;
+    overflow-x:clip!important;overflow-y:auto!important;
+  }
+
+  /* Header: brand, search, and one non-overlapping feature menu. */
+  body.zrydy-shell-page>.topbar, body.zrydy-unified .zrydy-topbar{
+    position:sticky!important;top:0!important;z-index:1100!important;
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    align-items:center!important;gap:7px!important;
+    box-sizing:border-box!important;width:100%!important;min-height:0!important;
+    margin:0!important;padding:calc(8px + env(safe-area-inset-top)) 12px 9px!important;
+  }
+  body.zrydy-shell-page>.topbar .brand, body.zrydy-unified .zrydy-topbar .brand{
+    display:flex!important;align-items:center!important;min-height:34px!important;
+    font-size:1.16rem!important;line-height:1.1!important;
+  }
+  body.zrydy-shell-page>.topbar .nav-actions,
+  body.zrydy-unified .zrydy-topbar .nav-actions{display:none!important}
+  body.zrydy-shell-page>.topbar .search-form,
+  body.zrydy-unified .zrydy-topbar .search-form{
+    display:flex!important;grid-column:1!important;order:initial!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;gap:7px!important;
+  }
+  body.zrydy-shell-page>.topbar .search-form input,
+  body.zrydy-unified .zrydy-topbar .search-form input{
+    flex:1 1 0!important;width:100%!important;min-width:0!important;
+    height:42px!important;min-height:42px!important;font-size:16px!important;
+  }
+  body.zrydy-shell-page>.topbar .search-form .search-submit,
+  body.zrydy-unified .zrydy-topbar .search-form .search-submit{
+    flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+    height:42px!important;min-height:42px!important;
+  }
+
+  /* Feature menu sits on the logo row, never over Stories or the feed. */
+  body.zrydy-shell-page .zrydy-mobile-feature-menu{
+    display:block!important;position:fixed!important;
+    top:calc(8px + env(safe-area-inset-top))!important;right:12px!important;
+    z-index:50000!important;margin:0!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:42px!important;min-height:36px!important;padding:6px 9px!important;
+    border-radius:11px!important;font-size:12px!important;list-style:none!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary::-webkit-details-marker{display:none!important}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel{
+    display:none;position:absolute!important;top:calc(100% + 8px)!important;right:0!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;
+    width:min(316px,calc(100vw - 24px))!important;max-height:58svh!important;
+    overflow:auto!important;padding:10px!important;border-radius:15px!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel{display:grid!important}
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>a,
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:40px!important;padding:7px 6px!important;
+    text-align:center!important;font-size:12px!important;line-height:1.2!important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel>form{grid-column:1/-1!important}
+  
+  /* Center the feed in a single column with restrained gutters. */
   body.zrydy-shell-page .zrydy-feed-layout{
-    display:block!important;width:100%!important;max-width:680px!important;
-    margin:8px auto 0!important;padding:0 10px 24px!important;
+    display:block!important;box-sizing:border-box!important;
+    width:100%!important;max-width:660px!important;min-width:0!important;
+    margin:10px auto 0!important;padding:0 12px 24px!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout>.feed-column{
-    display:flex!important;flex-direction:column!important;gap:10px!important;
-    width:100%!important;max-width:100%!important;padding:0!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:12px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:0!important;padding:0!important;
   }
-  /* Compact composer: one prompt row and a single lightweight action strip. */
+  body.zrydy-shell-page .zrydy-right-rail,
+  body.zrydy-shell-page .suggestions{display:none!important}
+
+  /* Composer is one neat card; actions share a tidy row. */
   body.zrydy-shell-page .zrydy-quick-composer{
-    margin:4px 0 2px!important;padding:10px 12px!important;border-radius:15px!important;
+    display:block!important;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:11px 12px!important;border-radius:16px!important;
   }
-  body.zrydy-shell-page .quick-composer-top{display:flex!important;align-items:center!important;gap:9px!important}
-  body.zrydy-shell-page .quick-composer-avatar{width:38px!important;height:38px!important;flex:0 0 38px!important}
-  body.zrydy-shell-page .quick-composer-prompt{min-height:40px!important;flex:1 1 auto!important;font-size:13px!important}
+  body.zrydy-shell-page .quick-composer-top{display:flex!important;align-items:center!important;gap:10px!important}
+  body.zrydy-shell-page .quick-composer-avatar{
+    display:block!important;flex:0 0 38px!important;width:38px!important;height:38px!important;
+    min-width:38px!important;object-fit:cover!important;
+  }
+  body.zrydy-shell-page .quick-composer-prompt{
+    display:flex!important;align-items:center!important;flex:1 1 auto!important;
+    min-width:0!important;min-height:40px!important;padding:8px 12px!important;
+    border-radius:999px!important;font-size:13px!important;
+  }
   body.zrydy-shell-page .quick-composer-actions{
-    display:flex!important;flex-wrap:nowrap!important;gap:6px!important;
-    margin-top:8px!important;padding-top:8px!important;overflow-x:auto!important;
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:6px!important;margin-top:9px!important;padding-top:8px!important;overflow:visible!important;
   }
   body.zrydy-shell-page .quick-composer-actions>a{
-    flex:0 0 auto!important;min-height:32px!important;padding:5px 9px!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:34px!important;padding:5px 3px!important;
     font-size:11px!important;white-space:nowrap!important;border-radius:9px!important;
   }
   body.zrydy-shell-page .quick-composer-actions>a:last-child{display:none!important}
-  /* Stories become a short horizontal strip. The story creator no longer becomes
-     a tall narrow form that pushes every post below the fold. */
+
+  /* Stories are genuine horizontal chips, not a tall form squeezed into a column. */
   body.zrydy-shell-page .stories-section{
-    width:100%!important;margin:0!important;padding:9px 10px 7px!important;
-    border-radius:15px!important;overflow:hidden!important;
+    display:block!important;box-sizing:border-box!important;width:100%!important;
+    max-width:100%!important;height:auto!important;min-height:0!important;
+    margin:0!important;padding:10px 11px 7px!important;border-radius:16px!important;overflow:visible!important;
   }
-  body.zrydy-shell-page .stories-heading{align-items:center!important;flex-wrap:nowrap!important;margin:0 0 6px!important}
+  body.zrydy-shell-page .stories-heading{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:8px!important;margin:0 0 8px!important;
+  }
   body.zrydy-shell-page .stories-heading h2{margin:0!important;font-size:15px!important}
   body.zrydy-shell-page .stories-heading>span{font-size:10px!important;white-space:nowrap!important}
   body.zrydy-shell-page .stories-rail{
-    display:flex!important;align-items:flex-start!important;gap:9px!important;
-    width:100%!important;max-height:104px!important;min-height:0!important;
-    padding:2px 0 5px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    display:flex!important;align-items:flex-start!important;gap:10px!important;
+    width:100%!important;height:auto!important;min-height:0!important;max-height:92px!important;
+    margin:0!important;padding:2px 0 4px!important;overflow-x:auto!important;overflow-y:hidden!important;
     scrollbar-width:none!important;overscroll-behavior-x:contain!important;
   }
   body.zrydy-shell-page .stories-rail::-webkit-scrollbar{display:none!important}
-  body.zrydy-shell-page .stories-rail>.story-create,
   body.zrydy-shell-page .stories-rail>.story-item{
-    display:flex!important;flex:0 0 66px!important;flex-direction:column!important;
-    align-items:center!important;justify-content:flex-start!important;gap:4px!important;
-    width:66px!important;min-width:66px!important;max-width:66px!important;
-    min-height:82px!important;height:82px!important;margin:0!important;padding:3px!important;
-    border:0!important;background:transparent!important;box-shadow:none!important;
+    display:flex!important;flex:0 0 62px!important;flex-direction:column!important;
+    align-items:center!important;gap:5px!important;width:62px!important;min-width:62px!important;
+    max-width:62px!important;height:78px!important;min-height:78px!important;
+    margin:0!important;padding:2px!important;border:0!important;background:transparent!important;box-shadow:none!important;
   }
-  body.zrydy-shell-page .story-create{
-    display:flex!important;flex-direction:column!important;align-items:center!important;
-    justify-content:flex-start!important;gap:4px!important;min-width:66px!important;
-  }
-  body.zrydy-shell-page .story-create .story-add-avatar,
   body.zrydy-shell-page .stories-rail>.story-item>img,
   body.zrydy-shell-page .stories-rail>.story-item>.story-avatar-fallback{
-    display:grid!important;place-items:center!important;box-sizing:border-box!important;
-    width:52px!important;height:52px!important;min-width:52px!important;
-    border-radius:50%!important;object-fit:cover!important;font-size:23px!important;
+    display:grid!important;place-items:center!important;width:50px!important;height:50px!important;
+    min-width:50px!important;border-radius:50%!important;object-fit:cover!important;
   }
-  body.zrydy-shell-page .story-create .story-add-avatar{
-    border:2px dashed #9277f5!important;background:rgba(119,86,221,.14)!important;
-    color:#c9b8ff!important;font-size:26px!important;
-  }
-  body.zrydy-shell-page .story-create .story-caption-input,
-  body.zrydy-shell-page .story-create .story-creator-tools,
-  body.zrydy-shell-page .story-create>button[type=submit]{display:none!important}
   body.zrydy-shell-page .stories-rail>.story-item .story-name{
-    display:block!important;width:64px!important;max-width:64px!important;
+    display:block!important;width:60px!important;max-width:60px!important;
     overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
     text-align:center!important;font-size:10px!important;line-height:1.2!important;
   }
+  body.zrydy-shell-page .stories-rail>.story-create{
+    display:flex!important;flex:0 0 62px!important;flex-direction:column!important;
+    align-items:center!important;justify-content:flex-start!important;gap:4px!important;
+    width:62px!important;min-width:62px!important;max-width:62px!important;
+    height:78px!important;min-height:78px!important;margin:0!important;padding:2px!important;
+    overflow:visible!important;border:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create:not(.has-selection)>:not(.story-add-avatar):not(input[type=hidden]):not(input[type=file]){
+    display:none!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create:not(.has-selection) .story-add-avatar{
+    display:grid!important;place-items:center!important;flex:0 0 50px!important;
+    width:50px!important;height:50px!important;min-width:50px!important;
+    margin:0!important;border:2px dashed #9478ee!important;border-radius:50%!important;
+    background:rgba(120,92,220,.14)!important;color:#d5c9ff!important;font-size:25px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create:not(.has-selection)::after{
+    content:"Add story";display:block!important;font-size:10px!important;font-weight:700!important;
+    line-height:1.15!important;white-space:nowrap!important;color:inherit!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection{
+    position:fixed!important;left:50%!important;right:auto!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;
+    z-index:60000!important;transform:translateX(-50%)!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;
+    box-sizing:border-box!important;width:min(420px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;height:auto!important;max-height:66svh!important;
+    min-height:0!important;margin:0!important;padding:14px!important;overflow:auto!important;
+    border:1px solid rgba(153,132,255,.48)!important;border-radius:18px!important;
+    background:#111532!important;color:#f5f2ff!important;
+    box-shadow:0 18px 56px rgba(0,0,0,.48)!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-add-avatar{display:none!important}
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-caption-input{
+    display:block!important;width:100%!important;min-width:0!important;min-height:44px!important;
+    margin:0!important;font-size:16px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-creator-tools{
+    display:block!important;width:100%!important;min-width:0!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-creator-tools>summary{
+    display:flex!important;align-items:center!important;min-height:40px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-creator-tools>label{
+    display:block!important;width:100%!important;margin:8px 0!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-creator-tools :is(input,select){
+    display:block!important;width:100%!important;min-width:0!important;min-height:40px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-creator-preview{
+    display:block!important;width:100%!important;max-height:28svh!important;object-fit:contain!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-composer-actions{
+    display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;
+  }
+  body.zrydy-shell-page .stories-rail>.story-create.has-selection .story-composer-actions button{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:42px!important;margin:0!important;
+  }
   body.zrydy-shell-page .stories-empty{display:none!important}
-  /* Pull the digest heading and feed controls into a compact single section. */
-  body.zrydy-shell-page .zrydy-stories-first{display:block!important;margin:0!important;padding:0!important}
-  body.zrydy-shell-page .feed-heading{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:8px!important;margin:3px 2px 7px!important}
-  body.zrydy-shell-page .feed-heading h1{margin:0!important;font-size:19px!important}
+
+  /* Digest filters use one short row, with secondary feeds tucked away. */
+  body.zrydy-shell-page .zrydy-stories-first{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+  body.zrydy-shell-page .feed-heading{
+    display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+    gap:8px!important;margin:2px 1px 7px!important;
+  }
+  body.zrydy-shell-page .feed-heading h1{margin:0!important;font-size:19px!important;line-height:1.2!important}
   body.zrydy-shell-page .feed-heading>span{font-size:10px!important;white-space:nowrap!important}
-  body.zrydy-shell-page .digest-mode-form{display:flex!important;flex-direction:column!important;gap:7px!important;margin:0 0 8px!important}
-  body.zrydy-shell-page .feed-primary-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
-  body.zrydy-shell-page .feed-tab{min-width:0!important;min-height:36px!important;padding:6px 4px!important;font-size:12px!important}
+  body.zrydy-shell-page .digest-mode-form{display:flex!important;flex-direction:column!important;gap:7px!important;margin:0 0 5px!important}
+  body.zrydy-shell-page .feed-primary-tabs{
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+    width:100%!important;min-width:0!important;
+  }
+  body.zrydy-shell-page .feed-tab{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-width:0!important;min-height:38px!important;padding:6px 4px!important;
+    font-size:12px!important;white-space:nowrap!important;border-radius:11px!important;
+  }
   body.zrydy-shell-page .feed-more-menu{margin:0!important}
   body.zrydy-shell-page .feed-more-menu>summary{min-height:34px!important;padding:7px 10px!important;font-size:11px!important}
-  body.zrydy-shell-page .upload-note{margin:2px 2px 7px!important;font-size:10px!important;line-height:1.35!important}
-  /* Posts take the full available width. Actions move below the post rather
-     than stealing a permanent 56–62px column from the media and caption. */
+  body.zrydy-shell-page .upload-note{display:none!important}
+
+  /* Every post is a full-width vertical card; no action rail, no squeezed media. */
   body.zrydy-shell-page .zrydy-feed-layout .post-grid{
     display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-    gap:12px!important;width:100%!important;margin:0!important;padding:0!important;
+    align-items:stretch!important;gap:12px!important;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:0!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card{
-    display:flex!important;flex-direction:column!important;gap:0!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    box-sizing:border-box!important;grid-template-columns:minmax(0,1fr)!important;
     width:100%!important;max-width:100%!important;min-width:0!important;
-    margin:0!important;padding:0!important;overflow:hidden!important;border-radius:16px!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;border-radius:17px!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-main{
-    display:flex!important;flex-direction:column!important;gap:8px!important;
+    display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;
+    grid-column:1!important;grid-row:auto!important;box-sizing:border-box!important;
     width:100%!important;max-width:100%!important;min-width:0!important;
-    padding:12px!important;
+    gap:9px!important;padding:13px!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-header{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card .post-header{
+    display:flex!important;align-items:center!important;gap:9px!important;
+    flex-wrap:nowrap!important;width:100%!important;min-width:0!important;padding:0!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-header .post-avatar-link{flex:0 0 40px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-header .avatar{
+    display:block!important;width:40px!important;height:40px!important;min-width:40px!important;
+    border-radius:50%!important;object-fit:cover!important;
+  }
   body.zrydy-shell-page .zrydy-feed-layout .post-header .post-author{flex:1 1 auto!important;min-width:0!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-header time{flex:0 0 auto!important;font-size:10px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-caption{margin:0!important;font-size:14px!important;line-height:1.5!important;white-space:pre-wrap!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-header time{
+    flex:0 0 auto!important;max-width:72px!important;font-size:10px!important;white-space:nowrap!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-caption{
+    margin:0!important;font-size:14px!important;line-height:1.55!important;
+    white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  }
   body.zrydy-shell-page .zrydy-feed-layout .post-media{
-    display:block!important;width:100%!important;max-width:100%!important;
-    height:auto!important;max-height:min(68svh,620px)!important;
-    object-fit:contain!important;object-position:center!important;
-    margin:2px auto!important;border-radius:11px!important;background:#050713!important;
+    display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+    height:auto!important;max-height:64svh!important;object-fit:contain!important;
+    object-position:center!important;margin:2px auto!important;border-radius:12px!important;background:#050713!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-actions{
-    display:flex!important;flex-direction:row!important;align-items:center!important;
-    justify-content:space-around!important;flex-wrap:nowrap!important;gap:4px!important;
-    width:100%!important;min-width:0!important;max-width:100%!important;
-    min-height:0!important;margin:0!important;padding:7px 8px!important;
-    border:0!important;border-top:1px solid var(--zr-border,rgba(140,120,240,.2))!important;
+    position:relative!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    align-items:stretch!important;justify-content:stretch!important;gap:6px!important;
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    min-height:0!important;height:auto!important;margin:0!important;padding:9px 11px 11px!important;
+    border:0!important;border-top:1px solid rgba(145,125,235,.20)!important;
     border-left:0!important;border-radius:0!important;background:transparent!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-actions>form,
   body.zrydy-shell-page .zrydy-feed-layout .post-actions>a,
   body.zrydy-shell-page .zrydy-feed-layout .post-actions>button,
   body.zrydy-shell-page .zrydy-feed-layout .post-actions>.reaction-control{
-    display:flex!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;
-    width:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+    display:flex!important;flex:initial!important;align-items:stretch!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin:0!important;padding:0!important;border:0!important;background:transparent!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(form>button,a,button.reaction-toggle){
-    display:flex!important;flex-direction:row!important;align-items:center!important;
-    justify-content:center!important;gap:4px!important;width:100%!important;min-width:0!important;
-    min-height:38px!important;padding:5px 3px!important;border:0!important;
-    border-radius:9px!important;background:rgba(120,100,200,.09)!important;
-    color:inherit!important;font-size:11px!important;line-height:1.1!important;
+    display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+    gap:5px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+    min-height:40px!important;padding:5px 3px!important;border:1px solid rgba(145,124,255,.17)!important;
+    border-radius:10px!important;background:rgba(120,100,200,.09)!important;color:inherit!important;
+    font-size:11px!important;line-height:1.2!important;text-align:center!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>span{
+    display:inline-block!important;flex:0 0 auto!important;font-size:15px!important;line-height:1!important;
   }
   body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>small{
-    display:inline!important;font-size:10px!important;white-space:nowrap!important;
+    display:block!important;min-width:0!important;max-width:100%!important;
+    font-size:10px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>span{font-size:15px!important}
-  /* The AI remains reachable but becomes a compact helper, not a large overlay. */
+  body.zrydy-shell-page .zrydy-feed-layout .post-actions .reaction-control{position:relative!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-actions .reaction-picker{
+    position:absolute!important;top:auto!important;right:auto!important;left:0!important;bottom:calc(100% + 6px)!important;
+    z-index:1000!important;width:min(220px,76vw)!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .comments-panel{margin:0!important;min-width:0!important}
+  body.zrydy-shell-page .zrydy-feed-layout .comments-panel form{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:5px!important;
+    align-items:center!important;width:100%!important;min-width:0!important;padding:8px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .comments-panel form input{
+    width:100%!important;min-width:0!important;font-size:16px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .comments-panel form button{
+    min-width:0!important;min-height:40px!important;padding:6px 7px!important;font-size:11px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .empty-feed,
+  body.zrydy-shell-page .zrydy-feed-layout .caught-up{width:100%!important;max-width:100%!important;margin:0!important}
+
+  /* Compact floating assistant; it never takes width away from the feed. */
   body.zrydy-shell-page #mall-ai-widget{
-    right:10px!important;bottom:calc(84px + env(safe-area-inset-bottom))!important;
-    z-index:21000!important;
+    position:fixed!important;right:12px!important;bottom:calc(88px + env(safe-area-inset-bottom))!important;
+    z-index:40000!important;
   }
   body.zrydy-shell-page #mall-ai-launcher{
-    min-width:0!important;width:42px!important;height:42px!important;min-height:42px!important;
-    padding:0!important;border-radius:50%!important;font-size:0!important;gap:0!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+    padding:0!important;border-radius:50%!important;font-size:0!important;
   }
-  body.zrydy-shell-page #mall-ai-launcher span:first-child{font-size:19px!important}
+  body.zrydy-shell-page #mall-ai-launcher span:first-child{font-size:18px!important}
   body.zrydy-shell-page #mall-ai-launcher span:last-child{display:none!important}
-  body.zrydy-shell-page #mall-ai-panel{width:min(360px,calc(100vw - 20px))!important;max-height:65svh!important}
-  /* Put the feature menu on the top header row, not over the story/feed content. */
-  body.zrydy-shell-page .zrydy-mobile-feature-menu{
-    top:calc(7px + env(safe-area-inset-top))!important;right:10px!important;z-index:1300!important;
+  body.zrydy-shell-page #mall-ai-panel{
+    position:absolute!important;right:0!important;bottom:calc(100% + 8px)!important;
+    width:min(340px,calc(100vw - 24px))!important;max-height:58svh!important;overflow:auto!important;
   }
-  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary{min-width:40px!important;min-height:38px!important;padding:6px 9px!important}
-  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary small{display:none!important}
-  body.zrydy-shell-page .zrydy-mobile-feature-menu .zrydy-mobile-feature-panel{max-height:70svh!important}
-  body.zrydy-shell-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
 }
-@media(max-width:380px){
-  body.zrydy-shell-page .zrydy-feed-layout{padding-inline:7px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-main{padding:10px!important}
-  body.zrydy-shell-page .zrydy-feed-layout .post-actions{gap:2px!important;padding-inline:5px!important}
+@media (max-width:380px){
+  body.zrydy-shell-page .zrydy-feed-layout{padding-inline:9px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-actions{gap:4px!important;padding-inline:8px!important}
   body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button)>small{font-size:9px!important}
+  body.zrydy-shell-page .zrydy-feed-layout .post-actions :is(a,button){gap:3px!important;font-size:10px!important}
+}
+@media (prefers-reduced-motion:reduce){
+  body.zrydy-shell-page *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
