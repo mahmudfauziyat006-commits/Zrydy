@@ -2123,15 +2123,15 @@ def mall_ai_resolve():
         return jsonify({
             'kind': 'chat',
             'message': (
-                'Absolutely! 🙌 Here are 7 ideas you can turn into posts or short videos:\\n'
-                '1. Quick tip: teach one useful thing in 30–60 seconds.\\n'
-                '2. Behind the scenes: show how you work, create, or prepare.\\n'
-                '3. Myth vs. fact: correct a common misunderstanding in your niche.\\n'
-                '4. Before and after: share a transformation or progress story.\\n'
-                '5. Three mistakes: explain what beginners should avoid.\\n'
-                '6. Storytime: share a lesson you learned from a real experience.\\n'
-                '7. Ask your audience: post a question people will want to answer.\\n\\n'
-                'A hook you can try: “I wish more people knew this about [your topic]…”\\n'
+                'Absolutely! 🙌 Here are 7 ideas you can turn into posts or short videos:\n'
+                '1. Quick tip: teach one useful thing in 30–60 seconds.\n'
+                '2. Behind the scenes: show how you work, create, or prepare.\n'
+                '3. Myth vs. fact: correct a common misunderstanding in your niche.\n'
+                '4. Before and after: share a transformation or progress story.\n'
+                '5. Three mistakes: explain what beginners should avoid.\n'
+                '6. Storytime: share a lesson you learned from a real experience.\n'
+                '7. Ask your audience: post a question people will want to answer.\n\n'
+                'A hook you can try: “I wish more people knew this about [your topic]…”\n'
                 'Tell me your niche—such as fashion, food, tech, business, comedy, or education—and '
                 'I’ll make 10 tailored ideas with hooks and captions.'
             ),
