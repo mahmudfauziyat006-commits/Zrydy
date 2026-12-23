@@ -1,0 +1,85 @@
+/* Zrydy mobile page-layout rebuild v1.
+   A single restrained mobile system for content pages; desktop layout is untouched. */
+@media (max-width:760px){
+  :root{--zr-page-gutter:14px;--zr-page-surface:var(--zr-mobile-surface,rgba(13,17,44,.96))}
+  body.zrydy-shell-page .zrydy-topbar,
+  body.zrydy-shell-page>.topbar{position:sticky;top:0;z-index:1100}
+  body.zrydy-shell-page :is(.creator-studio,.settings-page,.settings-layout,.profile-layout,.me-page,.messages-page,.inbox-page,.search-page,.directory-page,.admin-workspace){
+    box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-inline:auto;padding-inline:var(--zr-page-gutter)
+  }
+  body.zrydy-shell-page .creator-studio{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px;padding-bottom:24px}
+  body.zrydy-shell-page .creator-studio-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  body.zrydy-shell-page .creator-studio-heading>div{flex:1 1 100%;min-width:0}
+  body.zrydy-shell-page .creator-studio-heading h1{font-size:clamp(1.55rem,7vw,2.15rem);line-height:1.12;margin-block:4px 8px}
+  body.zrydy-shell-page .create-post-card{width:100%;max-width:100%;min-width:0;padding:clamp(14px,4vw,20px);border-radius:18px}
+  body.zrydy-shell-page .create-post-card form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+  body.zrydy-shell-page .create-post-card :is(textarea,input:not([type=checkbox]):not([type=radio]),select){box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;font-size:16px}
+  body.zrydy-shell-page .create-post-card textarea{min-height:132px;resize:vertical}
+  body.zrydy-shell-page .creator-caption-tools,
+  body.zrydy-shell-page .creator-media-actions,
+  body.zrydy-shell-page .creator-edit-toolbar,
+  body.zrydy-shell-page .creator-adjustments,
+  body.zrydy-shell-page .creator-slideshow-settings,
+  body.zrydy-shell-page .creator-overlay-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+  body.zrydy-shell-page .creator-media-actions>*{min-width:0}
+  body.zrydy-shell-page .creator-media-choice-label,
+  body.zrydy-shell-page .creator-media-choice-button,
+  body.zrydy-shell-page .create-post-card button,
+  body.zrydy-shell-page .creator-studio-heading>.outline-link{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  body.zrydy-shell-page .creator-preview,
+  body.zrydy-shell-page .creator-canvas-stage,
+  body.zrydy-shell-page .creator-slideshow-tools{width:100%;max-width:100%;min-width:0}
+  body.zrydy-shell-page .creator-canvas-stage{overflow:hidden;border-radius:14px}
+  body.zrydy-shell-page .creator-canvas-stage :is(img,video,canvas){display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
+  body.zrydy-shell-page .creator-tool-group{min-width:0}
+  body.zrydy-shell-page .creator-tool-group>summary{min-height:46px;display:flex;align-items:center}
+  body.zrydy-shell-page .creator-tool-group>section{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  body.zrydy-shell-page .zrydy-quick-composer{margin:10px var(--zr-page-gutter) 14px;width:auto;max-width:none}
+  body.zrydy-shell-page .quick-composer-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  body.zrydy-shell-page .quick-composer-actions>a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:7px 5px;text-align:center;overflow-wrap:anywhere}
+  body.zrydy-shell-page .stories-section{margin-inline:var(--zr-page-gutter);width:auto;max-width:none}
+  body.zrydy-shell-page .stories-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:5px}
+  body.zrydy-shell-page .stories-rail{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 1px 12px}
+  body.zrydy-shell-page .settings-content,
+  body.zrydy-shell-page .profile-layout,
+  body.zrydy-shell-page .me-profile-card,
+  body.zrydy-shell-page .message-panel,
+  body.zrydy-shell-page .inbox-panel,
+  body.zrydy-shell-page .search-results,
+  body.zrydy-shell-page .search-container{box-sizing:border-box;width:100%;max-width:100%;min-width:0}
+  body.zrydy-shell-page .settings-content{padding:clamp(13px,4vw,20px);border-radius:17px}
+  body.zrydy-shell-page .settings-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px}
+  body.zrydy-shell-page .settings-content button,
+  body.zrydy-shell-page .settings-content a.outline-link{min-height:42px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  body.zrydy-shell-page .profile-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+  body.zrydy-shell-page .profile-layout>*{min-width:0;max-width:100%}
+  body.zrydy-shell-page .profile-layout :is(input,select,textarea){width:100%;max-width:100%;min-width:0;font-size:16px}
+  body.zrydy-shell-page .profile-layout :is(button,a){max-width:100%;overflow-wrap:anywhere}
+  body.zrydy-shell-page .message-panel,
+  body.zrydy-shell-page .inbox-panel{min-height:0;height:auto;max-height:none}
+  body.zrydy-shell-page .message-list,
+  body.zrydy-shell-page .conversation-list{max-height:min(58svh,560px);overflow-y:auto;overscroll-behavior:contain}
+  body.zrydy-shell-page .message-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end}
+  body.zrydy-shell-page .message-composer textarea{min-width:0;width:100%;font-size:16px}
+  body.zrydy-shell-page .message-composer button{min-width:48px;min-height:46px}
+  body.zrydy-shell-page .search-form{width:100%;max-width:100%;min-width:0}
+  body.zrydy-shell-page .search-form input{min-width:0;width:100%;font-size:16px}
+  body.zrydy-shell-page :is(.search-filters,.search-tabs,.directory-filters){display:flex;flex-wrap:wrap;gap:7px;max-width:100%}
+  body.zrydy-shell-page :is(.search-filters,.search-tabs,.directory-filters)>*{min-width:0;max-width:100%}
+  body.zrydy-shell-page .admin-workspace{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  body.zrydy-shell-page :is(.card,.panel,.settings-content,.message-panel,.inbox-panel){overflow-wrap:anywhere}
+  body.zrydy-shell-page :is(button,a,input,select,textarea,[role=button]){scroll-margin-block:110px}
+}
+@media(max-width:420px){
+  body.zrydy-shell-page .creator-caption-tools,
+  body.zrydy-shell-page .creator-media-actions,
+  body.zrydy-shell-page .creator-edit-toolbar,
+  body.zrydy-shell-page .creator-adjustments,
+  body.zrydy-shell-page .creator-slideshow-settings,
+  body.zrydy-shell-page .creator-overlay-fields{grid-template-columns:minmax(0,1fr)}
+  body.zrydy-shell-page .quick-composer-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.zrydy-shell-page .create-post-card{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.zrydy-shell-page *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
