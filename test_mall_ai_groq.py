@@ -28,9 +28,12 @@ def test_open_ended_chat_uses_groq_without_sending_account_context(monkeypatch):
     assert response.get_json()['kind'] == 'chat'
     assert 'practical plan' in response.get_json()['message']
     assert captured['json']['messages'][-1] == {'role': 'user', 'content': 'Can you help me plan a business launch?'}
-    assert len(captured['json']['messages']) == 2
+    assert captured['json']['messages'][0]['role'] == 'system'
+    assert 'VERIFIED ZRYDY PRODUCT REFERENCE' in captured['json']['messages'][0]['content']
+    assert 'Report account' in captured['json']['messages'][0]['content']
+    assert len(captured['json']['messages']) >= 2
     assert captured['json']['model'] == 'openai/gpt-oss-120b'
-    assert captured['json']['max_tokens'] <= 350
+    assert captured['json']['max_tokens'] <= 600
 
 
 def test_groq_failure_uses_local_fallback(monkeypatch):
@@ -96,7 +99,7 @@ def test_mall_ai_widget_refreshes_csrf_token_before_post(monkeypatch):
 def test_content_ideas_are_useful_when_groq_is_unavailable(monkeypatch):
     app_module.app.config['TESTING'] = True
     monkeypatch.delenv('GROQ_API_KEY', raising=False)
-    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query: None)
+    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query, history=None: None)
 
     with app_module.app.test_client() as client:
         response = client.post(
@@ -118,7 +121,7 @@ def test_content_ideas_are_useful_when_groq_is_unavailable(monkeypatch):
 
 def test_what_should_i_post_returns_ideas_without_search(monkeypatch):
     app_module.app.config['TESTING'] = True
-    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query: None)
+    monkeypatch.setattr(app_module, 'generate_mall_ai_reply', lambda query, history=None: None)
 
     with app_module.app.test_client() as client:
         response = client.post(
@@ -263,3 +266,101 @@ def test_password_help_without_a_password_value_still_works(monkeypatch):
 
     assert response.status_code == 200
     assert 'Settings' in response.get_json()['message']
+
+
+
+def test_groq_receives_recent_conversation_context_from_server_storage(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs)
+        return FakeGroqResponse()
+
+    monkeypatch.setattr(app_module.httpx, 'post', fake_post)
+    with app_module.app.test_client() as client:
+        first = client.post(
+            '/mall-ai/resolve',
+            json={'query': "I'm preparing to open a small bakery and need a launch plan."},
+        )
+        assert first.status_code == 200
+        second = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'Can you break that into three practical steps?'},
+        )
+        assert second.status_code == 200
+
+        with client.session_transaction() as stored_session:
+            assert 'mall_ai_history_key' in stored_session
+            assert 'mall_ai_history' not in stored_session
+            assert 'mall_ai_history_text' not in stored_session
+
+    assert len(calls) == 2
+    messages = calls[1]['json']['messages']
+    assert messages[-1] == {'role': 'user', 'content': 'Can you break that into three practical steps?'}
+    assert {'role': 'user', 'content': "I'm preparing to open a small bakery and need a launch plan."} in messages
+    assert {'role': 'assistant', 'content': 'Here is a practical plan: start with your audience, offer, and launch message.'} in messages
+
+
+def test_sensitive_user_input_is_not_saved_to_conversation_history(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+
+    def unexpected_post(*args, **kwargs):
+        raise AssertionError('Sensitive user input must not reach the provider')
+
+    monkeypatch.setattr(app_module.httpx, 'post', unexpected_post)
+    with app_module.app.test_client() as client:
+        before = app_module.fetch_scalar('SELECT COUNT(*) FROM mall_ai_history') or 0
+        response = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'My email is private.person@example.com; can you help me?'},
+        )
+        after = app_module.fetch_scalar('SELECT COUNT(*) FROM mall_ai_history') or 0
+
+    assert response.status_code == 200
+    assert after == before
+    assert 'For your privacy' in response.get_json()['message']
+
+
+def test_conversation_history_is_separated_when_account_session_changes(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs)
+        return FakeGroqResponse()
+
+    monkeypatch.setattr(app_module.httpx, 'post', fake_post)
+    with app_module.app.test_client() as client:
+        client.post('/mall-ai/resolve', json={'query': 'I am planning a small bakery launch.'})
+        with client.session_transaction() as stored_session:
+            guest_key = stored_session['mall_ai_history_key']
+            stored_session['user_id'] = 987654
+        client.post('/mall-ai/resolve', json={'query': 'Can you make that plan shorter?'})
+        with client.session_transaction() as stored_session:
+            assert stored_session['mall_ai_history_key'] != guest_key
+
+    second_messages = calls[1]['json']['messages']
+    assert second_messages[-1]['content'] == 'Can you make that plan shorter?'
+    assert all('I am planning a small bakery launch.' not in item['content'] for item in second_messages)
+
+
+def test_conversation_history_is_bounded_to_three_turns(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+    monkeypatch.setattr(app_module.httpx, 'post', lambda *args, **kwargs: FakeGroqResponse())
+    with app_module.app.test_client() as client:
+        for number in range(5):
+            client.post('/mall-ai/resolve', json={'query': f'Help me plan task number {number} in detail.'})
+        with client.session_transaction() as stored_session:
+            key = stored_session['mall_ai_history_key']
+        rows = app_module.get_db().execute(
+            'SELECT role, content FROM mall_ai_history WHERE conversation_key = ? ORDER BY id',
+            (key,),
+        ).fetchall()
+
+    assert len(rows) == 6
+    assert rows[-1]['content'] == 'Here is a practical plan: start with your audience, offer, and launch message.'
