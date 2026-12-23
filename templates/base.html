@@ -316,10 +316,5 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 {% endif %}
 
 
-<!-- Final shell layer intentionally loads after all legacy and feature styles. -->
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-shell-rebuild.css', v='20261223-shell-rebuild-v2') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-navigation-v2.css', v='20261223-mobile-navigation-v2') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-page-layouts-v1.css', v='20261223-mobile-page-layouts-v1') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-dock-canonical.css', v='20261223-canonical-dock-v1') }}">
-
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-feed-rebuild.css', v='20261223-feed-compact-v2') }}">
+<!-- One canonical mobile system replaces the accumulated legacy mobile overrides. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-world-class.css', v='20261223-world-class-v1') }}">
