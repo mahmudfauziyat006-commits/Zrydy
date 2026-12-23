@@ -130,3 +130,25 @@ def test_what_should_i_post_returns_ideas_without_search(monkeypatch):
     assert result['kind'] == 'chat'
     assert 'Quick tip' in result['message']
     assert 'url' not in result
+
+
+
+def test_content_ideas_use_groq_when_provider_is_available(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setattr(
+        app_module,
+        'generate_mall_ai_reply',
+        lambda query: 'For fashion: create a 3-look styling challenge and show how to style one item three ways.',
+    )
+
+    with app_module.app.test_client() as client:
+        response = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'Give me content ideas for fashion'},
+        )
+
+    assert response.status_code == 200
+    result = response.get_json()
+    assert result['kind'] == 'chat'
+    assert '3-look styling challenge' in result['message']
+    assert '7 ideas you can turn' not in result['message']
