@@ -56,6 +56,7 @@ def mobile_app(tmp_path_factory):
             process.wait(timeout=5)
 
 
+# A module-scoped test server is shared by both browser journeys; use unique handles.
 def create_account(page, base_url, username="mobile_layout_tester"):
     page.goto(f"{base_url}/signup")
     page.locator("#full_name").fill("Mobile Layout Tester")
