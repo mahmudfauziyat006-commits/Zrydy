@@ -90,4 +90,5 @@ jobs:
         run: |
           python -m pytest -q \
             test_release_candidate_journey.py \
-            test_mall_ai_groq.py
+            test_mall_ai_groq.py \
+            test_report_target_validation.py
