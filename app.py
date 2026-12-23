@@ -1947,6 +1947,14 @@ def global_search():
     return render_template('search.html', query=query, people=people, posts=posts)
 
 
+@app.get('/mall-ai/csrf-token')
+def mall_ai_csrf_token():
+    """Return a fresh CSRF token for the in-app AI widget."""
+    response = jsonify({'csrf_token': csrf_token()})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 def generate_mall_ai_reply(query):
     """Ask Groq for a concise reply without sending private account context."""
     api_key = os.environ.get('GROQ_API_KEY', '').strip()
