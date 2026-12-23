@@ -15,8 +15,7 @@ def clients(tmp_path):
     app.config["AUTH_RATE_LIMITS_ENABLED"] = False
     init_db()
     try:
-        with app.test_client() as first, app.test_client() as second:
-            yield first, second
+        yield app.test_client(), app.test_client()
     finally:
         app.config["TESTING"] = previous["testing"]
         app.config["DATABASE"] = previous["database"]
