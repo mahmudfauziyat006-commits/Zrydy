@@ -370,3 +370,81 @@ def test_conversation_history_is_bounded_to_three_turns(monkeypatch):
 
     assert len(rows) == 6
     assert rows[-1]['content'] == 'Here is a practical plan: start with your audience, offer, and launch message.'
+
+
+
+def test_jokes_and_compliments_use_conversation_context_instead_of_repeating_canned_text(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+    calls = []
+    replies = [
+        'Why did the bicycle fall over? It was two-tired. 😄',
+        'What do you call a sleeping bull? A bulldozer. 😂',
+        'Glad you liked it! I have a few more where that came from.',
+    ]
+
+    class SequenceResponse:
+        def __init__(self, content):
+            self.content = content
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {'choices': [{'message': {'content': self.content}}]}
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs)
+        return SequenceResponse(replies[len(calls) - 1])
+
+    monkeypatch.setattr(app_module.httpx, 'post', fake_post)
+    with app_module.app.test_client() as client:
+        first = client.post('/mall-ai/resolve', json={'query': 'Crack me a joke'})
+        second = client.post('/mall-ai/resolve', json={'query': 'Crack another one'})
+        third = client.post('/mall-ai/resolve', json={'query': 'Nice joke, I must say'})
+
+    assert first.get_json()['message'] == replies[0]
+    assert second.get_json()['message'] == replies[1]
+    assert third.get_json()['message'] == replies[2]
+    assert len(calls) == 3
+
+    second_messages = calls[1]['json']['messages']
+    assert {'role': 'assistant', 'content': replies[0]} in second_messages
+    assert 'avoid reusing any joke already told' in second_messages[0]['content']
+
+    third_messages = calls[2]['json']['messages']
+    assert {'role': 'assistant', 'content': replies[1]} in third_messages
+    assert third_messages[-1] == {'role': 'user', 'content': 'Nice joke, I must say'}
+    assert all('Why did the developer go broke?' not in item['content'] for item in third_messages)
+
+
+def test_social_followups_after_first_turn_are_not_replaced_by_canned_greetings(monkeypatch):
+    app_module.app.config['TESTING'] = True
+    monkeypatch.setenv('GROQ_API_KEY', 'test-key-only')
+    calls = []
+
+    class SocialResponse:
+        def __init__(self, message):
+            self.message = message
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {'choices': [{'message': {'content': self.message}}]}
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs)
+        return SocialResponse('That made me smile. What are you up to?')
+
+    monkeypatch.setattr(app_module.httpx, 'post', fake_post)
+    with app_module.app.test_client() as client:
+        first = client.post('/mall-ai/resolve', json={'query': 'Hey, what is up?'})
+        second = client.post('/mall-ai/resolve', json={'query': 'Nice, thanks!'})
+        third = client.post('/mall-ai/resolve', json={'query': 'How are you doing now?'})
+
+    assert 'Good to see you' in first.get_json()['message']
+    assert second.get_json()['message'] == 'That made me smile. What are you up to?'
+    assert third.get_json()['message'] == 'That made me smile. What are you up to?'
+    assert len(calls) == 2
+    assert {'role': 'assistant', 'content': 'That made me smile. What are you up to?'} in calls[1]['json']['messages']

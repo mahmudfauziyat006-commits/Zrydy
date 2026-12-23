@@ -2173,6 +2173,9 @@ def generate_mall_ai_reply(query, history=None):
         'Be natural, warm, respectful, and conversational—not robotic, excessively excited, '
         'overly familiar, or repetitive. Do not restart with a greeting on every turn. '
         'Use clear everyday English. Give a useful answer before offering a follow-up. '
+        'Respond to social conversation as conversation: acknowledge compliments, react to humour, '
+        'and keep the exchange moving naturally instead of repeating a previous answer. '
+        'When asked for another joke, use the recent history to avoid reusing any joke already told. '
         'For how-to questions, provide practical ordered steps. For advice, tailor the advice '
         'to details the user has already shared in this conversation. If an essential detail '
         'is missing, ask one focused question rather than guessing. Never answer a specific '
@@ -2404,18 +2407,21 @@ def mall_ai_resolve():
             'message': 'I can help you get there. Which part of Zrydy are you trying to open? For example, Settings, Messages, your profile, or the business area.',
         })
 
+    # Load recent context before local greeting shortcuts so follow-up conversation
+    # (compliments, jokes, thanks, and short replies) is not reset to canned text.
+    conversation_history = mall_ai_load_history()
+
+    # Friendly first-turn greeting; subsequent social turns go through the model with context.
     # Friendly, lightweight conversational responses; these do not trigger search.
-    if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
+    if not conversation_history and re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
         return jsonify({
             'kind': 'chat',
             'message': 'Hey! 😊 Good to see you. What would you like to do today? We can chat, work through a question, or find the right place in Zrydy.',
         })
-    if re.search(r'\b(how\s+are\s+you|how\s+is\s+it\s+going|how\s+you\s+doing)\b', normalized):
+    if not conversation_history and re.search(r'\b(how\s+are\s+you|how\s+is\s+it\s+going|how\s+you\s+doing)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'I’m doing well, thanks for asking! 😊 I’m right here and ready to help. How’s your day going?'})
-    if re.search(r'\b(thanks|thank\s+you|thx|cheers)\b', normalized):
+    if not conversation_history and re.search(r'\b(thanks|thank\s+you|thx|cheers)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Anytime! 🙌 I’ve got you. What else can I help with?'})
-    if re.search(r'\b(joke|make\s+me\s+laugh)\b', normalized):
-        return jsonify({'kind': 'chat', 'message': 'Why did the developer go broke? Because they used up all their cache. 😂 Want another one?'})
     if re.search(r'\b(what\s+is\s+zrydy|tell\s+me\s+about\s+zrydy)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'Zrydy is a place to connect, share stories and videos, chat, discover communities, and explore opportunities through business, jobs and the marketplace. Think social life and useful opportunities in one place.'})
     if re.search(r'\b(what\s+is\s+(?:a\s+)?business\s+profile|business\s+profile\s+meaning)\b', normalized):
@@ -2435,7 +2441,7 @@ def mall_ai_resolve():
     if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
 
-    ai_reply = generate_mall_ai_reply(query, history=mall_ai_load_history())
+    ai_reply = generate_mall_ai_reply(query, history=conversation_history)
     if ai_reply:
         return jsonify({'kind': 'chat', 'message': ai_reply})
 

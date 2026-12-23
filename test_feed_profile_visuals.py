@@ -65,17 +65,14 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
     admin_menu_html = client.get('/dashboard').get_data(as_text=True)
     assert "Admin Console" in admin_menu_html
 
-    mobile_shell_match = re.search(
-        r'<style id="zrydy-mobile-dock-layout">(.*?)</style>',
-        profile_html,
-        re.DOTALL,
-    )
-    assert mobile_shell_match, "Shared mobile layout styles must be present on profile pages"
+    assert 'zrydy-mobile-v4.css' in feed_html
+    assert 'zrydy-mobile-v4.css' in profile_html
 
     base_stylesheet = Path('static/style.css').read_text(encoding='utf-8')
     futuristic_stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
     visual_stylesheet = Path('static/feed-profile-visual-fix.css').read_text(encoding='utf-8')
-    mobile_feed_stylesheet = Path('static/zrydy-mobile-world-class.css').read_text(encoding='utf-8')
+    mobile_feed_stylesheet = Path('static/zrydy-mobile-v4.css').read_text(encoding='utf-8')
+    mobile_shell_script = Path('static/zrydy-mobile-shell.js').read_text(encoding='utf-8')
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -86,6 +83,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         page.add_style_tag(content=futuristic_stylesheet)
         page.add_style_tag(content=visual_stylesheet)
         page.add_style_tag(content=mobile_feed_stylesheet)
+        page.add_script_tag(content=mobile_shell_script)
 
         card = page.locator('.zrydy-post-card').first
         actions = card.locator(':scope > .post-actions')
@@ -134,7 +132,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
             story_form = page.locator('.stories-rail > .story-create')
             if story_form.count():
                 story_box = story_form.bounding_box()
-                assert story_box and story_box['width'] <= 70
+                assert story_box and story_box['width'] <= 80
                 assert not story_form.locator('.story-caption-input').is_visible()
                 assert not story_form.locator('.story-creator-tools').is_visible()
                 assert not story_form.locator('.story-composer-actions').is_visible()
@@ -155,7 +153,8 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         profile_page.add_style_tag(content=base_stylesheet)
         profile_page.add_style_tag(content=futuristic_stylesheet)
         profile_page.add_style_tag(content=visual_stylesheet)
-        profile_page.add_style_tag(content=mobile_shell_match.group(1))
+        profile_page.add_style_tag(content=mobile_feed_stylesheet)
+        profile_page.add_script_tag(content=mobile_shell_script)
         profile_page.locator('body').evaluate(
             "(el) => { el.classList.remove('dark-mode'); el.classList.add('light-mode'); }"
         )
@@ -206,7 +205,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         )
         admin_page.add_style_tag(content=base_stylesheet)
         admin_page.add_style_tag(content=futuristic_stylesheet)
-        admin_page.add_style_tag(content=mobile_shell_match.group(1))
+        admin_page.add_style_tag(content=mobile_feed_stylesheet)
         for width in (320, 360, 390, 430):
             admin_page.set_viewport_size({'width': width, 'height': 844})
             admin_page.wait_for_timeout(15)
@@ -225,7 +224,8 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
         settings_page.set_content(settings_html, wait_until='domcontentloaded')
         settings_page.add_style_tag(content=base_stylesheet)
         settings_page.add_style_tag(content=futuristic_stylesheet)
-        settings_page.add_style_tag(content=mobile_shell_match.group(1))
+        settings_page.add_style_tag(content=mobile_feed_stylesheet)
+        settings_page.add_script_tag(content=mobile_shell_script)
         for width in (320, 360, 375, 390, 414, 430):
             settings_page.set_viewport_size({'width': width, 'height': 844})
             settings_page.wait_for_timeout(15)

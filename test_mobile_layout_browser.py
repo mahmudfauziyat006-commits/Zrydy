@@ -56,11 +56,12 @@ def mobile_app(tmp_path_factory):
             process.wait(timeout=5)
 
 
-def create_account(page, base_url):
+# A module-scoped test server is shared by both browser journeys; use unique handles.
+def create_account(page, base_url, username="mobile_layout_tester"):
     page.goto(f"{base_url}/signup")
     page.locator("#full_name").fill("Mobile Layout Tester")
-    page.locator("#username").fill("mobile_layout_tester")
-    page.locator("#email").fill("mobile-layout@example.test")
+    page.locator("#username").fill(username)
+    page.locator("#email").fill(f"{username}@example.test")
     page.locator("#password").fill("MobileLayoutTest123!")
     page.locator("#confirm_password").fill("MobileLayoutTest123!")
     page.locator('input[name="accept_terms"]').check()
@@ -203,5 +204,91 @@ def test_authenticated_mobile_pages_do_not_overflow_or_cover_the_navigation(mobi
                 assert geometry["body"] <= geometry["viewport"], (path, geometry)
                 assert geometry["dockWithinViewport"], (path, geometry)
                 assert not geometry["aiDockOverlap"], (path, geometry)
+
+        browser.close()
+
+
+
+def test_mobile_v4_shell_has_one_aligned_header_and_bottom_navigation(mobile_app):
+    from playwright.sync_api import sync_playwright
+
+    base_url = mobile_app
+    pages = (
+        "/dashboard",
+        "/create-post",
+        "/messages",
+        "/profile",
+        "/settings?section=appearance",
+        "/me",
+        "/friends",
+    )
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(
+            viewport={"width": 375, "height": 812},
+            is_mobile=True,
+            has_touch=True,
+            device_scale_factor=1,
+        )
+        create_account(page, base_url, username="mobile_layout_tester_v4")
+
+        for width in (320, 360, 375, 390, 430):
+            page.set_viewport_size({"width": width, "height": 812})
+            for path in pages:
+                response = page.goto(f"{base_url}{path}")
+                assert response is not None and response.status == 200, path
+                assert page.locator('link[href*="zrydy-mobile-v4.css"]').count() == 1, path
+
+                layout = page.evaluate("""() => {
+                    const header = document.querySelector('.topbar');
+                    const menu = document.querySelector('.zrydy-mobile-feature-menu');
+                    const menuButton = menu?.querySelector(':scope > summary');
+                    const dock = document.querySelector('.zrydy-mobile-dock');
+                    const create = dock?.querySelector('.dock-create');
+                    const search = header?.querySelector('.search-form');
+                    const feed = document.querySelector('.zrydy-feed-layout');
+                    const storyRail = document.querySelector('.stories-rail');
+                    const dockRect = dock?.getBoundingClientRect();
+                    const createRect = create?.getBoundingClientRect();
+                    const menuRect = menuButton?.getBoundingClientRect();
+                    const headerRect = header?.getBoundingClientRect();
+                    return {
+                        viewport: window.innerWidth,
+                        documentWidth: document.documentElement.scrollWidth,
+                        bodyWidth: document.body.scrollWidth,
+                        headerFound: Boolean(header),
+                        headerHeight: headerRect?.height || 0,
+                        menuInsideHeader: Boolean(menu && header && menu.parentElement === header),
+                        menuVisible: Boolean(menuRect && menuRect.width > 0 && menuRect.height > 0),
+                        menuInsideHeaderBounds: Boolean(menuRect && headerRect
+                            && menuRect.left >= headerRect.left
+                            && menuRect.right <= headerRect.right
+                            && menuRect.top >= headerRect.top
+                            && menuRect.bottom <= headerRect.bottom),
+                        searchVisible: Boolean(search && getComputedStyle(search).display !== 'none'),
+                        dockVisible: Boolean(dock && getComputedStyle(dock).display !== 'none'),
+                        dockCount: dock?.querySelectorAll(':scope > .dock-item').length || 0,
+                        dockBoundsValid: Boolean(dockRect && dockRect.left >= 0
+                            && dockRect.right <= window.innerWidth && dockRect.height >= 60),
+                        createCentered: Boolean(dockRect && createRect
+                            && Math.abs((createRect.left + createRect.right) / 2
+                                - (dockRect.left + dockRect.right) / 2) <= 16),
+                        feedColumns: feed ? getComputedStyle(feed).gridTemplateColumns : null,
+                        storyRailScrolls: storyRail
+                            ? getComputedStyle(storyRail).overflowX === 'auto' : true
+                    };
+                }""")
+
+                assert layout["documentWidth"] <= layout["viewport"], (path, layout)
+                assert layout["bodyWidth"] <= layout["viewport"], (path, layout)
+                assert layout["headerFound"], (path, layout)
+                assert layout["menuInsideHeader"], (path, layout)
+                assert layout["menuVisible"] and layout["menuInsideHeaderBounds"], (path, layout)
+                assert layout["dockVisible"] and layout["dockCount"] == 5, (path, layout)
+                assert layout["dockBoundsValid"] and layout["createCentered"], (path, layout)
+                if path == "/dashboard":
+                    assert layout["searchVisible"], layout
+                    assert layout["storyRailScrolls"], layout
+                    assert len(layout["feedColumns"].split()) == 1, layout
 
         browser.close()
