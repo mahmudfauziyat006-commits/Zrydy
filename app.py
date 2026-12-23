@@ -35,6 +35,7 @@ _postgres_pool_pid = None
 _postgres_pool_lock = threading.Lock()
 
 import re
+import httpx
 
 def is_strong_password(password):
     if not password or len(password) < 8:
@@ -1941,9 +1942,46 @@ def global_search():
     return render_template('search.html', query=query, people=people, posts=posts)
 
 
+def generate_mall_ai_reply(query):
+    """Ask Groq for a concise reply without sending private account context."""
+    api_key = os.environ.get('GROQ_API_KEY', '').strip()
+    if not api_key:
+        return None
+    try:
+        response = httpx.post(
+            'https://api.groq.com/openai/v1/chat/completions',
+            headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
+            json={
+                'model': os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+                'messages': [
+                    {'role': 'system', 'content': (
+                        'You are Zrydy AI, the friendly, helpful guide inside the Zrydy social and business app. '
+                        'Be conversational, warm, practical, concise, and easy to understand. '
+                        'Help with general questions and explain how to use Zrydy. '
+                        'Never claim you performed an action, accessed an account, or searched unless the app did so. '
+                        'Do not ask for passwords, API keys, payment details, or private personal information. '
+                        'Do not invent Zrydy features; if unsure, say so and offer a safe next step. '
+                        'Navigation and search are handled separately; answer the user rather than creating links. '
+                        'Use short paragraphs and a helpful tip or follow-up question when appropriate.'
+                    )},
+                    {'role': 'user', 'content': query},
+                ],
+                'temperature': 0.65,
+                'max_tokens': 350,
+            },
+            timeout=httpx.Timeout(8.0, connect=3.0),
+        )
+        response.raise_for_status()
+        data = response.json()
+        message = str(data['choices'][0]['message']['content'] or '').strip()
+        return message[:1800] or None
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+        app.logger.warning('Zrydy AI provider request failed; using local fallback.')
+        return None
+
 @app.route('/mall-ai/resolve', methods=['POST'])
 def mall_ai_resolve():
-    """A privacy-conscious in-app navigation helper with no third-party AI calls."""
+    """Navigation/search helper with optional private-context-free Groq chat."""
     payload = request.get_json(silent=True) or {}
     query = str(payload.get('query', '')).strip()[:120]
     if not query:
@@ -2060,6 +2098,10 @@ def mall_ai_resolve():
 
     if re.search(r'\b(how\s+can\s+i\s+get\s+more\s+customers|how\s+do\s+i\s+promote\s+my\s+business|grow\s+my\s+business|business\s+marketing\s+tips)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'A good start is to complete your business profile, clearly list what you offer, add a useful location and contact method, and share helpful updates consistently. Reply quickly to enquiries and ask satisfied customers to share your page. I can also help you open your business profile or search the business directory.'})
+
+    ai_reply = generate_mall_ai_reply(query)
+    if ai_reply:
+        return jsonify({'kind': 'chat', 'message': ai_reply})
 
     return jsonify({
         'kind': 'chat',
