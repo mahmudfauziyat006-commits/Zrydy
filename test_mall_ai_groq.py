@@ -44,7 +44,7 @@ def test_groq_failure_uses_local_fallback(monkeypatch):
         response = client.post('/mall-ai/resolve', json={'query': 'Can you help me plan a business launch?'})
     assert response.status_code == 200
     assert response.get_json()['kind'] == 'chat'
-    assert 'I’m listening' in response.get_json()['message']
+    assert 'I’m here to help' in response.get_json()['message']
 
 
 def test_explicit_search_stays_local_and_does_not_call_groq(monkeypatch):
