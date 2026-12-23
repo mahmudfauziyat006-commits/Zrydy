@@ -75,7 +75,7 @@ def test_feed_reactions_and_profile_light_mode_are_readable(tmp_path):
     base_stylesheet = Path('static/style.css').read_text(encoding='utf-8')
     futuristic_stylesheet = Path('static/zrydy-futuristic.css').read_text(encoding='utf-8')
     visual_stylesheet = Path('static/feed-profile-visual-fix.css').read_text(encoding='utf-8')
-    mobile_feed_stylesheet = Path('static/zrydy-mobile-feed-rebuild.css').read_text(encoding='utf-8')
+    mobile_feed_stylesheet = Path('static/zrydy-mobile-world-class.css').read_text(encoding='utf-8')
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
