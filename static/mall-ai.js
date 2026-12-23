@@ -9,7 +9,6 @@
     const form = document.getElementById('mall-ai-form');
     const input = document.getElementById('mall-ai-query');
     const log = document.getElementById('mall-ai-log');
-    const csrf = document.getElementById('mall-ai-csrf');
 
     const setOpen = (open) => {
       panel.hidden = !open;
@@ -58,12 +57,29 @@
       submit.disabled = true;
       input.disabled = true;
       try {
+        // Refresh the token at send-time so a long-lived page does not reuse
+        // a token from a session that has since changed or expired.
+        const tokenResponse = await fetch('/mall-ai/csrf-token', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!tokenResponse.ok) {
+          throw new Error('Could not refresh the security token. Please reload the page and try again.');
+        }
+        const tokenData = await tokenResponse.json();
+        const csrfToken = String(tokenData.csrf_token || '').trim();
+        if (!csrfToken) {
+          throw new Error('The security token was empty. Please reload the page and try again.');
+        }
+
         const response = await fetch('/mall-ai/resolve', {
           method: 'POST',
           credentials: 'same-origin',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': csrf ? csrf.value : ''
+            'X-CSRFToken': csrfToken
           },
           body: JSON.stringify({ query })
         });
