@@ -2408,7 +2408,7 @@ def mall_ai_resolve():
     if re.search(r'\b(hey|hi|hello|yo|hiya|sup|what(?:s)?\s*up)\b', normalized):
         return jsonify({
             'kind': 'chat',
-            'message': 'Heyyy! 😎 I’m doing great, dude. What’s happening with you? Want to chat, get a tip, or work on something in Zrydy?',
+            'message': 'Hey! 😊 Good to see you. What would you like to do today? We can chat, work through a question, or find the right place in Zrydy.',
         })
     if re.search(r'\b(how\s+are\s+you|how\s+is\s+it\s+going|how\s+you\s+doing)\b', normalized):
         return jsonify({'kind': 'chat', 'message': 'I’m doing well, thanks for asking! 😊 I’m right here and ready to help. How’s your day going?'})
@@ -2463,7 +2463,7 @@ def mall_ai_resolve():
 
     return jsonify({
         'kind': 'chat',
-        'message': 'I’m here to help! 😊 I can brainstorm content ideas, write captions, plan posts, explain Zrydy, share practical tips, or guide you to a page. What are you working on today? I’ll only search when you ask me to search or find something.',
+        'message': 'I’m having trouble reaching my AI service right now, so I don’t want to guess at an answer. I can still guide you to Home, Messages, Settings, your Profile, or Business Profile. Please try your question again shortly.',
     })
 
 
