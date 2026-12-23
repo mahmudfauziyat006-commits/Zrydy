@@ -82,3 +82,15 @@ jobs:
             test_mall_ai_layout.py \
             test_global_responsive_shell.py \
             test_private_post_media_access.py
+
+      # Broader release-candidate journeys that must pass before shipping.
+      - name: Run extended release-candidate journeys
+        run: |
+          python -m pytest -q \
+            test_create_workflows.py \
+            test_e2e_playwright.py \
+            test_profile_and_mobile.py \
+            test_trust_realtime_settings.py \
+            test_zrydy_upgrades.py \
+            test_interactive_features.py \
+            test_mall_ai_groq.py
