@@ -48,7 +48,7 @@ def test_groq_failure_uses_local_fallback(monkeypatch):
         response = client.post('/mall-ai/resolve', json={'query': 'Can you help me plan a business launch?'})
     assert response.status_code == 200
     assert response.get_json()['kind'] == 'chat'
-    assert 'I’m here to help' in response.get_json()['message']
+    assert 'trouble reaching my AI service' in response.get_json()['message']
 
 
 def test_explicit_search_stays_local_and_does_not_call_groq(monkeypatch):
@@ -247,7 +247,7 @@ def test_sensitive_groq_output_is_blocked_before_display(monkeypatch):
     message = response.get_json()['message']
     assert 'person@example.com' not in message
     assert 'sk-123456789012345678901234567890' not in message
-    assert 'I’m here to help' in message
+    assert 'trouble reaching my AI service' in message
 
 
 def test_password_help_without_a_password_value_still_works(monkeypatch):
