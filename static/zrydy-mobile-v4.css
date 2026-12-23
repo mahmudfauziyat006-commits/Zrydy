@@ -15,6 +15,11 @@
   --zr-mobile-control: 46px;
 }
 
+body.zrydy-shell-page .zrydy-mobile-dock,
+body.zrydy-shell-page .zrydy-mobile-feature-menu {
+  display: none !important;
+}
+
 @media (max-width: 760px) {
   html,
   body {
@@ -1008,7 +1013,10 @@
     margin: 0 !important;
   }
 
-  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) {
+  body.zrydy-shell-page .post-actions > form > button,
+body.zrydy-shell-page .post-actions > a,
+body.zrydy-shell-page .post-actions > button,
+body.zrydy-shell-page .post-actions .reaction-control > .reaction-toggle {
     display: flex !important;
     flex: 1 1 auto;
     flex-direction: column !important;
@@ -1030,17 +1038,26 @@
     text-decoration: none !important;
   }
 
-  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle):active {
+  body.zrydy-shell-page .post-actions > form > button:active,
+body.zrydy-shell-page .post-actions > a:active,
+body.zrydy-shell-page .post-actions > button:active,
+body.zrydy-shell-page .post-actions .reaction-control > .reaction-toggle:active {
     background: rgba(136, 112, 231, .17) !important;
     border-color: var(--zr-mobile-border-strong) !important;
   }
 
-  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) > span {
+  body.zrydy-shell-page .post-actions > form > button > span,
+body.zrydy-shell-page .post-actions > a > span,
+body.zrydy-shell-page .post-actions > button > span,
+body.zrydy-shell-page .post-actions .reaction-control > .reaction-toggle > span {
     font-size: 1.15rem;
     line-height: 1;
   }
 
-  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) > small {
+  body.zrydy-shell-page .post-actions > form > button > small,
+body.zrydy-shell-page .post-actions > a > small,
+body.zrydy-shell-page .post-actions > button > small,
+body.zrydy-shell-page .post-actions .reaction-control > .reaction-toggle > small {
     display: block !important;
     max-width: 100%;
     color: inherit !important;
