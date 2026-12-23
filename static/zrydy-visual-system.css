@@ -1,0 +1,572 @@
+/* Zrydy unified visual language — inspired by the mobile UI references.
+   This file is intentionally loaded after legacy feature and responsive CSS. */
+:root {
+  --zr-ink-950:#070917;
+  --zr-ink-900:#0b1025;
+  --zr-ink-850:#101632;
+  --zr-ink-800:#151d3d;
+  --zr-ink-750:#1b2347;
+  --zr-purple-600:#6945dc;
+  --zr-purple-500:#805df0;
+  --zr-purple-400:#a58aff;
+  --zr-lilac:#d9ccff;
+  --zr-text:#f4f1ff;
+  --zr-muted:#a9a5c6;
+  --zr-border:rgba(163,145,255,.18);
+  --zr-border-strong:rgba(163,145,255,.36);
+  --zr-card-shadow:0 14px 38px rgba(0,0,0,.22);
+  --zr-card-radius:20px;
+  --zr-control-radius:13px;
+}
+body.zrydy-unified.dark-mode,
+body.zrydy-shell-page.dark-mode {
+  color:var(--zr-text);
+  background:
+    radial-gradient(ellipse at 10% -8%,rgba(105,69,220,.20),transparent 34%),
+    radial-gradient(ellipse at 95% 18%,rgba(47,75,184,.13),transparent 32%),
+    linear-gradient(180deg,#080b1d 0%,#070917 58%,#080b1b 100%);
+}
+body.zrydy-unified.light-mode,
+body.zrydy-shell-page.light-mode {
+  --zr-text:#241d3d;
+  --zr-muted:#716a88;
+  --zr-border:rgba(95,73,153,.14);
+  --zr-border-strong:rgba(95,73,153,.25);
+  --zr-card-shadow:0 12px 34px rgba(42,30,78,.08);
+  color:var(--zr-text);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(166,143,255,.13),transparent 34%),
+    linear-gradient(180deg,#faf9ff 0%,#f2f0fb 100%);
+}
+body.zrydy-unified :is(h1,h2,h3,h4),
+body.zrydy-shell-page :is(h1,h2,h3,h4) {
+  color:var(--zr-text);
+  letter-spacing:-.025em;
+}
+body.zrydy-unified :is(.muted,.eyebrow,.me-eyebrow),
+body.zrydy-shell-page :is(.muted,.eyebrow,.me-eyebrow) {
+  color:var(--zr-muted);
+}
+
+/* Common surface: consistent radius, border, depth and quiet glass treatment. */
+body.zrydy-unified :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section,.creator-studio>.card),
+body.zrydy-shell-page :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section) {
+  border:1px solid var(--zr-border);
+  border-radius:var(--zr-card-radius);
+  box-shadow:var(--zr-card-shadow);
+}
+body.zrydy-unified.dark-mode :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section,.creator-studio>.card),
+body.zrydy-shell-page.dark-mode :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section) {
+  background:linear-gradient(155deg,rgba(19,25,58,.97),rgba(11,16,39,.98));
+}
+body.zrydy-unified.light-mode :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section,.creator-studio>.card),
+body.zrydy-shell-page.light-mode :is(.card,.post-card,.zrydy-quick-composer,.create-post-card,
+  .settings-menu,.settings-content,.conversation-panel,.me-profile-card,
+  .me-content-section,.business-card,.admin-section) {
+  background:rgba(255,255,255,.94);
+}
+
+/* Authentication: one focused centered panel, calm labels and clear actions. */
+body.zrydy-unified.auth-page {
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(115,78,233,.30),transparent 42%),
+    radial-gradient(ellipse at 0% 100%,rgba(44,65,159,.18),transparent 38%),
+    #080a1b;
+}
+body.zrydy-unified.auth-page.light-mode {
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(151,125,241,.18),transparent 42%),
+    #f4f1fc;
+}
+body.zrydy-unified.auth-page .auth-container {
+  border:1px solid rgba(163,145,255,.28);
+  border-radius:26px;
+  background:linear-gradient(155deg,rgba(20,25,58,.98),rgba(9,13,34,.99));
+  box-shadow:0 26px 80px rgba(0,0,0,.42),0 0 55px rgba(100,65,210,.12);
+  backdrop-filter:blur(18px);
+}
+body.zrydy-unified.auth-page.light-mode .auth-container {
+  border-color:rgba(95,73,153,.17);
+  background:rgba(255,255,255,.97);
+  box-shadow:0 24px 70px rgba(42,30,78,.12);
+}
+body.zrydy-unified.auth-page .auth-container h1 {
+  margin:12px 0 24px;
+  color:var(--zr-text);
+  font-size:clamp(1.7rem,4vw,2.1rem);
+  line-height:1.15;
+}
+body.zrydy-unified.auth-page .auth-container label {
+  color:var(--zr-text);
+  font-size:.9rem;
+  font-weight:750;
+}
+body.zrydy-unified.auth-page .auth-container input:not([type=hidden]),
+body.zrydy-unified.auth-page .auth-container select,
+body.zrydy-unified.auth-page .auth-container textarea {
+  border:1px solid var(--zr-border-strong);
+  border-radius:var(--zr-control-radius);
+  background:rgba(7,12,32,.78);
+  color:#f7f4ff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+body.zrydy-unified.auth-page.light-mode .auth-container input:not([type=hidden]),
+body.zrydy-unified.auth-page.light-mode .auth-container select,
+body.zrydy-unified.auth-page.light-mode .auth-container textarea {
+  border-color:#dcd5ed;
+  background:#fbfaff;
+  color:#29213f;
+}
+body.zrydy-unified.auth-page .auth-container input:not([type=hidden]):focus,
+body.zrydy-unified.auth-page .auth-container select:focus,
+body.zrydy-unified.auth-page .auth-container textarea:focus {
+  border-color:#9b7dff;
+  outline:0;
+  box-shadow:0 0 0 4px rgba(133,99,235,.16);
+}
+body.zrydy-unified.auth-page .auth-container .zrydy-password-field input {
+  padding-right:92px;
+}
+body.zrydy-unified.auth-page .auth-container .zrydy-password-toggle {
+  border:1px solid rgba(165,138,255,.42);
+  background:rgba(111,79,210,.20);
+  color:#e8ddff;
+}
+body.zrydy-unified.auth-page .auth-container form>button[type=submit] {
+  min-height:52px;
+  border-radius:14px;
+  background:linear-gradient(115deg,#895bea,#5743cb);
+  color:#fff;
+  font-weight:850;
+  box-shadow:0 10px 26px rgba(90,63,194,.26);
+}
+body.zrydy-unified.auth-page .auth-container .password-visibility-help {
+  color:var(--zr-muted);
+}
+
+/* Navigation: quiet header, crisp active states and one clear primary dock. */
+body.zrydy-unified .zrydy-topbar,
+body.zrydy-shell-page > .topbar {
+  border-bottom:1px solid var(--zr-border);
+  background:rgba(8,11,29,.88);
+  box-shadow:0 8px 28px rgba(0,0,0,.10);
+  backdrop-filter:blur(20px);
+}
+body.zrydy-unified.light-mode .zrydy-topbar,
+body.zrydy-shell-page.light-mode > .topbar {
+  border-bottom-color:rgba(95,73,153,.12);
+  background:rgba(250,249,255,.90);
+}
+body.zrydy-unified .zrydy-topbar .brand,
+body.zrydy-shell-page > .topbar .brand {
+  color:var(--zr-text);
+  font-size:1.35rem;
+  font-weight:900;
+  letter-spacing:-.055em;
+}
+body.zrydy-unified .zrydy-shell-rail,
+body.zrydy-shell-page .zrydy-shell-rail {
+  background:linear-gradient(180deg,rgba(9,12,33,.98),rgba(10,13,34,.97));
+  border-right:1px solid var(--zr-border);
+  box-shadow:12px 0 40px rgba(0,0,0,.12);
+}
+body.zrydy-unified .zrydy-rail-nav :is(a,button).active,
+body.zrydy-unified .zrydy-rail-nav :is(a,button)[aria-current=page] {
+  border-color:var(--zr-border-strong);
+  background:linear-gradient(105deg,rgba(122,88,224,.34),rgba(71,75,171,.22));
+}
+body.zrydy-unified .zrydy-mobile-dock,
+body.zrydy-shell-page .zrydy-mobile-dock {
+  border:1px solid rgba(163,145,255,.27);
+  background:rgba(11,14,37,.96);
+  box-shadow:0 14px 42px rgba(0,0,0,.32);
+}
+body.zrydy-unified.light-mode .zrydy-mobile-dock,
+body.zrydy-shell-page.light-mode .zrydy-mobile-dock {
+  background:rgba(255,255,255,.96);
+  box-shadow:0 12px 32px rgba(42,30,78,.12);
+}
+
+/* Feed: make stories, composer and posts read as separate quiet modules. */
+body.zrydy-unified .zrydy-feed-layout {
+  width:min(100% - 36px,1220px);
+  max-width:1220px;
+  margin:22px auto 56px;
+  gap:22px;
+  align-items:start;
+}
+body.zrydy-unified .feed-column {
+  min-width:0;
+  gap:17px;
+}
+body.zrydy-unified .zrydy-quick-composer {
+  padding:17px;
+  border-radius:20px;
+}
+body.zrydy-unified .quick-composer-prompt {
+  min-height:46px;
+  display:flex;
+  align-items:center;
+  padding:0 15px;
+  border:1px solid var(--zr-border);
+  border-radius:999px;
+  background:rgba(128,111,194,.08);
+  color:var(--zr-muted);
+  text-decoration:none;
+}
+body.zrydy-unified .quick-composer-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding-top:12px;
+  margin-top:12px;
+  border-top:1px solid var(--zr-border);
+}
+body.zrydy-unified .quick-composer-actions>a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 90px;
+  min-height:38px;
+  padding:7px 12px;
+  border:1px solid var(--zr-border);
+  border-radius:11px;
+  background:rgba(117,91,207,.09);
+  color:var(--zr-text);
+  font-size:.82rem;
+  font-weight:750;
+  text-decoration:none;
+}
+body.zrydy-unified .stories-section {
+  padding:14px 14px 4px;
+  border:1px solid var(--zr-border);
+  border-radius:19px;
+  background:rgba(16,20,49,.55);
+}
+body.zrydy-unified.light-mode .stories-section {
+  background:rgba(255,255,255,.65);
+}
+body.zrydy-unified .stories-heading {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 4px;
+}
+body.zrydy-unified .stories-heading h2 {font-size:1rem;margin:0}
+body.zrydy-unified .stories-heading span {color:var(--zr-muted);font-size:.76rem}
+body.zrydy-unified .zrydy-feed-layout .post-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:16px;
+}
+body.zrydy-unified .zrydy-feed-layout .post-card {
+  overflow:hidden;
+  border-radius:20px;
+  background:linear-gradient(155deg,#151c3c,#0d132d);
+}
+body.zrydy-unified.light-mode .zrydy-feed-layout .post-card {
+  background:#fff;
+}
+body.zrydy-unified .post-card .post-main {padding:16px 17px 12px}
+body.zrydy-unified .post-card .post-header {gap:11px}
+body.zrydy-unified .post-card .post-author a {
+  color:var(--zr-text);
+  text-decoration:none;
+}
+body.zrydy-unified .post-card .post-author a span {
+  display:block;
+  color:var(--zr-muted);
+  font-size:.78rem;
+}
+body.zrydy-unified .post-card .post-media {
+  display:block;
+  width:100%;
+  max-width:100%;
+  object-fit:cover;
+}
+body.zrydy-unified .post-card .post-caption,
+body.zrydy-unified .post-card .post-text {
+  color:var(--zr-text);
+  line-height:1.6;
+}
+body.zrydy-unified .post-actions {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+  padding:10px 14px 13px;
+  border-top:1px solid var(--zr-border);
+}
+body.zrydy-unified .post-actions :is(button,a) {
+  min-height:36px;
+  border-radius:10px;
+  border:1px solid var(--zr-border);
+  background:rgba(111,87,199,.08);
+  color:var(--zr-text);
+}
+body.zrydy-unified .post-actions :is(button,a).selected,
+body.zrydy-unified .post-actions .reaction-toggle.selected {
+  border-color:rgba(155,126,255,.52);
+  background:rgba(121,88,221,.20);
+}
+
+/* Shared form fields and action buttons across feature pages. */
+body.zrydy-unified.zrydy-shell-page :is(
+  .creator-studio input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .creator-studio select,.creator-studio textarea,
+  .settings-content input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .settings-content select,.settings-content textarea,
+  .profile-layout input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .profile-layout select,.profile-layout textarea,
+  .reply-form input:not([type=hidden]),.reply-form textarea,.reply-form select
+) {
+  border:1px solid var(--zr-border-strong);
+  border-radius:12px;
+  background:rgba(8,13,34,.76);
+  color:var(--zr-text);
+  min-height:46px;
+  font-size:16px;
+}
+body.zrydy-unified.light-mode.zrydy-shell-page :is(
+  .creator-studio input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .creator-studio select,.creator-studio textarea,
+  .settings-content input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .settings-content select,.settings-content textarea,
+  .profile-layout input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),
+  .profile-layout select,.profile-layout textarea,
+  .reply-form input:not([type=hidden]),.reply-form textarea,.reply-form select
+) {
+  background:#fff;
+  color:#28213e;
+}
+body.zrydy-unified.zrydy-shell-page :is(.creator-publish-button,.creator-save-draft,
+  .settings-content button[type=submit],.reply-form button[type=submit]) {
+  min-height:44px;
+  border:1px solid rgba(176,151,255,.28);
+  border-radius:12px;
+  background:linear-gradient(115deg,#8159e8,#5045c4);
+  color:#fff;
+  font-weight:800;
+  box-shadow:0 8px 22px rgba(83,60,175,.18);
+}
+body.zrydy-unified.zrydy-shell-page :is(.outline-link,.call-link,.chat-report-link button) {
+  border:1px solid var(--zr-border-strong);
+  border-radius:12px;
+  background:rgba(117,91,207,.08);
+  color:var(--zr-text);
+  text-decoration:none;
+}
+body.zrydy-unified .creator-studio-heading {
+  padding:20px 22px;
+  border:1px solid var(--zr-border);
+  border-radius:20px;
+  background:linear-gradient(120deg,rgba(117,84,216,.16),rgba(53,73,162,.09));
+}
+body.zrydy-unified .create-post-card {
+  padding:clamp(16px,3vw,26px);
+}
+body.zrydy-unified .creator-studio .field-label {
+  margin:16px 0 8px;
+  color:var(--zr-text);
+  font-weight:800;
+}
+body.zrydy-unified .creator-studio .creator-media-choice,
+body.zrydy-unified .creator-studio .creator-media-choice-button {
+  border:1px solid var(--zr-border);
+  border-radius:15px;
+  background:rgba(117,91,207,.07);
+  color:var(--zr-text);
+}
+
+/* Settings: a readable sidebar on desktop and compact section chips on phones. */
+body.zrydy-unified .settings-page {
+  max-width:1120px;
+  margin:22px auto 60px;
+}
+body.zrydy-unified .settings-grid {
+  gap:18px;
+}
+body.zrydy-unified .settings-menu,
+body.zrydy-unified .settings-content {
+  padding:18px;
+}
+body.zrydy-unified .settings-menu a {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  border-radius:12px;
+  color:var(--zr-muted);
+  text-decoration:none;
+  transition:background .16s ease,color .16s ease;
+}
+body.zrydy-unified .settings-menu a.selected {
+  border:1px solid var(--zr-border-strong);
+  background:rgba(119,87,216,.18);
+  color:var(--zr-text);
+}
+body.zrydy-unified .settings-content h2 {
+  margin:0 0 18px;
+  padding-bottom:13px;
+  border-bottom:1px solid var(--zr-border);
+  font-size:1.25rem;
+}
+
+/* Conversation: calmer message canvas, clear sender alignment and larger composer. */
+body.zrydy-unified .conversation-layout {
+  max-width:980px;
+  margin:22px auto 60px;
+}
+body.zrydy-unified .conversation-panel {
+  min-width:0;
+  padding:16px;
+  overflow:hidden;
+}
+body.zrydy-unified .conversation-header {
+  background:rgba(114,91,195,.08);
+  border-color:var(--zr-border);
+  border-radius:16px;
+}
+body.zrydy-unified .conversation-header h1 {
+  margin:0 0 3px;
+  font-size:1.08rem;
+}
+body.zrydy-unified .conversation-header p {
+  margin:0;
+  color:var(--zr-muted);
+  font-size:.8rem;
+}
+body.zrydy-unified .message-list {
+  min-height:320px;
+  max-height:min(65vh,720px);
+  margin-top:14px;
+  border:1px solid var(--zr-border);
+  border-radius:17px;
+  background:linear-gradient(180deg,rgba(8,13,33,.82),rgba(13,18,43,.92));
+}
+body.zrydy-unified.light-mode .message-list {background:#f7f5fc}
+body.zrydy-unified .message-bubble {
+  border:1px solid var(--zr-border);
+  border-radius:17px;
+  line-height:1.55;
+  box-shadow:0 5px 16px rgba(0,0,0,.08);
+}
+body.zrydy-unified .message-bubble.received {
+  background:#202746;
+  color:#f3efff;
+}
+body.zrydy-unified .message-bubble.sent {
+  border-color:rgba(170,145,255,.35);
+  background:linear-gradient(130deg,#6848d2,#4e50b9);
+  color:#fff;
+}
+body.zrydy-unified .reply-form {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-top:12px;
+  padding:11px;
+  border:1px solid var(--zr-border);
+  border-radius:16px;
+  background:rgba(113,91,190,.08);
+}
+body.zrydy-unified .reply-form #chat-body {
+  flex:1 1 240px;
+  min-width:0;
+  border-radius:999px;
+}
+body.zrydy-unified .reply-form :is(.chat-upload-icon,.chat-camera-icon,.tool-button,#record-voice) {
+  min-width:40px;
+  min-height:40px;
+  border-radius:12px;
+  border:1px solid var(--zr-border);
+  background:rgba(116,91,198,.12);
+  color:var(--zr-text);
+}
+
+/* Profile and business surfaces retain the same hierarchy as the feed. */
+body.zrydy-unified .me-profile-card,
+body.zrydy-unified .me-content-section,
+body.zrydy-unified .profile-layout .dashboard-container {
+  overflow:hidden;
+  border-radius:20px;
+}
+body.zrydy-unified .me-profile-main {gap:18px}
+body.zrydy-unified .me-content-section {padding:18px}
+body.zrydy-unified .me-post-card {
+  border:1px solid var(--zr-border);
+  border-radius:16px;
+  background:rgba(111,89,186,.06);
+}
+body.zrydy-unified .me-post-topline {color:var(--zr-muted)}
+body.zrydy-unified .zrydy-mobile-dock .dock-item.active {
+  background:rgba(121,91,222,.18);
+}
+body.zrydy-unified .zrydy-mobile-dock .dock-create {
+  background:linear-gradient(135deg,#8b5be8,#5145c7);
+  box-shadow:0 6px 18px rgba(89,63,190,.28);
+}
+
+/* Floating assistant looks like one intentional utility, not another panel. */
+body.zrydy-unified #mall-ai-launcher {
+  border:1px solid rgba(182,158,255,.40);
+  background:linear-gradient(120deg,#8056e7,#4d49c5);
+  box-shadow:0 10px 28px rgba(63,45,154,.28);
+}
+body.zrydy-unified #mall-ai-panel {
+  border:1px solid var(--zr-border-strong);
+  border-radius:20px;
+  box-shadow:0 22px 64px rgba(0,0,0,.32);
+}
+
+/* Mobile refinements: one visual rhythm, no cramped cards or side-by-side fields. */
+@media (max-width:900px) {
+  body.zrydy-unified .zrydy-feed-layout {max-width:760px}
+  body.zrydy-unified .settings-page {margin:12px auto 0}
+  body.zrydy-unified .conversation-layout {margin:12px auto 0}
+}
+@media (max-width:760px) {
+  body.zrydy-unified .zrydy-feed-layout {
+    margin-top:12px;
+    padding-top:0;
+  }
+  body.zrydy-unified .zrydy-quick-composer {
+    padding:14px;
+    border-radius:18px;
+  }
+  body.zrydy-unified .stories-section {
+    padding:12px 12px 2px;
+    border-radius:17px;
+  }
+  body.zrydy-unified .zrydy-feed-layout .post-card {
+    border-radius:18px;
+  }
+  body.zrydy-unified .post-card .post-main {padding:13px 14px 10px}
+  body.zrydy-unified .settings-menu,
+  body.zrydy-unified .settings-content {
+    border-radius:17px;
+  }
+  body.zrydy-unified .conversation-panel {
+    padding:10px;
+    border-radius:18px;
+  }
+  body.zrydy-unified .message-list {
+    min-height:260px;
+    max-height:58svh;
+    border-radius:15px;
+  }
+  body.zrydy-unified .reply-form {padding:9px}
+  body.zrydy-unified .creator-studio-heading {border-radius:17px;padding:16px}
+  body.zrydy-unified .create-post-card {border-radius:18px}
+}
