@@ -672,39 +672,59 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {
     font-size: 1.55rem;
   }
 
-  body.zrydy-shell-page .stories-rail > .story-create .story-caption-input {
+  /* Keep the story rail quiet; open its composer only after media selection. */
+  body.zrydy-shell-page .stories-rail > .story-create .story-caption-input,
+  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools,
+  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions {
+    display: none !important;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection {
+    flex-basis: min(236px, 72vw);
+    width: min(236px, 72vw);
+    max-width: min(236px, 72vw);
+    align-items: stretch;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-add-avatar {
+    align-self: center;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-caption-input {
+    display: block !important;
     width: 100%;
     min-width: 0;
-    height: 30px;
-    min-height: 30px;
+    height: 36px;
+    min-height: 36px;
     margin: 0;
-    padding: 4px 5px;
-    border-radius: 8px;
-    font-size: 11px;
-    text-align: center;
+    padding: 6px 8px;
+    border-radius: 9px;
+    font-size: 12px;
   }
 
-  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools {
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-creator-tools {
+    display: block !important;
     width: 100%;
-    font-size: 10px;
+    font-size: 11px;
   }
 
-  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools > summary {
-    padding: 5px 2px;
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-creator-tools > summary {
+    padding: 7px 3px;
     text-align: center;
     font-weight: 800;
   }
 
-  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 4px;
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-composer-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
     width: 100%;
   }
 
-  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions button {
-    min-height: 30px;
-    padding: 5px 3px;
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-composer-actions button {
+    min-width: 0;
+    min-height: 34px;
+    padding: 6px 4px;
     font-size: 10px;
   }
 
