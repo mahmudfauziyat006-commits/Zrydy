@@ -143,19 +143,22 @@ body.zrydy-unified.auth-page .auth-container footer {
 }
 
 /* Desktop remains spacious. Phones switch to one predictable content column. */
-@media (max-width:900px) {
-  body.zrydy-shell-page .zrydy-shell-rail { display:none!important; }
+@media (max-width:900px) and (min-width:761px) {
+  /* Keep the compact icon rail on tablets; the five-item dock is phone-only. */
   body.zrydy-shell-page > main:not(.zrydy-feed-layout) {
-    width:100%;
-    max-width:100%;
-    margin:14px auto 40px;
-    padding-inline:var(--zr-mobile-gutter);
+    width:calc(100% - 100px);
+    max-width:1220px;
+    margin:14px 12px 40px 88px;
+    padding-inline:0;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    width:calc(100% - 100px);
+    max-width:1220px;
+    grid-template-columns:minmax(0,1fr);
+    margin:14px 12px 40px 88px;
   }
   body.zrydy-unified .zrydy-feed-layout {
-    width:100%;
-    max-width:720px;
     grid-template-columns:minmax(0,1fr);
-    margin-inline:auto;
   }
   body.zrydy-unified .zrydy-right-rail,
   body.zrydy-unified .suggestions { display:none!important; }
