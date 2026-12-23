@@ -1,0 +1,174 @@
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def mobile_app(tmp_path_factory):
+    project_dir = Path(__file__).resolve().parent
+    database_path = tmp_path_factory.mktemp("zrydy-mobile") / "mobile.sqlite"
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    base_url = f"http://127.0.0.1:{port}"
+    environment = os.environ.copy()
+    environment.update({
+        "APP_ENV": "development",
+        "AUTH_RATE_LIMITS_ENABLED": "false",
+        "DATABASE_PATH": str(database_path),
+        "PORT": str(port),
+        "SECRET_KEY": "zrydy-mobile-browser-test-secret",
+    })
+    process = subprocess.Popen(
+        [sys.executable, "app.py"],
+        cwd=project_dir,
+        env=environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.STDOUT,
+    )
+    try:
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError(f"Flask mobile test server exited with {process.returncode}.")
+            try:
+                with urllib.request.urlopen(f"{base_url}/health", timeout=1) as response:
+                    if response.status == 200:
+                        break
+            except (OSError, urllib.error.URLError):
+                time.sleep(0.25)
+        else:
+            raise RuntimeError("Flask mobile test server did not become ready.")
+        yield base_url
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def create_account(page, base_url):
+    page.goto(f"{base_url}/signup")
+    page.locator("#full_name").fill("Mobile Layout Tester")
+    page.locator("#username").fill("mobile_layout_tester")
+    page.locator("#email").fill("mobile-layout@example.test")
+    page.locator("#password").fill("MobileLayoutTest123!")
+    page.locator("#confirm_password").fill("MobileLayoutTest123!")
+    page.locator('input[name="accept_terms"]').check()
+    page.get_by_role("button", name="Create account").click()
+    page.wait_for_url("**/dashboard**")
+
+
+def test_signup_has_independent_show_hide_controls_on_small_phones(mobile_app):
+    from playwright.sync_api import sync_playwright
+
+    base_url = mobile_app
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for width in (320, 360, 390):
+            page = browser.new_page(
+                viewport={"width": width, "height": 780},
+                is_mobile=True,
+                has_touch=True,
+                device_scale_factor=1,
+            )
+            page.goto(f"{base_url}/signup")
+            page.locator("#password").fill("MobileLayoutTest123!")
+            page.locator("#confirm_password").fill("MobileLayoutTest123!")
+
+            page.locator('[data-password-toggle="password"]').click()
+            assert page.locator("#password").get_attribute("type") == "text"
+            assert page.locator("#confirm_password").get_attribute("type") == "password"
+            assert page.locator('[data-password-toggle="password"]').get_attribute("aria-pressed") == "true"
+
+            page.locator('[data-password-toggle="password"]').click()
+            page.locator('[data-password-toggle="confirm_password"]').click()
+            assert page.locator("#password").get_attribute("type") == "password"
+            assert page.locator("#confirm_password").get_attribute("type") == "text"
+            assert page.locator('[data-password-toggle="confirm_password"]').get_attribute("aria-pressed") == "true"
+
+            geometry = page.evaluate("""() => {
+                const input = document.querySelector('#confirm_password');
+                const toggle = document.querySelector('[data-password-toggle="confirm_password"]');
+                const field = input.closest('.zrydy-password-field');
+                const inputRect = input.getBoundingClientRect();
+                const toggleRect = toggle.getBoundingClientRect();
+                return {
+                    viewport: window.innerWidth,
+                    page: document.documentElement.scrollWidth,
+                    field: field.getBoundingClientRect().width,
+                    toggleInsideField: toggleRect.left >= field.getBoundingClientRect().left
+                        && toggleRect.right <= field.getBoundingClientRect().right,
+                    toggleVisible: toggleRect.width > 0 && toggleRect.height > 0,
+                    inputRightPadding: getComputedStyle(input).paddingRight
+                };
+            }""")
+            assert geometry["page"] <= geometry["viewport"], geometry
+            assert geometry["toggleInsideField"] and geometry["toggleVisible"], geometry
+            assert int(geometry["inputRightPadding"].replace("px", "")) >= 80, geometry
+            page.close()
+        browser.close()
+
+
+def test_authenticated_mobile_pages_do_not_overflow_or_cover_the_navigation(mobile_app):
+    from playwright.sync_api import sync_playwright
+
+    base_url = mobile_app
+    pages = (
+        "/dashboard",
+        "/create-post",
+        "/messages",
+        "/profile",
+        "/settings?section=appearance",
+        "/me",
+    )
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(
+            viewport={"width": 375, "height": 812},
+            is_mobile=True,
+            has_touch=True,
+            device_scale_factor=1,
+        )
+        create_account(page, base_url)
+
+        for width in (320, 375, 430):
+            page.set_viewport_size({"width": width, "height": 812})
+            for path in pages:
+                response = page.goto(f"{base_url}{path}")
+                assert response is not None and response.status == 200, path
+                assert page.locator(".zrydy-mobile-dock").is_visible(), path
+                assert page.locator(".zrydy-mobile-dock .dock-item").count() == 5, path
+                geometry = page.evaluate("""() => {
+                    const dock = document.querySelector('.zrydy-mobile-dock');
+                    const ai = document.querySelector('#mall-ai-launcher');
+                    const dockRect = dock.getBoundingClientRect();
+                    const aiRect = ai && !ai.hidden ? ai.getBoundingClientRect() : null;
+                    const overlap = aiRect
+                        ? !(aiRect.right <= dockRect.left || aiRect.left >= dockRect.right
+                            || aiRect.bottom <= dockRect.top || aiRect.top >= dockRect.bottom)
+                        : false;
+                    return {
+                        viewport: window.innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        body: document.body.scrollWidth,
+                        dockWidth: dockRect.width,
+                        dockWithinViewport: dockRect.left >= 0 && dockRect.right <= window.innerWidth,
+                        aiDockOverlap: overlap
+                    };
+                }""")
+                assert geometry["document"] <= geometry["viewport"], (path, geometry)
+                assert geometry["body"] <= geometry["viewport"], (path, geometry)
+                assert geometry["dockWithinViewport"], (path, geometry)
+                assert not geometry["aiDockOverlap"], (path, geometry)
+
+        browser.close()
