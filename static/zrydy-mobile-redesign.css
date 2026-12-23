@@ -233,6 +233,18 @@ body.zrydy-unified.auth-page .auth-container footer {
   body.zrydy-unified .zrydy-topbar .nav-actions #notification-link {
     display:none!important;
   }
+  body.zrydy-shell-page > .topbar .nav-actions>a[href*="/admin"],
+  body.zrydy-unified .zrydy-topbar .nav-actions>a[href*="/admin"] {
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    min-height:38px;
+    padding:7px 10px;
+    border:1px solid var(--zr-mobile-border);
+    border-radius:10px;
+    font-size:.78rem;
+    white-space:nowrap;
+  }
   body.zrydy-shell-page > .topbar .nav-actions .theme-toggle,
   body.zrydy-unified .zrydy-topbar .nav-actions .theme-toggle,
   body.zrydy-unified .zrydy-topbar .nav-actions #theme-toggle {
@@ -249,7 +261,17 @@ body.zrydy-unified.auth-page .auth-container footer {
   }
   body.zrydy-shell-page > .topbar .nav-logout,
   body.zrydy-unified .zrydy-topbar .nav-logout {
-    display:none!important;
+    display:block!important;
+    flex:0 0 auto;
+    margin:0;
+  }
+  body.zrydy-shell-page > .topbar .nav-logout button,
+  body.zrydy-unified .zrydy-topbar .nav-logout button {
+    min-height:38px;
+    padding:7px 10px;
+    border-radius:10px;
+    font-size:.76rem;
+    white-space:nowrap;
   }
   body.zrydy-shell-page > .topbar .search-form,
   body.zrydy-unified .zrydy-topbar .search-form {
