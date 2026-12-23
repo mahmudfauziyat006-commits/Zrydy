@@ -1962,11 +1962,11 @@ _MALL_AI_CREDENTIAL_VALUE_RE = re.compile(
     re.IGNORECASE,
 )
 _MALL_AI_ADDRESS_VALUE_RE = re.compile(
-    r'\\b(?:my\\s+)?(?:home|residential|street|mailing|postal)\\s+address\\s*(?:is|:|=)\\s*.{8,}',
+    r'\b(?:my\s+)?(?:home|residential|street|mailing|postal)\s+address\s*(?:is|:|=)\s*.{8,}',
     re.IGNORECASE,
 )
 _MALL_AI_BIRTH_VALUE_RE = re.compile(
-    r'\\b(?:date of birth|dob|birthday)\\s*(?:is|:|=)\\s*\\S+',
+    r'\b(?:date of birth|dob|birthday)\s*(?:is|:|=)\s*\S+',
     re.IGNORECASE,
 )
 _MALL_AI_PHONE_VALUE_RE = re.compile(
