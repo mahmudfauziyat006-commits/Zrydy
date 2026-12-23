@@ -50,14 +50,14 @@
             <label for="password">Password</label>
             <div class="zrydy-password-field">
                 <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="password-visibility-help" required>
-                <button type="button" class="zrydy-password-toggle" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
+                <button type="button" class="zrydy-password-toggle" data-password-visibility="password" aria-label="Show password" aria-pressed="false">Show</button>
             </div>
             <p class="password-visibility-help" id="password-visibility-help">Use Show to check your password before creating your account.</p>
 
             <label for="confirm_password">Confirm password</label>
             <div class="zrydy-password-field">
                 <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" autocomplete="new-password" spellcheck="false" autocapitalize="off" aria-describedby="confirm-password-visibility-help" required>
-                <button type="button" class="zrydy-password-toggle" data-password-toggle="confirm_password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+                <button type="button" class="zrydy-password-toggle" data-password-visibility="confirm_password" aria-label="Show confirm password" aria-pressed="false">Show</button>
             </div>
             <p class="password-visibility-help" id="confirm-password-visibility-help">You can show or hide this field independently.</p>
 
@@ -81,5 +81,6 @@
         }
     </script>
     <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='password-visibility.js', v='20261223-password-visibility-v1') }}"></script>
 </body>
 </html>
