@@ -570,3 +570,104 @@ body.zrydy-unified #mall-ai-panel {
   body.zrydy-unified .creator-studio-heading {border-radius:17px;padding:16px}
   body.zrydy-unified .create-post-card {border-radius:18px}
 }
+
+
+/* Inbox and profile editing surfaces use the same card language. */
+body.zrydy-unified .messages-layout {
+  max-width:980px;
+  margin:22px auto 60px;
+  gap:16px;
+}
+body.zrydy-unified .message-panel,
+body.zrydy-unified .profile-layout .dashboard-container,
+body.zrydy-unified .business-card {
+  padding:clamp(14px,2.5vw,22px);
+  border:1px solid var(--zr-border);
+  border-radius:var(--zr-card-radius);
+  background:linear-gradient(155deg,rgba(19,25,58,.97),rgba(11,16,39,.98));
+  box-shadow:var(--zr-card-shadow);
+}
+body.zrydy-unified.light-mode .message-panel,
+body.zrydy-unified.light-mode .profile-layout .dashboard-container,
+body.zrydy-unified.light-mode .business-card {
+  background:rgba(255,255,255,.95);
+}
+body.zrydy-unified .section-heading {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px 14px;
+  padding-bottom:13px;
+  margin-bottom:12px;
+  border-bottom:1px solid var(--zr-border);
+}
+body.zrydy-unified .section-heading h1 {
+  margin:0;
+  font-size:1.3rem;
+}
+body.zrydy-unified .section-heading span {
+  color:var(--zr-muted);
+  font-size:.82rem;
+}
+body.zrydy-unified .notification-panel,
+body.zrydy-unified .new-message-box {
+  padding:13px;
+  margin:12px 0;
+  border:1px solid var(--zr-border);
+  border-radius:15px;
+  background:rgba(118,91,206,.07);
+}
+body.zrydy-unified .person-row,
+body.zrydy-unified .conversation-row {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  padding:12px;
+  margin:7px 0;
+  border:1px solid var(--zr-border);
+  border-radius:14px;
+  background:rgba(117,91,207,.055);
+  color:var(--zr-text);
+  text-decoration:none;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+body.zrydy-unified .person-row:hover,
+body.zrydy-unified .conversation-row:hover {
+  border-color:var(--zr-border-strong);
+  background:rgba(117,91,207,.13);
+}
+body.zrydy-unified .person-row .avatar,
+body.zrydy-unified .conversation-row .avatar {
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+}
+body.zrydy-unified .person-row .muted,
+body.zrydy-unified .conversation-row .muted {
+  color:var(--zr-muted);
+}
+body.zrydy-unified .empty-feed {
+  padding:24px 16px;
+  border:1px dashed var(--zr-border-strong);
+  border-radius:16px;
+  background:rgba(116,91,207,.045);
+  color:var(--zr-muted);
+  text-align:center;
+}
+@media (max-width:760px) {
+  body.zrydy-unified .messages-layout {
+    width:100%;
+    margin:12px auto 0;
+  }
+  body.zrydy-unified .message-panel {
+    padding:13px;
+    border-radius:18px;
+  }
+  body.zrydy-unified .person-row,
+  body.zrydy-unified .conversation-row {
+    padding:11px;
+  }
+}
