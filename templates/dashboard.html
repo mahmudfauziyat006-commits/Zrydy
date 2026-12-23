@@ -117,7 +117,10 @@
                                 <button type="button" id="story-apply-edits">Apply edits to photo</button>
                                 <small class="muted">Photo filters and text are baked into the image before publishing. Video stories can still be uploaded with their original file.</small>
                             </details>
-                            <button type="submit">Share story</button>
+                            <div class="story-composer-actions">
+                                <button type="button" class="story-cancel">Cancel</button>
+                                <button type="submit">Share story</button>
+                            </div>
                         </form>
                     {% else %}
                         <a class="story-add-avatar" href="{{ url_for('login') }}" aria-label="Log in to add a story">+</a>
@@ -672,6 +675,8 @@
             storyMediaInput.addEventListener('change', () => {
                 storyEditedBlob = null;
                 const file = storyMediaInput.files && storyMediaInput.files[0];
+                const storyForm = storyMediaInput.closest('.story-create');
+                storyForm?.classList.toggle('has-selection', Boolean(file));
                 if (!file || !file.type.startsWith('image/')) {
                     storyPreview.hidden = true;
                     return;
@@ -738,6 +743,14 @@
             };
             image.onerror = () => { URL.revokeObjectURL(sourceUrl); showToast('Could not open that photo.'); };
             image.src = sourceUrl;
+        });
+        document.querySelector('.story-cancel')?.addEventListener('click', () => {
+            const form = document.querySelector('.story-create');
+            if (!form) return;
+            form.reset();
+            form.classList.remove('has-selection');
+            storyEditedBlob = null;
+            if (storyPreview) { storyPreview.hidden = true; storyPreview.removeAttribute('src'); }
         });
         document.querySelector('.story-create')?.addEventListener('submit', event => {
             const input = document.getElementById('story-media');
