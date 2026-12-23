@@ -1,0 +1,1484 @@
+/* Zrydy mobile v4 — one canonical, touch-first layout for every app surface.
+   Desktop rules remain in the existing desktop stylesheets. */
+
+:root {
+  --zr-mobile-gutter: clamp(12px, 3.7vw, 18px);
+  --zr-mobile-surface: rgba(18, 21, 48, .94);
+  --zr-mobile-surface-soft: rgba(25, 29, 62, .82);
+  --zr-mobile-border: rgba(164, 149, 255, .17);
+  --zr-mobile-border-strong: rgba(164, 149, 255, .34);
+  --zr-mobile-text: #f5f3ff;
+  --zr-mobile-muted: #a8a4c7;
+  --zr-mobile-accent: #9b7bff;
+  --zr-mobile-accent-2: #50d6cf;
+  --zr-mobile-radius: 19px;
+  --zr-mobile-control: 46px;
+}
+
+@media (max-width: 760px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip !important;
+  }
+
+  body.zrydy-unified,
+  body.zrydy-shell-page {
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 0 0 calc(104px + env(safe-area-inset-bottom)) !important;
+    overflow-x: clip !important;
+    background:
+      radial-gradient(90% 34% at 50% -8%, rgba(105, 79, 217, .20), transparent 72%),
+      var(--zr-bg, #090d1d);
+    color: var(--zr-mobile-text);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body.zrydy-unified *,
+  body.zrydy-shell-page * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  body.zrydy-unified :is(img, video, canvas, iframe, svg),
+  body.zrydy-shell-page :is(img, video, canvas, iframe, svg) {
+    max-width: 100%;
+  }
+
+  body.zrydy-unified :is(main, #main-content),
+  body.zrydy-shell-page :is(main, #main-content) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  body.zrydy-shell-page .zrydy-shell-rail {
+    display: none !important;
+  }
+
+  /* One compact header row, with search on its own line when available. */
+  body.zrydy-shell-page .topbar,
+  body.zrydy-unified .topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1250 !important;
+    display: flex !important;
+    flex-flow: row wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 9px 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 62px;
+    margin: 0 !important;
+    padding:
+      calc(8px + env(safe-area-inset-top))
+      var(--zr-mobile-gutter)
+      10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--zr-mobile-border) !important;
+    border-radius: 0 !important;
+    background: rgba(9, 12, 30, .93) !important;
+    color: var(--zr-mobile-text) !important;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .18) !important;
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  body.light-mode .topbar,
+  body.light-mode.zrydy-shell-page .topbar {
+    background: rgba(250, 249, 255, .94) !important;
+    color: #24203a !important;
+    border-bottom-color: rgba(103, 83, 162, .15) !important;
+  }
+
+  body.zrydy-shell-page .topbar .brand,
+  body.zrydy-unified .topbar .brand {
+    display: inline-flex !important;
+    align-items: center;
+    flex: 0 0 auto;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: inherit !important;
+    font-size: 1.23rem !important;
+    font-weight: 950 !important;
+    letter-spacing: -.055em;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  body.zrydy-shell-page .topbar .search-form,
+  body.zrydy-unified .topbar .search-form {
+    display: flex !important;
+    order: 3 !important;
+    flex: 1 0 100% !important;
+    align-items: center;
+    gap: 7px;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    margin: 0 !important;
+  }
+
+  body.zrydy-shell-page .topbar .search-form input,
+  body.zrydy-unified .topbar .search-form input {
+    flex: 1 1 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 14px !important;
+    border: 1px solid var(--zr-mobile-border-strong) !important;
+    border-radius: 14px !important;
+    outline: 0;
+    background: rgba(255, 255, 255, .055) !important;
+    color: inherit !important;
+    font-size: 16px !important;
+    box-shadow: none !important;
+  }
+
+  body.light-mode.zrydy-shell-page .topbar .search-form input,
+  body.light-mode.zrydy-unified .topbar .search-form input {
+    background: #fff !important;
+    color: #26213d !important;
+    border-color: rgba(91, 72, 149, .20) !important;
+  }
+
+  body.zrydy-shell-page .topbar .search-form input::placeholder,
+  body.zrydy-unified .topbar .search-form input::placeholder {
+    color: var(--zr-mobile-muted);
+    opacity: 1;
+  }
+
+  body.zrydy-shell-page .topbar .search-form .search-submit,
+  body.zrydy-unified .topbar .search-form .search-submit {
+    display: grid !important;
+    flex: 0 0 44px !important;
+    place-items: center;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid rgba(157, 128, 255, .38) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(135deg, #7957e8, #4c4ec7) !important;
+    color: #fff !important;
+    font-size: 1.3rem !important;
+    line-height: 1;
+  }
+
+  body.zrydy-shell-page .topbar .nav-actions,
+  body.zrydy-unified .topbar .nav-actions {
+    display: none !important;
+  }
+
+  /* The all-features menu is moved into the header by zrydy-mobile-shell.js. */
+  body.zrydy-shell-page .zrydy-mobile-feature-menu {
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    flex: 0 0 auto;
+    order: 2;
+    z-index: 1300 !important;
+    margin: 0 0 0 auto !important;
+    font: inherit;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-menu > summary {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 45px;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--zr-mobile-border-strong);
+    border-radius: 13px;
+    background: rgba(130, 106, 221, .13);
+    color: inherit;
+    font-size: .82rem;
+    font-weight: 850;
+    line-height: 1;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-menu > summary span {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-menu > summary small {
+    font-size: .75rem;
+    font-weight: 850;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-panel {
+    position: absolute !important;
+    top: calc(100% + 9px) !important;
+    right: 0 !important;
+    left: auto !important;
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: min(344px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px);
+    max-height: min(68svh, 590px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px;
+    border: 1px solid var(--zr-mobile-border-strong);
+    border-radius: 19px;
+    background: #11152f;
+    color: #f7f4ff;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, .48);
+    overscroll-behavior: contain;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel {
+    display: grid !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > a,
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > button,
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > form {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 9px 8px;
+    border: 1px solid rgba(164, 149, 255, .18);
+    border-radius: 12px;
+    background: rgba(100, 84, 174, .19);
+    color: #f7f4ff;
+    font-size: .78rem;
+    font-weight: 780;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > form {
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > form button {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid rgba(164, 149, 255, .18);
+    border-radius: 12px;
+    background: rgba(100, 84, 174, .19);
+    color: #f7f4ff;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-feature-panel .admin-menu-link {
+    border-color: rgba(76, 219, 179, .38);
+    background: rgba(30, 149, 119, .20);
+  }
+
+  /* The dock uses five equal slots; Create stays centered and never overlaps. */
+  body.zrydy-shell-page .zrydy-mobile-dock {
+    position: fixed !important;
+    z-index: 14500 !important;
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom)) 8px !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    width: auto !important;
+    max-width: 620px;
+    height: 70px !important;
+    min-height: 70px !important;
+    margin-inline: auto;
+    padding: 6px !important;
+    border: 1px solid rgba(158, 139, 255, .30) !important;
+    border-radius: 21px !important;
+    background: rgba(12, 15, 37, .96) !important;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, .38) !important;
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item {
+    display: flex !important;
+    flex: 1 1 0;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 5px 2px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+    color: #cbc6e6 !important;
+    font: inherit !important;
+    text-align: center;
+    text-decoration: none !important;
+    line-height: 1 !important;
+    overflow: visible !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item .dock-icon {
+    display: block !important;
+    flex: 0 0 22px;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.8 !important;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item > small {
+    display: block !important;
+    max-width: 100%;
+    color: inherit !important;
+    font-size: 10px !important;
+    font-weight: 780 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item.active {
+    background: rgba(132, 108, 230, .19) !important;
+    color: #fff !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-create {
+    align-self: center !important;
+    justify-self: center !important;
+    width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    margin-top: -10px !important;
+    padding: 6px 3px !important;
+    border: 1px solid rgba(192, 173, 255, .50) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(145deg, #a06df5, #5b4bd0) !important;
+    color: #fff !important;
+    box-shadow: 0 8px 20px rgba(89, 64, 190, .42) !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-create .dock-icon {
+    flex-basis: 23px;
+    width: 23px !important;
+    height: 23px !important;
+    stroke-width: 2.2 !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-create > small {
+    font-size: 9px !important;
+    font-weight: 900 !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item:focus-visible,
+  body.zrydy-shell-page .zrydy-mobile-feature-menu > summary:focus-visible {
+    outline: 2px solid #b6a0ff !important;
+    outline-offset: 2px;
+  }
+
+  /* Keep the floating AI assistant above the navigation dock. */
+  body.zrydy-shell-page #mall-ai-widget {
+    position: fixed !important;
+    z-index: 14200 !important;
+    right: 14px !important;
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  body.zrydy-shell-page #mall-ai-launcher {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 48px !important;
+    min-height: 46px !important;
+    padding: 8px 13px !important;
+    border: 1px solid rgba(185, 162, 255, .48) !important;
+    border-radius: 999px !important;
+    background: linear-gradient(130deg, #7856e6, #5148c7) !important;
+    color: #fff !important;
+    box-shadow: 0 8px 24px rgba(48, 34, 124, .36) !important;
+    font-size: .8rem !important;
+    font-weight: 850 !important;
+  }
+
+  body.zrydy-shell-page #mall-ai-panel {
+    position: absolute !important;
+    right: 0 !important;
+    bottom: calc(100% + 10px) !important;
+    width: min(360px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: min(68svh, 590px) !important;
+    overflow: auto !important;
+    border-radius: 19px !important;
+  }
+
+  /* Shared page frame: each screen becomes one calm, readable column. */
+  body.zrydy-shell-page :is(
+    .feed-layout,
+    .zrydy-feed-layout,
+    .creator-studio,
+    .messages-layout,
+    .profile-layout,
+    .settings-grid,
+    .settings-layout,
+    .friends-page,
+    .public-profile-layout,
+    .admin-workspace,
+    .admin-page,
+    .business-page,
+    .search-page,
+    .me-page
+  ) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-content: start;
+    gap: 14px;
+    width: 100% !important;
+    max-width: 760px !important;
+    min-width: 0 !important;
+    margin: 13px auto 0 !important;
+    padding-inline: var(--zr-mobile-gutter) !important;
+  }
+
+  body.zrydy-shell-page :is(.feed-column, .feed-main, .messages-layout > *, .creator-studio > *) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+    padding-inline: var(--zr-mobile-gutter) !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout > .feed-column {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.zrydy-shell-page .flash-stack {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+
+  /* Composer: one clear prompt, with actions arranged in a compact grid. */
+  body.zrydy-shell-page .zrydy-quick-composer {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: var(--zr-mobile-radius);
+    background: var(--zr-mobile-surface);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .13);
+  }
+
+  body.zrydy-shell-page .quick-composer-top {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .quick-composer-avatar {
+    display: grid;
+    place-items: center;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    font-weight: 850;
+  }
+
+  body.zrydy-shell-page .quick-composer-prompt {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .045);
+    color: var(--zr-mobile-muted);
+    font-size: .9rem;
+    text-decoration: none;
+  }
+
+  body.zrydy-shell-page .quick-composer-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    width: 100%;
+    margin: 0;
+  }
+
+  body.zrydy-shell-page .quick-composer-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 8px 9px !important;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 12px;
+    background: rgba(126, 103, 219, .09);
+    color: inherit;
+    font-size: .77rem !important;
+    font-weight: 760;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  body.zrydy-shell-page .quick-composer-actions > a:last-child {
+    grid-column: 1 / -1;
+    background: linear-gradient(120deg, rgba(122, 89, 225, .22), rgba(70, 86, 194, .18));
+    border-color: rgba(158, 131, 255, .30);
+  }
+
+  /* Stories are a horizontal shelf, not a second page column. */
+  body.zrydy-shell-page .stories-section {
+    display: grid;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  body.zrydy-shell-page .stories-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-inline: 2px;
+  }
+
+  body.zrydy-shell-page .stories-heading h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 900;
+  }
+
+  body.zrydy-shell-page .stories-heading > span {
+    color: var(--zr-mobile-muted);
+    font-size: .68rem;
+    text-align: right;
+  }
+
+  body.zrydy-shell-page .stories-rail {
+    display: flex !important;
+    align-items: stretch;
+    gap: 9px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 2px 0 8px;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  body.zrydy-shell-page .stories-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create,
+  body.zrydy-shell-page .stories-rail > .story-item {
+    flex: 0 0 78px;
+    width: 78px;
+    min-width: 78px;
+    max-width: 78px;
+    min-height: 112px;
+    scroll-snap-align: start;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 8px 5px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 16px;
+    background: var(--zr-mobile-surface);
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-add-avatar,
+  body.zrydy-shell-page .stories-rail > .story-create label.story-add-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    margin: 0;
+    border: 2px solid rgba(154, 127, 255, .72);
+    border-radius: 50%;
+    background: rgba(121, 92, 216, .16);
+    color: #d6c8ff;
+    font-size: 1.55rem;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-caption-input {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    min-height: 30px;
+    margin: 0;
+    padding: 4px 5px;
+    border-radius: 8px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools > summary {
+    padding: 5px 2px;
+    text-align: center;
+    font-weight: 800;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    width: 100%;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions button {
+    min-height: 30px;
+    padding: 5px 3px;
+    font-size: 10px;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 5px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 16px;
+    background: var(--zr-mobile-surface);
+    color: inherit;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-item > img,
+  body.zrydy-shell-page .stories-rail > .story-item > .story-avatar-fallback {
+    display: grid;
+    place-items: center;
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px;
+    border: 2px solid rgba(148, 118, 244, .72);
+    border-radius: 50%;
+    object-fit: cover;
+    font-size: 1.1rem;
+    font-weight: 900;
+  }
+
+  body.zrydy-shell-page .stories-rail > .story-item .story-name {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  /* Feed controls are scrollable chips; no cramped side-by-side buttons. */
+  body.zrydy-shell-page .feed-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 5px 10px;
+    margin: 4px 0 0;
+  }
+
+  body.zrydy-shell-page .feed-heading h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 5vw, 1.55rem);
+    letter-spacing: -.035em;
+  }
+
+  body.zrydy-shell-page .feed-heading > span {
+    color: var(--zr-mobile-muted);
+    font-size: .72rem;
+  }
+
+  body.zrydy-shell-page .digest-mode-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  body.zrydy-shell-page .feed-primary-tabs {
+    display: flex !important;
+    flex: 1 1 auto;
+    gap: 6px !important;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body.zrydy-shell-page .feed-primary-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.zrydy-shell-page .feed-primary-tabs .feed-tab {
+    flex: 1 0 auto;
+    min-width: 82px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: .78rem;
+  }
+
+  body.zrydy-shell-page .feed-more-menu {
+    flex: 0 0 auto;
+    max-width: 46%;
+  }
+
+  body.zrydy-shell-page .feed-more-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 7px 10px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 12px;
+    font-size: .72rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  body.zrydy-shell-page .feed-more-grid {
+    position: absolute;
+    z-index: 1200;
+    right: var(--zr-mobile-gutter);
+    width: min(330px, calc(100vw - 28px));
+    max-height: 55svh;
+    overflow: auto;
+    padding: 9px;
+    border: 1px solid var(--zr-mobile-border-strong);
+    border-radius: 15px;
+    background: #11152f;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .4);
+  }
+
+  body.zrydy-shell-page .feed-more-option {
+    display: grid;
+    gap: 3px;
+    padding: 9px;
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  body.zrydy-shell-page .upload-note {
+    margin: 0;
+    color: var(--zr-mobile-muted);
+    font-size: .68rem;
+    line-height: 1.35;
+  }
+
+  /* A single-column feed. Engagement actions sit below the post, never in a rail. */
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid,
+  body.zrydy-shell-page .post-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 13px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .post-card,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card,
+  body.zrydy-shell-page .post-grid > .post-card,
+  body.zrydy-shell-page .post-grid > .zrydy-post-card {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    overflow: hidden;
+    border: 1px solid var(--zr-mobile-border) !important;
+    border-radius: 20px !important;
+    background: var(--zr-mobile-surface) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .15) !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-card .post-main,
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-main {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.zrydy-shell-page .post-header {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 1fr) auto !important;
+    align-items: center;
+    gap: 9px !important;
+    width: 100%;
+    min-width: 0;
+    padding: 14px 14px 10px !important;
+  }
+
+  body.zrydy-shell-page .post-header :is(.avatar, .avatar-image) {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  body.zrydy-shell-page .post-header .post-author {
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .post-header .post-author a {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  body.zrydy-shell-page .post-header .post-author strong {
+    overflow: hidden;
+    font-size: .84rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.zrydy-shell-page .post-header .post-author span,
+  body.zrydy-shell-page .post-header time {
+    color: var(--zr-mobile-muted);
+    font-size: .67rem;
+  }
+
+  body.zrydy-shell-page .post-header time {
+    max-width: 82px;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.zrydy-shell-page .post-header .quick-follow {
+    grid-column: 3;
+  }
+
+  body.zrydy-shell-page .post-category-chips,
+  body.zrydy-shell-page .verified-insight,
+  body.zrydy-shell-page .recommendation-reason,
+  body.zrydy-shell-page .post-caption,
+  body.zrydy-shell-page .post-hashtags,
+  body.zrydy-shell-page .post-external-link,
+  body.zrydy-shell-page .post-source,
+  body.zrydy-shell-page .post-music-link {
+    margin-inline: 14px;
+  }
+
+  body.zrydy-shell-page .post-caption {
+    margin-top: 3px;
+    margin-bottom: 12px;
+    color: inherit;
+    font-size: .9rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .post-card :is(.post-media, video.post-media, img.post-media) {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: min(72svh, 720px);
+    margin: 0 auto;
+    object-fit: contain !important;
+    background: rgba(0, 0, 0, .18);
+  }
+
+  body.zrydy-shell-page .post-card :is(audio.post-audio, .post-audio) {
+    display: block;
+    width: calc(100% - 28px);
+    max-width: calc(100% - 28px);
+    margin: 10px 14px;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card > .post-actions,
+  body.zrydy-shell-page .post-grid > .post-card > .post-actions,
+  body.zrydy-shell-page .post-grid > .zrydy-post-card > .post-actions {
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    align-items: stretch;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 10px 12px 12px !important;
+    border: 0 !important;
+    border-top: 1px solid var(--zr-mobile-border) !important;
+    border-radius: 0 !important;
+    background: rgba(9, 12, 30, .28) !important;
+    box-shadow: none !important;
+  }
+
+  body.zrydy-shell-page .post-actions > :is(form, a, button, .reaction-control) {
+    display: flex !important;
+    align-items: stretch;
+    justify-content: stretch;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) {
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 7px 4px !important;
+    border: 1px solid transparent !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .035) !important;
+    color: var(--zr-mobile-muted) !important;
+    font-size: .92rem !important;
+    line-height: 1.1 !important;
+    text-align: center;
+    text-decoration: none !important;
+  }
+
+  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle):active {
+    background: rgba(136, 112, 231, .17) !important;
+    border-color: var(--zr-mobile-border-strong) !important;
+  }
+
+  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) > span {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+
+  body.zrydy-shell-page .post-actions :is(form > button, a, > button, .reaction-toggle) > small {
+    display: block !important;
+    max-width: 100%;
+    color: inherit !important;
+    font-size: .64rem !important;
+    font-weight: 780 !important;
+    line-height: 1.1 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .post-actions .reaction-control {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .post-actions .reaction-picker {
+    position: absolute;
+    z-index: 1000;
+    bottom: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: min(230px, calc(100vw - 48px));
+    padding: 7px;
+    border: 1px solid var(--zr-mobile-border-strong);
+    border-radius: 13px;
+    background: #151834;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .36);
+  }
+
+  body.zrydy-shell-page .post-actions .reaction-picker[hidden] {
+    display: none !important;
+  }
+
+  body.zrydy-shell-page .post-actions .reaction-picker button {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .07);
+  }
+
+  body.zrydy-shell-page .comments-panel {
+    margin: 0 12px 12px;
+    padding: 10px;
+    border: 1px solid var(--zr-mobile-border);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .025);
+  }
+
+  body.zrydy-shell-page .comments-panel > summary {
+    min-height: 36px;
+    font-size: .8rem;
+    font-weight: 850;
+  }
+
+  body.zrydy-shell-page .comments-panel form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px;
+    margin-top: 9px;
+  }
+
+  body.zrydy-shell-page .comments-panel form input {
+    width: 100%;
+    min-width: 0;
+    grid-column: 1 / -1;
+    min-height: 42px;
+  }
+
+  body.zrydy-shell-page .comments-panel form button {
+    min-height: 38px;
+  }
+
+  /* Profile, settings, messages, creator and admin use the same card rhythm. */
+  body.zrydy-shell-page :is(
+    .profile-layout,
+    .settings-grid,
+    .settings-layout,
+    .messages-layout,
+    .creator-studio,
+    .friends-page,
+    .public-profile-layout,
+    .admin-workspace,
+    .admin-page,
+    .business-page,
+    .me-page
+  ) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 13px !important;
+  }
+
+  body.zrydy-shell-page :is(
+    .profile-layout > *,
+    .settings-grid > *,
+    .settings-layout > *,
+    .messages-layout > *,
+    .creator-studio > *,
+    .public-profile-layout > *,
+    .admin-workspace > *,
+    .business-page > *
+  ) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page :is(
+    .card,
+    .panel,
+    .settings-content,
+    .settings-menu,
+    .message-panel,
+    .inbox-panel,
+    .create-post-card,
+    .me-profile-card,
+    .business-card,
+    .admin-section
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    border-radius: var(--zr-mobile-radius);
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.zrydy-shell-page .settings-menu {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 7px !important;
+    width: 100%;
+    padding: 9px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  body.zrydy-shell-page .settings-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.zrydy-shell-page .settings-menu > * {
+    flex: 0 0 auto;
+    min-width: max-content;
+    min-height: 40px;
+  }
+
+  body.zrydy-shell-page .settings-content {
+    padding: 14px !important;
+  }
+
+  body.zrydy-shell-page :is(.message-panel, .inbox-panel) {
+    padding: 13px !important;
+  }
+
+  body.zrydy-shell-page :is(.message-list, .conversation-list) {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .message-composer {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.zrydy-shell-page .message-composer textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  body.zrydy-shell-page .message-composer button {
+    min-width: 64px;
+    min-height: 44px;
+  }
+
+  body.zrydy-shell-page .profile-layout .dashboard-container {
+    padding: 13px !important;
+  }
+
+  body.zrydy-shell-page .me-stat-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  body.zrydy-shell-page .me-content-section {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .friends-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  body.zrydy-shell-page .friend-card {
+    min-width: 0;
+    padding: 11px !important;
+    border-radius: 16px !important;
+  }
+
+  body.zrydy-shell-page .admin-metrics,
+  body.zrydy-shell-page .admin-stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  body.zrydy-shell-page .admin-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  body.zrydy-shell-page :is(.table-wrap, .data-table-wrap, .table-responsive) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+  }
+
+  body.zrydy-shell-page table {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+  }
+
+  /* Creator studio tools: compact tool groups, full-width preview and actions. */
+  body.zrydy-shell-page .create-post-card {
+    padding: 14px !important;
+  }
+
+  body.zrydy-shell-page :is(
+    .creator-media-actions,
+    .creator-caption-tools,
+    .creator-edit-toolbar,
+    .creator-adjustments,
+    .creator-slideshow-settings,
+    .creator-overlay-fields
+  ) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  body.zrydy-shell-page .creator-studio-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 9px;
+  }
+
+  body.zrydy-shell-page .creator-studio-heading h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: -.035em;
+  }
+
+  body.zrydy-shell-page :is(.creator-preview, .creator-media-preview, .story-creator-preview) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 14px;
+  }
+
+  /* Forms: prevent narrow controls, clipping, and password-toggle collisions. */
+  body.zrydy-shell-page :is(form, .form-row, .input-group, label) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.zrydy-shell-page :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+    select,
+    textarea
+  ) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  body.zrydy-shell-page textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+
+  body.zrydy-shell-page .zrydy-password-field {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: stretch;
+    gap: 7px !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  body.zrydy-shell-page .zrydy-password-field > input {
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 48px;
+    min-height: 48px;
+  }
+
+  body.zrydy-shell-page .zrydy-password-field > .zrydy-password-toggle {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    flex: 0 0 auto;
+    min-width: 66px !important;
+    max-width: none;
+    min-height: 48px;
+    margin: 0 !important;
+    padding-inline: 10px !important;
+    white-space: nowrap;
+  }
+
+  body.zrydy-shell-page :is(button, a[role="button"], input[type="submit"]) {
+    touch-action: manipulation;
+    scroll-margin-block: 112px;
+  }
+
+  body.zrydy-shell-page :is(button, input[type="submit"]) {
+    min-height: 42px;
+  }
+
+  body.zrydy-shell-page :is(.modal, .dialog, [role="dialog"]) {
+    width: min(560px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100svh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  body.zrydy-shell-page :is(.dropdown-menu, .popover, .tooltip) {
+    max-width: calc(100vw - 24px);
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock,
+  body.zrydy-shell-page #mall-ai-widget {
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 420px) {
+  :root {
+    --zr-mobile-gutter: 12px;
+    --zr-mobile-radius: 17px;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock {
+    left: 7px !important;
+    right: 7px !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    padding: 5px !important;
+    gap: 2px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item {
+    gap: 4px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-item > small {
+    font-size: 9px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-mobile-dock > .dock-create {
+    width: 53px !important;
+    max-width: 53px !important;
+    height: 53px !important;
+    min-height: 53px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-header {
+    grid-template-columns: 36px minmax(0, 1fr) auto !important;
+    gap: 7px !important;
+    padding-inline: 11px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-header :is(.avatar, .avatar-image) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card > .post-actions {
+    gap: 4px !important;
+    padding-inline: 8px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card > .post-actions :is(a, button) > small {
+    font-size: 9px !important;
+  }
+
+  body.zrydy-shell-page .friends-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.zrydy-shell-page :is(
+    .creator-media-actions,
+    .creator-caption-tools,
+    .creator-edit-toolbar,
+    .creator-adjustments,
+    .creator-slideshow-settings,
+    .creator-overlay-fields
+  ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.zrydy-shell-page .mall-ai-panel {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.zrydy-unified *,
+  body.zrydy-shell-page *,
+  body.zrydy-unified *::before,
+  body.zrydy-shell-page *::before {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
