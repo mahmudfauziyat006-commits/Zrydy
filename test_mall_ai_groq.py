@@ -142,7 +142,7 @@ def test_content_ideas_use_groq_when_provider_is_available(monkeypatch):
     monkeypatch.setattr(
         app_module,
         'generate_mall_ai_reply',
-        lambda query: 'For fashion: create a 3-look styling challenge and show how to style one item three ways.',
+        lambda query, history=None: 'For fashion: create a 3-look styling challenge and show how to style one item three ways.',
     )
 
     with app_module.app.test_client() as client:
