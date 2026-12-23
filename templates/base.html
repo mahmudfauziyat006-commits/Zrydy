@@ -349,3 +349,6 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 <script defer src="{{ url_for('static', filename='mall-ai.js', v='20261223-zrydy-ai-csrf-v3') }}"></script>
 {% endif %}
 
+
+<!-- Final shell layer intentionally loads after all legacy and feature styles. -->
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-shell-rebuild.css', v='20261223-shell-rebuild-v1') }}">
