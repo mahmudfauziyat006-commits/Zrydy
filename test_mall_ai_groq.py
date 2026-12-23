@@ -60,3 +60,32 @@ def test_explicit_search_stays_local_and_does_not_call_groq(monkeypatch):
     assert response.status_code == 200
     assert response.get_json()['kind'] == 'search'
     assert response.get_json()['url'].startswith('/search?q=')
+
+
+
+def test_mall_ai_widget_refreshes_csrf_token_before_post(monkeypatch):
+    monkeypatch.setitem(app_module.app.config, 'TESTING', False)
+    monkeypatch.setitem(app_module.app.config, 'CSRF_ENABLED', True)
+
+    with app_module.app.test_client() as client:
+        rejected = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'hi'},
+            headers={'X-CSRFToken': 'stale-token'},
+        )
+        assert rejected.status_code == 400
+        assert rejected.get_data(as_text=True) == 'CSRF validation failed.'
+
+        token_response = client.get('/mall-ai/csrf-token')
+        assert token_response.status_code == 200
+        assert token_response.headers['Cache-Control'] == 'no-store'
+        token = token_response.get_json()['csrf_token']
+        assert token
+
+        response = client.post(
+            '/mall-ai/resolve',
+            json={'query': 'hi'},
+            headers={'X-CSRFToken': token},
+        )
+        assert response.status_code == 200
+        assert response.get_json()['kind'] == 'chat'

@@ -267,7 +267,6 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
     </div>
     <form id="mall-ai-form" class="mall-ai-form">
       <input id="mall-ai-query" type="search" maxlength="120" placeholder="Chat with me or ask me to find something…" aria-label="Chat with Zrydy AI or request a search" autocomplete="off" required>
-      <input id="mall-ai-csrf" type="hidden" value="{{ csrf_token() }}">
       <button type="submit">Go</button>
     </form>
     <small class="mall-ai-disclaimer">Chat, tips and navigation are welcome. Only explicit search requests search Zrydy. Never share passwords or private information.</small>
@@ -303,6 +302,6 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 @media(max-width:380px){.mall-ai-widget{right:8px}.mall-ai-panel{width:calc(100vw - 16px);padding:11px}}
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='mall-ai-polish.css', v='20261222-zrydy-ai-v2') }}">
-<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261222-zrydy-ai-v2') }}"></script>
+<script defer src="{{ url_for('static', filename='mall-ai.js', v='20261223-zrydy-ai-csrf-v3') }}"></script>
 {% endif %}
 
