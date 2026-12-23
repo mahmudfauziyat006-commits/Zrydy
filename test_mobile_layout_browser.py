@@ -82,6 +82,17 @@ def test_signup_has_independent_show_hide_controls_on_small_phones(mobile_app):
                 device_scale_factor=1,
             )
             page.goto(f"{base_url}/signup")
+            auth_visuals = page.evaluate("""() => {
+                const card = document.querySelector('.auth-container');
+                const input = document.querySelector('#password');
+                return {
+                    cardRadius: getComputedStyle(card).borderRadius,
+                    cardBackground: getComputedStyle(card).backgroundImage,
+                    inputBorder: getComputedStyle(input).borderTopColor
+                };
+            }""")
+            assert auth_visuals["cardRadius"] == "26px", auth_visuals
+            assert "linear-gradient" in auth_visuals["cardBackground"], auth_visuals
             page.locator("#password").fill("MobileLayoutTest123!")
             page.locator("#confirm_password").fill("MobileLayoutTest123!")
 
@@ -146,6 +157,28 @@ def test_authenticated_mobile_pages_do_not_overflow_or_cover_the_navigation(mobi
             for path in pages:
                 response = page.goto(f"{base_url}{path}")
                 assert response is not None and response.status == 200, path
+                assert page.locator('link[href*="zrydy-visual-system.css"]').count() == 1, path
+                visual = page.evaluate("""(path) => {
+                    const selector = path.startsWith('/dashboard') ? '.zrydy-quick-composer'
+                        : path.startsWith('/create-post') ? '.create-post-card'
+                        : path.startsWith('/messages') ? '.message-panel'
+                        : path.startsWith('/profile') ? '.profile-layout .dashboard-container'
+                        : path.startsWith('/settings') ? '.settings-content'
+                        : '.me-profile-card';
+                    const surface = document.querySelector(selector);
+                    if (!surface) return {selector, found: false};
+                    const style = getComputedStyle(surface);
+                    return {
+                        selector,
+                        found: true,
+                        radius: style.borderRadius,
+                        border: style.borderTopWidth,
+                        background: style.backgroundImage
+                    };
+                }""", path)
+                assert visual["found"], (path, visual)
+                assert visual["radius"] not in ("0px", "0px 0px 0px 0px"), (path, visual)
+                assert "linear-gradient" in visual["background"] or float(visual["border"].replace("px", "")) >= 1, (path, visual)
                 assert page.locator(".zrydy-mobile-dock").is_visible(), path
                 assert page.locator(".zrydy-mobile-dock .dock-item").count() == 5, path
                 geometry = page.evaluate("""() => {
