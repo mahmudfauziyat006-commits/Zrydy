@@ -352,7 +352,7 @@
             openPalette();
         }
     });
-    Use native browser wheel and touch scrolling. Keep only optional keyboard
+    // Use native browser wheel and touch scrolling. Keep only optional keyboard
     // post navigation; intercepting wheel/touch gestures makes the feed feel locked.
     const feedCards = Array.from(document.querySelectorAll('.zrydy-feed-layout .post-grid > .post-card'));
     if (feedCards.length) {
