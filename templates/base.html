@@ -4,12 +4,6 @@
 <form method="POST" action="{{ url_for('admin_stop_impersonating') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Return to admin</button></form></div>
 {% endif %}
 {% include "_zrydy_preferences.html" %}
-<style id="zrydy-mobile-redesign-loader">
-@import url("{{ url_for('static', filename='zrydy-mobile-v4.css', v='20261224-mobile-v4') }}");
-@import url("{{ url_for('static', filename='zrydy-mobile-redesign.css', v='20261224-mobile-redesign') }}");
-@import url("{{ url_for('static', filename='zrydy-visual-system.css', v='20261224-visual-system') }}");
-@import url("{{ url_for('static', filename='zrydy-complete-experience.css', v='20261224-complete-ui') }}");
-</style>
 <style id="zrydy-search-system-loader">@import url("{{ url_for('static', filename='zrydy-search-system.css', v='20261221-search-system-v1') }}");</style>
 <aside class="zrydy-shell-rail" aria-label="Zrydy navigation">
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
@@ -250,6 +244,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {width:56px;min-width:56px;max-width:56px;padding-inline:4px}
 }
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-native.css', v='20261224-native-mobile-v1') }}">
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('dashboard', feed='trending') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
