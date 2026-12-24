@@ -4,6 +4,12 @@
 <form method="POST" action="{{ url_for('admin_stop_impersonating') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Return to admin</button></form></div>
 {% endif %}
 {% include "_zrydy_preferences.html" %}
+<style id="zrydy-mobile-redesign-loader">
+@import url("{{ url_for('static', filename='zrydy-mobile-v4.css', v='20261224-mobile-v4') }}");
+@import url("{{ url_for('static', filename='zrydy-mobile-redesign.css', v='20261224-mobile-redesign') }}");
+@import url("{{ url_for('static', filename='zrydy-visual-system.css', v='20261224-visual-system') }}");
+@import url("{{ url_for('static', filename='zrydy-complete-experience.css', v='20261224-complete-ui') }}");
+</style>
 <style id="zrydy-search-system-loader">@import url("{{ url_for('static', filename='zrydy-search-system.css', v='20261221-search-system-v1') }}");</style>
 <aside class="zrydy-shell-rail" aria-label="Zrydy navigation">
     <a class="zrydy-rail-brand" href="{{ url_for('dashboard') }}" aria-label="Zrydy home"><span aria-hidden="true">Z</span><strong>Zrydy</strong></a>
