@@ -572,3 +572,82 @@ body.zrydy-shell-page .zrydy-feed-layout .reel-stage:not(:has(.post-media)) .pos
     transition:none;
   }
 }
+
+
+/* Account-mode navigation: grouped Personal and Business sections. */
+body.zrydy-shell-page .zrydy-mobile-feature-menu .zrydy-mobile-feature-panel {
+  display:none;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel {
+  display:block;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mode-switch {
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;margin-bottom:12px;
+  border:1px solid rgba(151,130,255,.3);border-radius:13px;background:rgba(100,83,170,.12);
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mode-switch button {
+  min-height:42px;border:0;border-radius:10px;background:transparent;color:inherit;
+  font:inherit;font-weight:850;cursor:pointer;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mode-switch button.active {
+  background:linear-gradient(135deg,#6655ed,#9850d8);color:#fff;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section {
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 14px;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section[hidden] {display:none!important}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section h3,
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section p {grid-column:1/-1;margin:0}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section h3 {font-size:.9rem;font-weight:900}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section p {margin-top:-4px;margin-bottom:2px;color:#aaa3c7;font-size:.75rem}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section>a,
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section>button,
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section>form {
+  display:flex;align-items:center;justify-content:center;min-width:0;min-height:43px;
+  padding:8px;border:1px solid rgba(139,120,255,.25);border-radius:10px;
+  background:rgba(46,43,103,.55);color:#f2efff;text-align:center;text-decoration:none;
+  font-size:.79rem;font-weight:750;line-height:1.25;overflow-wrap:anywhere;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section>form {
+  grid-column:1/-1;padding:0;border:0;background:transparent;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-section>form button {
+  width:100%;min-height:43px;border:1px solid rgba(139,120,255,.25);border-radius:10px;
+  background:rgba(46,43,103,.55);color:#f2efff;
+}
+body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-menu-support {
+  padding-top:12px;border-top:1px solid rgba(139,120,255,.22);
+}
+body.zrydy-shell-page .zrydy-more-menu>strong {
+  display:block;padding:9px 12px 4px;color:#a99bf1;font-size:.72rem;
+  text-transform:uppercase;letter-spacing:.08em;
+}
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-mode-switch {
+  background:#f3effb;border-color:#ded5f0;
+}
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-mode-switch button {color:#44365f}
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-mode-switch button.active {color:#fff}
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-menu-section>a,
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-menu-section>button,
+body.zrydy-shell-page.light-mode .zrydy-mobile-feature-panel .zrydy-menu-section>form button {
+  background:#f6f2ff;color:#302849;border-color:#ded5f0;
+}
+@media(max-width:760px) {
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary {
+    display:flex;align-items:center;justify-content:center;gap:6px;min-width:64px;min-height:40px;
+    padding:7px 11px;border:1px solid rgba(150,128,255,.45);border-radius:12px;
+    background:rgba(12,15,43,.96);color:#f3efff;font-weight:800;list-style:none;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu>summary::-webkit-details-marker {display:none}
+  body.zrydy-shell-page .zrydy-mobile-feature-menu .zrydy-mobile-feature-panel {
+    position:absolute;top:calc(100% + 8px);right:0;width:min(360px,calc(100vw - 20px));
+    max-height:min(76dvh,660px);overflow:auto;padding:12px;border:1px solid rgba(150,128,255,.48);
+    border-radius:16px;background:rgba(10,13,37,.98);color:#f4f1ff;
+    box-shadow:0 18px 48px rgba(0,0,0,.42);overscroll-behavior:contain;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel {display:block}
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-menu>summary {background:#fff;color:#302849;border-color:#d9d0ec}
+  body.zrydy-shell-page.light-mode .zrydy-mobile-feature-menu .zrydy-mobile-feature-panel {
+    background:rgba(255,255,255,.99);color:#302849;border-color:#d9d0ec;
+  }
+}
