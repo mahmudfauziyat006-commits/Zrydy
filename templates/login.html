@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#20262b">
     <title>Zrydy Login</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json', v='20261005-z') }}">
@@ -36,9 +36,10 @@
 
             <label for="password">Password</label>
             <div class="zrydy-password-field">
-                <input type="password" id="password" name="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off">
+                <input type="password" id="password" name="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off" aria-describedby="password-visibility-help">
                 <button type="button" class="zrydy-password-toggle" data-password-toggle="password" aria-label="Show password" aria-pressed="false">Show</button>
             </div>
+            <p class="password-visibility-help" id="password-visibility-help">Use Show to view what you type. Select Hide to cover it again.</p>
 
             <button type="submit">Login</button>
         </form>
