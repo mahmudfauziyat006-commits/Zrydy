@@ -310,7 +310,6 @@ def test_login_password_visibility_control_stays_inside_field_on_small_phones(mo
             assert response is not None and response.status == 200
             password = page.locator("#password")
             toggle = page.locator('[data-password-toggle="password"]')
-            field = password.locator("xpath=..")
             password.fill("LoginVisibility123!")
             toggle.click()
             assert password.get_attribute("type") == "text"
