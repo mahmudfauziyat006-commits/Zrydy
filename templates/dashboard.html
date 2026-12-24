@@ -219,7 +219,7 @@
                         {% if post['media_path'] and post['media_type'] == 'image' %}
                             <img class="post-media post-filter-{{ post['filter_name'] or 'none' }}" src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}" alt="Post image">
                         {% elif post['media_path'] and post['media_type'] == 'video' %}
-                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline><source src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video>
+                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline preload="metadata" aria-label="Post video. Tap the video to play or pause."><source src="{{ url_for('post_asset', post_id=post['id'], asset_name='media') }}"></video><span class="reel-play-hint" aria-hidden="true">▶ Tap to play</span>
                         {% endif %}
                         {% if post['hashtags'] %}<p class="post-hashtags">{{ post['hashtags'] }}</p>{% endif %}
                         {% if post['external_link'] %}<a class="post-external-link" href="{{ post['external_link'] }}" target="_blank" rel="noopener noreferrer">Open shared link ↗</a>{% endif %}
@@ -885,6 +885,31 @@
                     lastNotificationCount = data.count;
                 }).catch(function () {});
         }, 10000);
+
+        // Reels-style playback: tapping the video surface toggles play/pause.
+        document.querySelectorAll('.reel-stage video.post-media').forEach(video => {
+            const stage = video.closest('.reel-stage');
+            const syncPlaybackState = () => {
+                if (stage) stage.classList.toggle('video-is-playing', !video.paused && !video.ended);
+                video.setAttribute('aria-label', video.paused ? 'Paused. Tap the video to play.' : 'Playing. Tap the video to pause.');
+            };
+            video.addEventListener('click', event => {
+                event.preventDefault();
+                if (video.paused || video.ended) {
+                    document.querySelectorAll('.reel-stage video.post-media').forEach(other => {
+                        if (other !== video) other.pause();
+                    });
+                    const playAttempt = video.play();
+                    if (playAttempt && typeof playAttempt.catch === 'function') playAttempt.catch(() => {});
+                } else {
+                    video.pause();
+                }
+            });
+            video.addEventListener('play', syncPlaybackState);
+            video.addEventListener('pause', syncPlaybackState);
+            video.addEventListener('ended', syncPlaybackState);
+            syncPlaybackState();
+        });
 
         function sharePost(url, text) {
             if (navigator.share) {
