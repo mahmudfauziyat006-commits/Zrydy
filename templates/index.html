@@ -44,7 +44,8 @@
             <input type="email" id="email" name="email" placeholder="Enter your email" required>
 
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" placeholder="Create a password" required>
+            <input type="password" id="password" name="password" placeholder="Create a password" minlength="12" autocomplete="new-password" required>
+            <small class="password-visibility-help">Use at least 12 characters for a stronger password.</small>
 
             <label for="confirm_password">Confirm password</label>
             <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
