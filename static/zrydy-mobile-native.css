@@ -157,3 +157,54 @@
 @media (prefers-reduced-motion:reduce) {
   body.zrydy-shell-page *, body.zrydy-unified * { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
+
+/* Authentication is a focused single-column screen, not a scaled desktop card. */
+@media (max-width:760px) {
+  body.zrydy-unified.auth-page {
+    display:flex!important; flex-direction:column; justify-content:center; align-items:center;
+    min-height:100svh!important; padding:calc(22px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))!important;
+    background:radial-gradient(ellipse at 50% 0%,rgba(120,92,235,.24),transparent 48%),#080b18!important;
+  }
+  body.zrydy-unified.auth-page .auth-container {
+    width:100%!important; max-width:440px!important; min-width:0!important;
+    margin:auto!important; padding:26px 20px!important; border:1px solid rgba(174,163,255,.17)!important;
+    border-radius:22px!important; background:#11162a!important; color:#f5f3ff!important;
+    box-shadow:0 18px 55px rgba(0,0,0,.3)!important;
+  }
+  body.zrydy-unified.auth-page .auth-container>img,
+  body.zrydy-unified.auth-page .auth-container>a>img {
+    width:58px!important; height:58px!important; margin:0 auto 14px!important; border-radius:16px!important; object-fit:contain;
+  }
+  body.zrydy-unified.auth-page .auth-container h1 { margin:0 0 22px!important; color:#f5f3ff!important; font-size:1.7rem!important; line-height:1.2; text-align:center; }
+  body.zrydy-unified.auth-page .auth-container form { display:block!important; width:100%!important; max-width:none!important; margin:0!important; }
+  body.zrydy-unified.auth-page .auth-container label { display:block!important; width:auto!important; margin:13px 0 6px!important; color:#d8d3ee!important; font-size:.85rem; }
+  body.zrydy-unified.auth-page .auth-container input:not([type=hidden]) {
+    display:block; width:100%!important; min-width:0!important; min-height:50px!important; height:50px!important;
+    margin:0 0 12px!important; padding:11px 13px!important; border:1px solid rgba(174,163,255,.2)!important;
+    border-radius:12px!important; background:#0b1022!important; color:#fff!important; font-size:16px!important;
+  }
+  body.zrydy-unified.auth-page .auth-container .zrydy-password-field { position:relative!important; display:block!important; width:100%!important; margin:0 0 4px!important; }
+  body.zrydy-unified.auth-page .auth-container .zrydy-password-field>input { padding-right:88px!important; }
+  body.zrydy-unified.auth-page .auth-container .zrydy-password-toggle {
+    position:absolute!important; top:25px!important; right:7px!important; transform:translateY(-50%)!important;
+    display:inline-flex!important; align-items:center; justify-content:center; width:auto!important; min-width:66px!important;
+    min-height:36px!important; height:36px!important; margin:0!important; padding:5px 10px!important;
+    border:1px solid rgba(174,163,255,.25)!important; border-radius:9px!important; background:#211b43!important;
+    color:#e6ddff!important; font-size:.8rem!important;
+  }
+  body.zrydy-unified.auth-page .password-visibility-help { margin:5px 0 14px!important; color:#a6a3bb!important; font-size:.72rem!important; line-height:1.45; }
+  body.zrydy-unified.auth-page .auth-container form>button[type=submit] {
+    width:100%!important; min-height:50px!important; margin:12px 0 4px!important; border:0!important;
+    border-radius:13px!important; background:linear-gradient(135deg,#9a80ff,#6848dc)!important;
+    color:#fff!important; font-weight:850; font-size:.98rem;
+  }
+  body.zrydy-unified.auth-page .auth-container>p { margin:18px 0 0!important; color:#c5bfd9!important; text-align:center; font-size:.86rem; }
+  body.zrydy-unified.auth-page .auth-container a { color:#c6b7ff!important; }
+  body.zrydy-unified.auth-page .auth-container footer { display:flex!important; flex-wrap:wrap; justify-content:center; gap:9px 14px; margin-top:18px; }
+  body.zrydy-unified.auth-page .auth-container footer a { font-size:.72rem; }
+  body.zrydy-unified.auth-page.light-mode { background:#f5f3fb!important; }
+  body.zrydy-unified.auth-page.light-mode .auth-container { background:#fff!important; color:#25213a!important; }
+  body.zrydy-unified.auth-page.light-mode .auth-container h1,
+  body.zrydy-unified.auth-page.light-mode .auth-container label { color:#25213a!important; }
+  body.zrydy-unified.auth-page.light-mode .auth-container input:not([type=hidden]) { background:#f8f7fc!important; color:#25213a!important; }
+}
