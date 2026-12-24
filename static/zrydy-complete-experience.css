@@ -417,3 +417,17 @@ body.auth-page .zrydy-password-field > .zrydy-password-toggle {
     scroll-snap-type: x proximity;
   }
 }
+
+
+/* Auth-specific specificity wins over older global input rules. */
+body.zrydy-unified.auth-page .auth-container .zrydy-password-field > input {
+  padding: 12px 88px 12px 14px;
+  min-height: 54px;
+  height: 54px;
+}
+body.zrydy-unified.auth-page .auth-container .zrydy-password-field > .zrydy-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+}
