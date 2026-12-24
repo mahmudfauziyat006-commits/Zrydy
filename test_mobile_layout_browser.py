@@ -292,3 +292,56 @@ def test_mobile_v4_shell_has_one_aligned_header_and_bottom_navigation(mobile_app
                     assert len(layout["feedColumns"].split()) == 1, layout
 
         browser.close()
+
+
+def test_login_password_visibility_control_stays_inside_field_on_small_phones(mobile_app):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for width in (320, 360, 390, 430):
+            page = browser.new_page(
+                viewport={"width": width, "height": 780},
+                is_mobile=True,
+                has_touch=True,
+                device_scale_factor=1,
+            )
+            response = page.goto(f"{mobile_app}/login")
+            assert response is not None and response.status == 200
+            password = page.locator("#password")
+            toggle = page.locator('[data-password-toggle="password"]')
+            password.fill("LoginVisibility123!")
+            toggle.click()
+            assert password.get_attribute("type") == "text"
+            assert toggle.get_attribute("aria-pressed") == "true"
+            toggle.click()
+            assert password.get_attribute("type") == "password"
+
+            geometry = page.evaluate("""() => {
+                const input = document.querySelector('#password');
+                const toggle = document.querySelector('[data-password-toggle="password"]');
+                const field = input.closest('.zrydy-password-field');
+                const fieldRect = field.getBoundingClientRect();
+                const inputRect = input.getBoundingClientRect();
+                const toggleRect = toggle.getBoundingClientRect();
+                return {
+                    viewport: window.innerWidth,
+                    document: document.documentElement.scrollWidth,
+                    field: fieldRect.width,
+                    inputInsideField: inputRect.left >= fieldRect.left
+                        && inputRect.right <= fieldRect.right,
+                    toggleInsideField: toggleRect.left >= fieldRect.left
+                        && toggleRect.right <= fieldRect.right
+                        && toggleRect.top >= fieldRect.top
+                        && toggleRect.bottom <= fieldRect.bottom,
+                    togglePosition: getComputedStyle(toggle).position,
+                    inputPaddingRight: getComputedStyle(input).paddingRight
+                };
+            }""")
+            assert geometry["document"] <= geometry["viewport"], geometry
+            assert geometry["inputInsideField"], geometry
+            assert geometry["toggleInsideField"], geometry
+            assert geometry["togglePosition"] == "absolute", geometry
+            assert int(geometry["inputPaddingRight"].replace("px", "")) >= 80, geometry
+            page.close()
+        browser.close()

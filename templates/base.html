@@ -66,6 +66,7 @@
 
 
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-visual-system.css', v='20261223-visual-system-v1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-complete-experience.css', v='20261224-complete-ui-v1') }}">
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'global_search' %} active{% endif %}" href="{{ url_for('global_search') }}"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><small>Explore</small></a>
