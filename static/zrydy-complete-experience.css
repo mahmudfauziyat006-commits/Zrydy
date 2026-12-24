@@ -315,3 +315,30 @@ body.zrydy-shell-page .auth-container form { display:grid; gap:10px; }
   body.zrydy-shell-page .post-card .post-actions > * { flex:1 1 0; }
   body.zrydy-shell-page .creator-submit-row { display:grid; grid-template-columns:1fr; }
 }
+
+/* Desktop rail reservation: the rail is fixed by the shared shell stylesheet. */
+@media (min-width: 761px) {
+  body.zrydy-shell-page .feed-layout {
+    width: calc(100% - 286px);
+    max-width: 1240px;
+    margin: 22px 20px 72px 266px;
+    grid-template-columns: minmax(0,680px) minmax(250px,310px);
+  }
+  body.zrydy-shell-page .messages-layout,
+  body.zrydy-shell-page .settings-page,
+  body.zrydy-shell-page .creator-studio,
+  body.zrydy-shell-page .profile-layout {
+    margin-left: max(266px, calc((100vw - 1240px)/2 + 248px));
+    width: min(calc(100% - 286px),1120px);
+  }
+}
+@media (max-width: 760px) {
+  body.zrydy-shell-page .feed-layout,
+  body.zrydy-shell-page .messages-layout,
+  body.zrydy-shell-page .settings-page,
+  body.zrydy-shell-page .creator-studio,
+  body.zrydy-shell-page .profile-layout {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
