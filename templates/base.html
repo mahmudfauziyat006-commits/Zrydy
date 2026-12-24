@@ -244,7 +244,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {display:none}
   body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {width:56px;min-width:56px;max-width:56px;padding-inline:4px}
 }
 </style>
-<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-native.css', v='20261224-native-mobile-v1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-native.css', v='20261224-native-mobile-v2') }}">
 <nav class="zrydy-mobile-dock" aria-label="Primary navigation">
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') != 'trending' %} active{% endif %}" href="{{ url_for('dashboard') }}"><span aria-hidden="true">⌂</span><small>Home</small></a>
     <a class="dock-item{% if request.endpoint == 'dashboard' and request.args.get('feed') == 'trending' %} active{% endif %}" href="{{ url_for('dashboard', feed='trending') }}"><span aria-hidden="true">⌕</span><small>Explore</small></a>
