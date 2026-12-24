@@ -438,3 +438,62 @@ body.zrydy-shell-page .zrydy-feed-layout .reel-stage:not(:has(.post-media)) .pos
     width:40px!important; min-width:40px!important; max-width:40px!important;
   }
 }
+
+
+/* Final viewport guard: prevent desktop-width layouts from shrinking the whole
+   page on phones. Keep vertical scrolling native and constrain every page shell. */
+@media (max-width:760px) {
+  html, body {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    overflow-x:clip!important;
+  }
+  body.zrydy-unified {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    overflow-x:clip!important;
+  }
+  body.zrydy-unified :where(*) {
+    box-sizing:border-box!important;
+    min-width:0;
+  }
+  body.zrydy-unified :where(img,video,iframe,canvas,svg) {
+    max-width:100%!important;
+  }
+  body.zrydy-unified :where(input,select,textarea,button) {
+    max-width:100%;
+  }
+  body.zrydy-unified :where(table) {
+    display:block;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0 auto!important;
+    padding-inline:12px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout>.feed-column,
+  body.zrydy-shell-page .zrydy-feed-layout>.suggestions,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .reel-stage {
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    max-height:calc(100svh - 150px)!important;
+  }
+}
