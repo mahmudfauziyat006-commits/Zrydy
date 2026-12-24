@@ -377,3 +377,64 @@ body.zrydy-shell-page .zrydy-feed-layout .post-card .comments-panel form input {
 @media (prefers-reduced-motion:reduce) {
   body.zrydy-shell-page .zrydy-feed-layout .post-grid { scroll-behavior:auto!important; }
 }
+
+
+/* Final specificity guard against legacy feed-action layout rules in base.html. */
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {
+  position:absolute!important; z-index:15!important; top:48%!important;
+  right:max(12px,calc((100% - 520px)/2 + 12px))!important; bottom:auto!important; left:auto!important;
+  transform:translateY(-50%)!important; display:flex!important; flex-direction:column!important;
+  align-items:center!important; justify-content:center!important; gap:12px!important;
+  width:52px!important; min-width:52px!important; max-width:52px!important; min-height:0!important;
+  margin:0!important; padding:0!important; border:0!important; border-radius:0!important;
+  background:transparent!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control {
+  display:flex!important; flex:0 0 auto!important; flex-direction:column!important;
+  align-items:center!important; justify-content:center!important; gap:3px!important;
+  width:48px!important; min-width:48px!important; max-width:48px!important;
+  min-height:48px!important; margin:0!important; padding:3px!important;
+  border:0!important; border-radius:12px!important; background:rgba(8,9,16,.38)!important;
+  color:#fff!important; text-align:center!important; text-decoration:none!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form>button,
+body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control>button {
+  display:flex!important; flex-direction:column!important; align-items:center!important;
+  justify-content:center!important; gap:3px!important; width:100%!important;
+  min-width:0!important; max-width:100%!important; min-height:44px!important;
+  padding:3px!important; border:0!important; border-radius:10px!important;
+  background:transparent!important; color:#fff!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .reel-stage:not(:has(.post-media)) {
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  background:radial-gradient(ellipse at 20% 15%,rgba(132,100,255,.65),transparent 48%),
+             linear-gradient(145deg,#17162f,#090d1d 70%,#252044)!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .reel-stage:not(:has(.post-media)) .post-caption {
+  top:30%!important; bottom:auto!important; left:12%!important; right:18%!important;
+  max-height:55%!important; font-size:clamp(1.15rem,3vw,1.8rem)!important;
+  line-height:1.45!important; -webkit-line-clamp:8!important; text-align:left!important;
+}
+@media (max-width:760px) {
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions {
+    right:10px!important; width:46px!important; min-width:46px!important; max-width:46px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control {
+    width:44px!important; min-width:44px!important; max-width:44px!important; min-height:44px!important;
+  }
+}
+@media (max-width:380px) {
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions { right:6px!important; }
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>form,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>a,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>button,
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid>.zrydy-post-card>.post-actions>.reaction-control {
+    width:40px!important; min-width:40px!important; max-width:40px!important;
+  }
+}
