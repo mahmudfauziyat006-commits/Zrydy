@@ -1574,6 +1574,10 @@ def signup():
             flash('Please fill in all fields.', 'error')
             return render_template('index.html')
 
+        if len(password) < 12:
+            flash('Choose a password with at least 12 characters.', 'error')
+            return render_template('index.html')
+
         if password != confirm_password:
             flash('Passwords do not match.', 'error')
             return render_template('index.html')
