@@ -189,6 +189,7 @@
             {% for post in posts %}
                 <article class="post-card card zrydy-post-card" data-post-id="{{ post['id'] }}">
                     <div class="post-main">
+                      <div class="reel-stage">
                         <header class="post-header">
                             <a class="post-avatar-link" href="{{ url_for('view_profile', user_id=post['user_id']) }}">
                                 {% if post['profile_picture'] %}<img class="avatar-image avatar" src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="{{ post['full_name'] }} profile picture">{% else %}<span class="avatar">{{ post['full_name'][:1] }}</span>{% endif %}
@@ -224,6 +225,7 @@
                         {% if post['external_link'] %}<a class="post-external-link" href="{{ post['external_link'] }}" target="_blank" rel="noopener noreferrer">Open shared link ↗</a>{% endif %}
                         {% if post['source_citation'] %}<p class="post-source"><strong>Source:</strong> {{ post['source_citation'] }}</p>{% endif %}
                         {% if post['music_path'] %}<audio class="post-audio" controls preload="none" src="{{ url_for('post_asset', post_id=post['id'], asset_name='music') }}"></audio>{% elif post['music_url'] %}<a class="post-music-link" href="{{ post['music_url'] }}" target="_blank" rel="noopener noreferrer">♫ Open soundtrack</a>{% endif %}
+                      </div>
                         <div class="reaction-summary" data-reaction-summary>
                             {% for emoji, total in post['reaction_counts'].items() %}<span data-reaction-count="{{ emoji }}">{{ emoji }} {{ total }}</span>{% endfor %}
                         </div>
