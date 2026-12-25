@@ -9,8 +9,8 @@ def signup(client, username, email):
             "full_name": username.title(),
             "username": username,
             "email": email,
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!",
+            "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
@@ -130,7 +130,7 @@ def test_saved_property_search_and_new_listing_alert_are_user_owned(tmp_path):
         ).status_code == 404
 
         client.post("/logout")
-        client.post("/login", data={"username": "propertybuyer", "password": "secret123"})
+        client.post("/login", data={"username": "propertybuyer", "password": "ZrydyTestPass2026!"})
         searches = client.get("/property/saved-searches")
         assert searches.status_code == 200
         assert b"Ikeja family homes" in searches.data
