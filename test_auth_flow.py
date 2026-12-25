@@ -24,8 +24,8 @@ def test_signup_and_login_flow(client):
             'full_name': 'Jane Doe',
             'username': 'janedoe',
             'email': 'jane@example.com',
-            'password': 'secret123',
-            'confirm_password': 'secret123',
+            'password': 'ZrydyTestPass2026!',
+            'confirm_password': 'ZrydyTestPass2026!',
         },
         follow_redirects=True,
     )
@@ -39,7 +39,7 @@ def test_signup_and_login_flow(client):
         '/login',
         data={
             'username': 'janedoe',
-            'password': 'secret123',
+            'password': 'ZrydyTestPass2026!',
         },
         follow_redirects=True,
     )
@@ -55,8 +55,8 @@ def test_logout_then_login_accepts_username_case(client):
             'full_name': 'Case User',
             'username': 'caseuser',
             'email': 'case@example.com',
-            'password': 'secret123',
-            'confirm_password': 'secret123',
+            'password': 'ZrydyTestPass2026!',
+            'confirm_password': 'ZrydyTestPass2026!',
         },
         follow_redirects=True,
     )
@@ -65,7 +65,7 @@ def test_logout_then_login_accepts_username_case(client):
 
     login = client.post(
         '/login',
-        data={'username': 'CaseUser', 'password': 'secret123'},
+        data={'username': 'CaseUser', 'password': 'ZrydyTestPass2026!'},
         follow_redirects=True,
     )
     assert login.status_code == 200
