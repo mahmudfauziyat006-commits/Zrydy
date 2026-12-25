@@ -24,8 +24,8 @@ def signup(client, username, email):
             "full_name": username.title(),
             "username": username,
             "email": email,
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!",
+            "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
@@ -131,7 +131,7 @@ def test_market_listing_enquiry_and_private_business_inbox(client):
     client.post("/logout")
     login = client.post(
         "/login",
-        data={"username": "marketowner", "password": "secret123"},
+        data={"username": "marketowner", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     assert login.status_code == 200
@@ -157,7 +157,7 @@ def test_market_listing_enquiry_and_private_business_inbox(client):
     client.post("/logout")
     client.post(
         "/login",
-        data={"username": "marketcustomer", "password": "secret123"},
+        data={"username": "marketcustomer", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     my_enquiries = client.get("/market/my-enquiries")
