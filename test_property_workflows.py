@@ -25,8 +25,8 @@ def signup(client, username, email):
             "full_name": username.title(),
             "username": username,
             "email": email,
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!",
+            "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
@@ -166,7 +166,7 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     client.post("/logout")
     client.post(
         "/login",
-        data={"username": "propertyowner", "password": "secret123"},
+        data={"username": "propertyowner", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     inbox = client.get("/businesses/harbour-homes/property-viewings")
@@ -183,7 +183,7 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     client.post("/logout")
     client.post(
         "/login",
-        data={"username": "propertycustomer", "password": "secret123"},
+        data={"username": "propertycustomer", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     my_viewings = client.get("/property/my-viewings")
@@ -197,7 +197,7 @@ def test_property_public_discovery_private_viewings_and_notifications(client):
     assert client.get(f"/property/viewings/{viewing_id}/calendar.ics").status_code == 404
     client.post("/logout")
     client.post(
-        "/login", data={"username": "propertycustomer", "password": "secret123"},
+        "/login", data={"username": "propertycustomer", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     calendar = client.get(f"/property/viewings/{viewing_id}/calendar.ics")
@@ -373,7 +373,7 @@ def test_customer_books_only_available_slots_and_cancel_releases_claim(client):
 
     client.post("/logout")
     client.post(
-        "/login", data={"username": "slotcustomer", "password": "secret123"},
+        "/login", data={"username": "slotcustomer", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     cancelled = client.post(
@@ -449,7 +449,7 @@ def _create_reschedule_booking(client, suffix):
 def test_customer_accepts_business_reschedule_and_slot_moves_atomically(client):
     property_id, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "accept")
     client.post("/logout")
-    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    client.post("/login", data={"username": owner, "password": "ZrydyTestPass2026!"}, follow_redirects=True)
     inbox = client.get("/businesses/reschedule-homes/property-viewings")
     assert inbox.status_code == 200
     proposed_local = tomorrow.strftime("%Y-%m-%d") + "T09:30"
@@ -482,7 +482,7 @@ def test_customer_accepts_business_reschedule_and_slot_moves_atomically(client):
     assert b"no longer available" in duplicate.data.lower()
 
     client.post("/logout")
-    client.post("/login", data={"username": customer, "password": "secret123"}, follow_redirects=True)
+    client.post("/login", data={"username": customer, "password": "ZrydyTestPass2026!"}, follow_redirects=True)
     my_viewings = client.get("/property/my-viewings")
     assert my_viewings.status_code == 200
     assert b"NEW TIME PROPOSED" in my_viewings.data
@@ -515,7 +515,7 @@ def test_customer_accepts_business_reschedule_and_slot_moves_atomically(client):
 def test_customer_declines_reschedule_and_original_slot_remains_booked(client):
     property_id, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "decline")
     client.post("/logout")
-    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    client.post("/login", data={"username": owner, "password": "ZrydyTestPass2026!"}, follow_redirects=True)
     proposed_local = tomorrow.strftime("%Y-%m-%d") + "T10:00"
     client.post(
         f"/businesses/reschedule-homes/property-viewings/{viewing_id}/propose-reschedule",
@@ -532,7 +532,7 @@ def test_customer_declines_reschedule_and_original_slot_remains_booked(client):
             (viewing_id,),
         ).fetchone()["preferred_at_utc"]
     client.post("/logout")
-    client.post("/login", data={"username": customer, "password": "secret123"}, follow_redirects=True)
+    client.post("/login", data={"username": customer, "password": "ZrydyTestPass2026!"}, follow_redirects=True)
     declined = client.post(
         f"/property/viewings/reschedules/{proposal_id}/decline", follow_redirects=True,
     )
@@ -559,7 +559,7 @@ def test_customer_declines_reschedule_and_original_slot_remains_booked(client):
 def test_another_customer_cannot_accept_someone_elses_reschedule(client):
     _, viewing_id, owner, customer, tomorrow = _create_reschedule_booking(client, "private")
     client.post("/logout")
-    client.post("/login", data={"username": owner, "password": "secret123"}, follow_redirects=True)
+    client.post("/login", data={"username": owner, "password": "ZrydyTestPass2026!"}, follow_redirects=True)
     client.post(
         f"/businesses/reschedule-homes/property-viewings/{viewing_id}/propose-reschedule",
         data={
