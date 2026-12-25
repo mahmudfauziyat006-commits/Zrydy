@@ -22,7 +22,7 @@ def signup(client, username, email):
         "/signup",
         data={
             "full_name": username.title(), "username": username, "email": email,
-            "password": "secret123", "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!", "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
@@ -116,7 +116,7 @@ def test_only_customer_with_completed_booking_can_review_and_business_can_respon
 
     client.post("/logout")
     client.post(
-        "/login", data={"username": "reviewowner", "password": "secret123"},
+        "/login", data={"username": "reviewowner", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     inbox = client.get("/businesses/review-services/reviews")
@@ -270,7 +270,7 @@ def test_review_reports_and_admin_moderation_hide_and_restore(client):
         get_db().commit()
     client.post("/logout")
     client.post(
-        "/login", data={"username": "moderationadmin", "password": "secret123"},
+        "/login", data={"username": "moderationadmin", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     queue = client.get("/admin/market-reviews")
