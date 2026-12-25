@@ -126,8 +126,8 @@ def test_forgot_password_cannot_reset_password_by_username(client):
             'full_name': 'Reset User',
             'username': 'resetuser',
             'email': 'reset@example.com',
-            'password': 'oldpass',
-            'confirm_password': 'oldpass',
+            'password': 'OldPassForTest2026!',
+            'confirm_password': 'OldPassForTest2026!',
         },
         follow_redirects=True,
     )
@@ -136,8 +136,8 @@ def test_forgot_password_cannot_reset_password_by_username(client):
         '/forgot-password',
         data={
             'username': 'resetuser',
-            'new_password': 'newpass123',
-            'confirm_password': 'newpass123',
+            'new_password': 'NewPassForTest2026!',
+            'confirm_password': 'NewPassForTest2026!',
         },
         follow_redirects=True,
     )
@@ -152,7 +152,7 @@ def test_forgot_password_cannot_reset_password_by_username(client):
         '/login',
         data={
             'username': 'resetuser',
-            'password': 'oldpass',
+            'password': 'OldPassForTest2026!',
         },
         follow_redirects=True,
     )
