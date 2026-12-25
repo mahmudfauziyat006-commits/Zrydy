@@ -25,8 +25,8 @@ def signup(client, username, email):
             "full_name": username.title(),
             "username": username,
             "email": email,
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!",
+            "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
