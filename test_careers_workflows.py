@@ -31,8 +31,8 @@ def signup(client, username, email):
             "full_name": username.title(),
             "username": username,
             "email": email,
-            "password": "secret123",
-            "confirm_password": "secret123",
+            "password": "ZrydyTestPass2026!",
+            "confirm_password": "ZrydyTestPass2026!",
         },
         follow_redirects=True,
     )
@@ -185,7 +185,7 @@ def test_careers_application_employer_review_cv_privacy_and_interviews(client):
     client.post("/logout")
     owner_login = client.post(
         "/login",
-        data={"username": "careersowner", "password": "secret123"},
+        data={"username": "careersowner", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     assert owner_login.status_code == 200
@@ -248,7 +248,7 @@ def test_careers_application_employer_review_cv_privacy_and_interviews(client):
     client.post("/logout")
     client.post(
         "/login",
-        data={"username": "candidateone", "password": "secret123"},
+        data={"username": "candidateone", "password": "ZrydyTestPass2026!"},
         follow_redirects=True,
     )
     candidate_applications = client.get("/careers/my-applications")
