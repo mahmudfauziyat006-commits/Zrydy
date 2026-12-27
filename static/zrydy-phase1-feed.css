@@ -1,0 +1,78 @@
+/* Phase 1 mobile feed: viewport-aware cards and predictable one-post scrolling.
+   Loaded after the canonical mobile shell; desktop presentation is unchanged. */
+@media (max-width: 760px) {
+  html:has(body.zrydy-shell-page) {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 116px;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid {
+    gap: 16px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card {
+    min-height: min(760px, calc(100svh - 166px));
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+    contain: layout paint;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-main {
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-media {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: min(56svh, 540px) !important;
+    min-height: 180px;
+    margin-inline: auto !important;
+    object-fit: contain !important;
+    background: #050711;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card video.post-media {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-header {
+    padding: 12px 14px 9px !important;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-caption {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions {
+    flex: 0 0 auto;
+    position: relative !important;
+    z-index: 1;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card :is(
+    .comments-panel, .post-report, .post-category-chips, .verified-insight,
+    .recommendation-reason, .post-hashtags, .post-external-link, .post-source
+  ) {
+    max-width: calc(100% - 28px);
+    overflow-wrap: anywhere;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card :is(button, a, summary) {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.zrydy-shell-page) {
+    scroll-behavior: auto !important;
+  }
+}
