@@ -1,20 +1,22 @@
-/* Phase 1 mobile feed: viewport-aware cards and predictable one-post scrolling.
-   Loaded after the canonical mobile shell; desktop presentation is unchanged. */
+/* Zrydy Phase 1 mobile feed: viewport-aware cards with one clear snap target per swipe.
+   Header and safe-area offsets are measured by the companion interaction script. */
 @media (max-width: 760px) {
-  html:has(body.zrydy-shell-page) {
+  html.zrydy-feed-snap-active {
     scroll-snap-type: y proximity;
-    scroll-padding-top: 116px;
+    scroll-padding-top: calc(var(--zr-feed-header-height, 112px) + 8px);
   }
 
   body.zrydy-shell-page .zrydy-feed-layout .post-grid {
-    gap: 16px !important;
+    gap: 14px !important;
   }
 
   body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card {
-    min-height: min(760px, calc(100svh - 166px));
+    min-height: calc(100svh - var(--zr-feed-header-height, 112px) - 112px);
     scroll-snap-align: start;
-    scroll-snap-stop: normal;
-    contain: layout paint;
+    scroll-snap-stop: always;
+    /* Do not paint-contain cards: menus, reaction pickers and focus rings must remain visible. */
+    contain: none;
+    scroll-margin-top: calc(var(--zr-feed-header-height, 112px) + 8px);
   }
 
   body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-main {
@@ -25,10 +27,12 @@
   }
 
   body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-media {
+    display: block;
     width: 100% !important;
     max-width: 100% !important;
-    max-height: min(56svh, 540px) !important;
-    min-height: 180px;
+    height: min(52svh, 560px);
+    max-height: min(52svh, 560px) !important;
+    min-height: 190px;
     margin-inline: auto !important;
     object-fit: contain !important;
     background: #050711;
@@ -39,6 +43,11 @@
     touch-action: manipulation;
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card video.post-media:focus-visible {
+    outline: 3px solid var(--zr-mobile-accent, #9b7bff);
+    outline-offset: 3px;
   }
 
   body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-header {
@@ -72,7 +81,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:has(body.zrydy-shell-page) {
+  html.zrydy-feed-snap-active {
     scroll-behavior: auto !important;
+    scroll-snap-type: y proximity;
   }
 }
