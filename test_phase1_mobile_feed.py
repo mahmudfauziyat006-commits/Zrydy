@@ -11,19 +11,22 @@ def test_phase_one_mobile_feed_assets_are_loaded_after_the_canonical_shell():
     assert "zrydy-phase1-feed.css" in base
     assert base.index("zrydy-mobile-v4.css") < base.index("zrydy-phase1-feed.css")
     assert "zrydy-feed-interactions.js" in base
-    assert "data-zrydy-feed-bound" not in dashboard
     assert "zrydy-post-card" in dashboard
     assert "scroll-snap-align: start" in css
-    assert "min-height: min(760px, calc(100svh - 166px))" in css
-    assert "Tap the video to play or pause" in script
+    assert "scroll-snap-stop: always" in css
+    assert "100svh" in css
+    assert "--zr-feed-header-height" in css
+    assert "ResizeObserver" in script
     assert "IntersectionObserver" in script
     assert "video.play()" in script
     assert "video.pause()" in script
+    assert "video.controls = false" in script
+    assert "pauseOtherVideos" in script
 
 
 def test_dashboard_videos_remain_user_controlled_and_mobile_friendly():
     dashboard = Path("templates/dashboard.html").read_text(encoding="utf-8")
 
     assert 'class="post-media post-filter-' in dashboard
-    assert "controls playsinline" in dashboard
+    assert "controls playsinline preload=" in dashboard
     assert "autoplay" not in dashboard.lower()
