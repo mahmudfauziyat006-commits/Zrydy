@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0", viewport-fit=cover">
     <title>Help board · Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
@@ -14,7 +14,7 @@
         <div class="nav-actions">
             <a href="{{ url_for('dashboard', feed='digest') }}">Daily Digest</a>
             <a href="{{ url_for('create_post', flow='help') }}">Create help post</a>
-            <button type="button" class="theme-toggle" data-theme-toggle>Light mode</button>
+            
         </div>
     </nav>
     <main id="main-content" class="help-board">
