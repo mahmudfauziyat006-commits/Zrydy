@@ -47,3 +47,14 @@ def test_mobile_experience_groups_features_by_personal_business_and_shared_conte
     assert "gap: 18px" in css
     assert "grid-template-columns: minmax(0, 1fr)" in css
     assert "mall-ai-launcher span:last-child" in css
+
+
+def test_personal_and_business_surfaces_have_mobile_specific_spacing_rules():
+    css = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+    assert ".me-profile-main" in css
+    assert ".me-stat-grid" in css
+    assert ".biz-directory-head" in css
+    assert ".biz-grid" in css
+    assert ".biz-hero" in css
+    assert ".business-form" in css
+    assert "env(safe-area-inset-bottom)" in css
