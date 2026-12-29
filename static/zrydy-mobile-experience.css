@@ -351,3 +351,102 @@ body.zrydy-shell-page .zrydy-account-switcher-actions a:focus-visible{outline:2p
   body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mobile-menu-group a { width:100%; }
   body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-account-switcher { width:100%; }
 }
+
+
+/* Mobile feed/story corrections: dropdowns stay in document flow and story add stays circular. */
+@media (max-width: 760px) {
+  body.zrydy-shell-page .digest-mode-form {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.zrydy-shell-page .feed-more-menu {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+  body.zrydy-shell-page .feed-more-menu[open] .feed-more-grid {
+    position: static !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: min(42dvh, 340px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    padding: 9px !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(151, 137, 255, .22) !important;
+    border-radius: 0 0 14px 14px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  body.zrydy-shell-page .feed-more-option {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create {
+    flex: 0 0 78px !important;
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 78px !important;
+    min-height: 112px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 9px 5px !important;
+    overflow: visible !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create .story-add-avatar,
+  body.zrydy-shell-page .stories-rail > .story-create label.story-add-avatar {
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 56px !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection {
+    flex: 0 0 min(236px, 72vw) !important;
+    width: min(236px, 72vw) !important;
+    max-width: min(236px, 72vw) !important;
+    align-items: stretch !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-add-avatar {
+    align-self: center !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create .story-caption-input,
+  body.zrydy-shell-page .stories-rail > .story-create .story-creator-tools,
+  body.zrydy-shell-page .stories-rail > .story-create .story-composer-actions {
+    display: none !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-caption-input,
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-creator-tools,
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-composer-actions {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.zrydy-shell-page .stories-rail > .story-create.has-selection .story-composer-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+}
