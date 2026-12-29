@@ -143,3 +143,49 @@ body.zrydy-unified .zrydy-mobile-dock .dock-create {
     border-color:rgba(151,137,255,.36);
   }
 }
+
+/* Page-level polish shared by authentication, inbox, creator and settings views. */
+body.auth-page .auth-container {
+  color:#f4f2ff !important;
+  background:linear-gradient(155deg,rgba(18,25,56,.98),rgba(7,12,30,.99)) !important;
+  border:1px solid rgba(151,137,255,.32) !important;
+  box-shadow:0 28px 90px rgba(0,0,0,.52),0 0 42px rgba(112,73,237,.14) !important;
+  backdrop-filter:blur(18px);
+}
+body.auth-page .auth-container :is(h1,h2,p,label,small,footer) { color:#f4f2ff !important; }
+body.auth-page .auth-container :is(input,select,textarea) {
+  color:#f4f2ff !important;background:#080f28 !important;
+  border:1px solid rgba(151,137,255,.34) !important;border-radius:12px;
+}
+body.auth-page .auth-container input::placeholder { color:#9298bb !important; }
+body.auth-page .auth-container a { color:#b9a5ff !important; }
+body.auth-page .auth-container button[type=submit] {
+  color:#fff !important;background:linear-gradient(110deg,#8b63ff,#4c49d8) !important;
+  border:1px solid rgba(179,154,255,.36);border-radius:12px;
+  box-shadow:0 10px 30px rgba(105,75,225,.28);
+}
+body.zrydy-shell-page :is(.messages-layout,.message-panel,.notification-panel,.new-message-box,
+.conversation-panel,.creator-studio,.settings-layout,.settings-content,.settings-menu) {
+  color:#f4f2ff;
+}
+body.zrydy-shell-page :is(.message-panel,.notification-panel,.new-message-box,.conversation-panel,
+.settings-content,.settings-menu,.creator-studio .card) {
+  background:linear-gradient(150deg,rgba(18,25,56,.96),rgba(8,13,32,.98));
+  border:1px solid rgba(151,137,255,.22);
+  box-shadow:0 18px 48px rgba(0,0,0,.28);
+}
+body.zrydy-shell-page :is(.message-panel,.notification-panel,.new-message-box,.conversation-panel,
+.settings-content,.settings-menu) :is(h1,h2,h3,p,small,strong,label,time) { color:inherit; }
+body.zrydy-shell-page :is(.message-panel,.notification-panel,.new-message-box,.conversation-panel,
+.settings-content,.settings-menu) :is(input,textarea,select) {
+  color:#f4f2ff;background:#080f28;border:1px solid rgba(151,137,255,.30);
+}
+body.zrydy-shell-page :is(.notification-row,.person-row,.member-option) {
+  border-color:rgba(151,137,255,.18);
+}
+body.zrydy-shell-page :is(.notification-row.unread,.person-row:hover) {
+  background:rgba(112,73,237,.12);
+}
+@media(max-width:760px) {
+  body.auth-page .auth-container { width:min(100% - 28px,440px);padding:24px 18px; }
+}
