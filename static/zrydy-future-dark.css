@@ -235,3 +235,49 @@ body.zrydy-shell-page .creator-studio :is(textarea,input,select)::placeholder { 
   body.zrydy-shell-page .conversation-header .call-actions>* { flex:1 1 auto; }
   body.zrydy-shell-page .message-list { max-height:min(54dvh,calc(100dvh - 270px)); }
 }
+
+
+/* Visitor entry: make the read-only state unmistakable and welcoming. */
+body.zrydy-shell-page .visitor-welcome-card {
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  margin:14px 0 18px;padding:20px;
+  color:var(--zr-text);
+  background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(77,216,200,.06)),#11182a;
+  border:1px solid rgba(139,131,255,.22);border-radius:18px;
+  box-shadow:0 16px 42px rgba(0,0,0,.20);
+}
+body.zrydy-shell-page .visitor-welcome-card h2 {
+  margin:5px 0 7px;color:#f5f6fa;font-size:clamp(1.1rem,2.5vw,1.45rem);
+}
+body.zrydy-shell-page .visitor-welcome-card p {
+  max-width:620px;margin:0;color:#a3adbf;line-height:1.55;
+}
+body.zrydy-shell-page .visitor-eyebrow {
+  color:#a9a3ff;font-size:.68rem;font-weight:850;letter-spacing:.14em;
+}
+body.zrydy-shell-page .visitor-welcome-actions {
+  display:flex;flex:0 0 auto;flex-wrap:wrap;gap:9px;
+}
+body.zrydy-shell-page .visitor-welcome-actions a,
+body.zrydy-shell-page .nav-actions .visitor-login-link,
+body.zrydy-shell-page .nav-actions .visitor-signup-link {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:9px 15px;border-radius:12px;
+  color:#fff;text-decoration:none;font-weight:800;
+  border:1px solid rgba(139,131,255,.30);
+  background:rgba(108,99,255,.13);
+}
+body.zrydy-shell-page .visitor-welcome-actions a:last-child,
+body.zrydy-shell-page .nav-actions .visitor-signup-link {
+  color:#fff;background:linear-gradient(120deg,#756cff,#5148c8);
+  border-color:rgba(182,176,255,.35);
+}
+@media(max-width:760px) {
+  body.zrydy-shell-page .visitor-welcome-card {
+    align-items:stretch;flex-direction:column;gap:14px;margin:10px 0 14px;padding:16px;
+  }
+  body.zrydy-shell-page .visitor-welcome-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.zrydy-shell-page .visitor-welcome-actions a { min-width:0;padding-inline:8px;font-size:.82rem; }
+  body.zrydy-shell-page .nav-actions .visitor-login-link,
+  body.zrydy-shell-page .nav-actions .visitor-signup-link { min-height:36px;padding:7px 10px;font-size:.78rem; }
+}
