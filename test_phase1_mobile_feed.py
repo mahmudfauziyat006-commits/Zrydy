@@ -139,3 +139,17 @@ def test_settings_and_creator_studio_are_dark_only_and_load_future_skin():
     assert "settings-theme-note" in settings
     assert ".settings-theme-note" in css
     assert ".creator-studio" in css
+
+
+def test_direct_and_group_chat_use_mobile_safe_dark_layout():
+    direct = Path("templates/conversation.html").read_text(encoding="utf-8")
+    group = Path("templates/group_conversation.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-future-dark.css").read_text(encoding="utf-8")
+
+    assert "viewport-fit=cover" in direct
+    assert "viewport-fit=cover" in group
+    assert "data-theme-toggle" not in direct
+    assert "data-theme-toggle" not in group
+    assert "max-height:min(58dvh,calc(100dvh - 285px))" in css
+    assert "env(safe-area-inset-bottom)" in css
+    assert ".reply-form :is(input,textarea)" in css
