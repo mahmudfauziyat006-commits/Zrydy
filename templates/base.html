@@ -48,8 +48,17 @@
             </div>
         </section>
         {% endif %}
+        {% if zrydy_account_mode == 'business' and zrydy_owned_business %}
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-menu-title">
+            <h2 id="zrydy-business-menu-title">Business workspace</h2>
+            <a href="{{ url_for('business_home') }}">Business home</a>
+            <a href="{{ url_for('business_manage') }}">Edit business profile</a>
+            <a href="{{ url_for('business_public_profile', slug=zrydy_owned_business.slug) }}">View public business page</a>
+            <a href="{{ url_for('business_directory') }}">Discover businesses</a>
+        </section>
+        {% else %}
         <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-personal-menu-title">
-            <h2 id="zrydy-personal-menu-title">Personal</h2>
+            <h2 id="zrydy-personal-menu-title">Personal space</h2>
             <a href="{{ url_for('dashboard') }}">Home feed</a>
             <a href="{{ url_for('global_search') }}">Explore people and posts</a>
             <a href="{{ url_for('dashboard') }}#stories">Stories</a>
@@ -58,12 +67,12 @@
             <a href="{{ url_for('messages') }}">Personal messages</a>
             <a href="{{ url_for('me') }}">My personal profile</a>
         </section>
-        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-menu-title">
-            <h2 id="zrydy-business-menu-title">Business</h2>
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-discovery-title">
+            <h2 id="zrydy-business-discovery-title">Business discovery</h2>
             <a href="{{ url_for('business_directory') }}">Discover businesses</a>
-            <a href="{{ url_for('business_home') }}">Business workspace</a>
-            <a href="{{ url_for('business_manage') }}">Edit business profile</a>
+            {% if not zrydy_owned_business %}<a href="{{ url_for('business_manage') }}">Set up a business profile</a>{% endif %}
         </section>
+        {% endif %}
         <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-shared-menu-title">
             <h2 id="zrydy-shared-menu-title">Shared services</h2>
             <a href="{{ url_for('messages') }}#notifications">Notifications</a>
