@@ -214,3 +214,109 @@
     animation-duration: .01ms !important;
   }
 }
+
+/* Context-specific mobile layouts for Personal profile and Business surfaces. */
+@media (max-width: 760px) {
+  body.zrydy-shell-page .me-hub,
+  body.zrydy-shell-page .biz-directory,
+  body.zrydy-shell-page .biz-public,
+  body.zrydy-shell-page .business-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 14px auto 26px !important;
+    padding: 0 14px calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  body.zrydy-shell-page .me-profile-card,
+  body.zrydy-shell-page .me-content-section,
+  body.zrydy-shell-page .business-card,
+  body.zrydy-shell-page .biz-hero {
+    border-radius: 21px !important;
+    overflow: hidden;
+  }
+  body.zrydy-shell-page .me-profile-main {
+    display: grid !important;
+    grid-template-columns: 68px minmax(0,1fr) !important;
+    align-items: start !important;
+    gap: 13px !important;
+    padding: 17px !important;
+  }
+  body.zrydy-shell-page .me-profile-main .me-avatar {
+    width: 68px !important;
+    height: 68px !important;
+    margin: 0 !important;
+  }
+  body.zrydy-shell-page .me-identity { min-width: 0; }
+  body.zrydy-shell-page .me-identity h1 {
+    margin: 2px 0 4px !important;
+    font-size: clamp(1.25rem, 6vw, 1.7rem) !important;
+    overflow-wrap: anywhere;
+  }
+  body.zrydy-shell-page .me-bio { line-height: 1.55 !important; overflow-wrap: anywhere; }
+  body.zrydy-shell-page .me-edit-profile {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 !important;
+  }
+  body.zrydy-shell-page .me-stat-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3,minmax(0,1fr)) !important;
+    gap: 8px !important;
+    padding: 0 13px 15px !important;
+  }
+  body.zrydy-shell-page .me-stat-grid a {
+    min-width: 0;
+    padding: 10px 5px !important;
+    border-radius: 13px !important;
+    text-align: center;
+  }
+  body.zrydy-shell-page .me-stat-grid strong { display: block; font-size: 1.05rem; }
+  body.zrydy-shell-page .me-stat-grid span { font-size: .7rem; overflow-wrap: anywhere; }
+  body.zrydy-shell-page .creator-studio-head {
+    display: grid !important;
+    gap: 13px !important;
+    padding: 17px !important;
+  }
+  body.zrydy-shell-page .creator-tool-dock {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 9px !important;
+  }
+  body.zrydy-shell-page .me-post-list { display: grid; gap: 14px; padding: 13px !important; }
+  body.zrydy-shell-page .me-post-card { min-width: 0; border-radius: 17px !important; padding: 14px !important; }
+  body.zrydy-shell-page .me-post-media { width: 100% !important; max-height: 58svh; object-fit: contain; }
+  body.zrydy-shell-page .biz-directory-head {
+    display: grid !important;
+    align-items: start !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+  }
+  body.zrydy-shell-page .biz-directory-head h1 { margin: 0 0 7px !important; font-size: clamp(1.55rem,7vw,2rem) !important; }
+  body.zrydy-shell-page .biz-directory-head p { margin: 0 !important; line-height: 1.6 !important; }
+  body.zrydy-shell-page .biz-create { display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; }
+  body.zrydy-shell-page .biz-search { display: grid !important; grid-template-columns: minmax(0,1fr) auto !important; gap: 8px !important; margin: 0 0 16px !important; }
+  body.zrydy-shell-page .biz-search input { width: 100%; min-width: 0; }
+  body.zrydy-shell-page .biz-grid { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 13px !important; }
+  body.zrydy-shell-page .biz-card { padding: 17px !important; border-radius: 18px !important; }
+  body.zrydy-shell-page .biz-public > p:first-child { margin: 0 0 13px !important; }
+  body.zrydy-shell-page .biz-hero { padding: 20px !important; }
+  body.zrydy-shell-page .biz-public h1 { font-size: clamp(1.7rem,8vw,2.4rem) !important; overflow-wrap: anywhere; }
+  body.zrydy-shell-page .biz-meta { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 9px !important; }
+  body.zrydy-shell-page .biz-meta > * { min-width: 0; }
+  body.zrydy-shell-page .business-intro { margin-bottom: 17px !important; }
+  body.zrydy-shell-page .business-intro h1 { font-size: clamp(1.55rem,7vw,2rem) !important; }
+  body.zrydy-shell-page .business-form { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 15px !important; }
+  body.zrydy-shell-page .business-field,
+  body.zrydy-shell-page .business-field.full,
+  body.zrydy-shell-page .business-actions { grid-column: 1 !important; min-width: 0; }
+  body.zrydy-shell-page .business-actions { display: grid !important; grid-template-columns: minmax(0,1fr) !important; }
+  body.zrydy-shell-page .business-actions > * { width: 100%; box-sizing: border-box; }
+}
+@media (max-width: 380px) {
+  body.zrydy-shell-page .me-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  body.zrydy-shell-page .biz-search { grid-template-columns: minmax(0,1fr) !important; }
+}
