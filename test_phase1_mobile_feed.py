@@ -47,7 +47,7 @@ def test_mobile_experience_groups_features_by_personal_business_and_shared_conte
     assert "Business discovery" in base
     assert "View public business page" in base
     assert "Discover businesses" in base
-    assert "Manage business profile" in base
+    assert "Edit business profile" in base
     assert "--zr-space-4: 16px" in css
     assert "gap: 18px" in css
     assert "grid-template-columns: minmax(0, 1fr)" in css
