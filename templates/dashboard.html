@@ -25,12 +25,16 @@
             <button type="submit" class="search-submit" aria-label="Search Zrydy">⌕</button>
         </form>
         <div class="nav-actions zrydy-mobile-activity">
+            {% if session.get('user_id') %}
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
             <a href="{{ url_for('messages') }}#notifications" id="notification-link"><span aria-hidden="true">◉</span><b>{% if unread_notification_count %}{{ unread_notification_count }}{% endif %}</b><small>Alerts</small></a>
             <a href="{{ url_for('me') }}">Me</a>
-            <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
             <form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form>
+            {% else %}
+            <a class="visitor-login-link" href="{{ url_for('login') }}">Sign in</a>
+            <a class="visitor-signup-link" href="{{ url_for('signup') }}">Join Zrydy</a>
+            {% endif %}
         </div>
     </nav>
 
@@ -76,6 +80,7 @@
                 {% endwith %}
             </div>
 
+            {% if session.get('user_id') %}
             <section class="zrydy-quick-composer" aria-label="Create a post">
                 <div class="quick-composer-top">
                     <a href="{{ url_for('me') }}" aria-label="Your profile">
@@ -91,6 +96,12 @@
                     <a href="{{ url_for('create_post') }}">➤ Create post</a>
                 </div>
             </section>
+            {% else %}
+            <section class="visitor-welcome-card" aria-label="Visitor access">
+                <div><span class="visitor-eyebrow">WELCOME TO ZRYDY</span><h2>Explore a more connected world.</h2><p>You're browsing in read-only mode. Sign in or create an account to post, react, comment and connect with people.</p></div>
+                <div class="visitor-welcome-actions"><a href="{{ url_for('login') }}">Sign in</a><a href="{{ url_for('signup') }}">Create account</a></div>
+            </section>
+            {% endif %}
 
             <section class="stories-section" id="stories" aria-label="Stories">
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
