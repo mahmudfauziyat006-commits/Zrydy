@@ -2488,7 +2488,7 @@ def create_story():
     if media and media.filename:
         safe_name = secure_filename(media.filename)
         suffix = Path(safe_name).suffix.lower()
-        media_type = 'image' if suffix in {'.png', '.jpg', '.jpeg', '.gif', '.webp'} else 'video' if suffix in {'.mp4', '.mov', '.webm'} else ''
+        media_type = 'image' if suffix in {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.heic', '.heif', '.jfif'} else 'video' if suffix in {'.mp4', '.mov', '.webm', '.m4v'} else ''
         if not media_type:
             flash('Stories support images and videos only.', 'error')
             return redirect(url_for('dashboard'))
@@ -3754,11 +3754,25 @@ def create_post():
             extension = Path(safe_name).suffix.lower()
             allowed_media = {
                 '.jpg': 'image', '.jpeg': 'image', '.png': 'image', '.gif': 'image', '.webp': 'image',
+                '.avif': 'image', '.heic': 'image', '.heif': 'image', '.jfif': 'image',
                 '.mp4': 'video', '.m4v': 'video', '.mov': 'video', '.avi': 'video', '.webm': 'video',
             }
             media_type = allowed_media.get(extension, '')
+            # Android gallery providers sometimes return a valid MIME type
+            # without a useful filename extension. Normalize before storage.
+            mime_extensions = {
+                'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
+                'image/webp': '.webp', 'image/avif': '.avif', 'image/heic': '.heic',
+                'image/heif': '.heif', 'image/jfif': '.jfif',
+                'video/mp4': '.mp4', 'video/quicktime': '.mov',
+                'video/webm': '.webm', 'video/x-m4v': '.m4v',
+            }
+            if not media_type and media.mimetype in mime_extensions:
+                extension = mime_extensions[media.mimetype]
+                safe_name = (Path(safe_name).stem or 'zrydy-upload') + extension
+                media_type = allowed_media.get(extension, '')
             if not safe_name or not media_type:
-                raise ValueError('Choose a supported photo or video file.')
+                raise ValueError('Choose a supported photo or video file. If this keeps happening, try JPG or PNG.')
             media.stream.seek(0, os.SEEK_END)
             media_size = media.stream.tell()
             media.stream.seek(0)
