@@ -41,6 +41,11 @@ def test_mobile_experience_groups_features_by_personal_business_and_shared_conte
     assert "Personal" in base
     assert "Business" in base
     assert "Shared services" in base
+    assert "{% if zrydy_account_mode == 'business' and zrydy_owned_business %}" in base
+    assert "Personal space" in base
+    assert "Business workspace" in base
+    assert "Business discovery" in base
+    assert "View public business page" in base
     assert "Discover businesses" in base
     assert "Manage business profile" in base
     assert "--zr-space-4: 16px" in css
