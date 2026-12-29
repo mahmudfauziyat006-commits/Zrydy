@@ -198,7 +198,7 @@
     flex: 0 1 auto !important;
   }
 
-  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions {
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card > .post-actions {
     position: relative !important;
     inset: auto !important;
     grid-column: 2 !important;
@@ -344,7 +344,7 @@
   body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card {
     grid-template-columns: minmax(0, 1fr) 48px !important;
   }
-  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card > .post-actions {
+  body.zrydy-shell-page .zrydy-feed-layout .post-grid > .zrydy-post-card > .post-actions {
     width: 48px !important;
     min-width: 48px !important;
     max-width: 48px !important;
