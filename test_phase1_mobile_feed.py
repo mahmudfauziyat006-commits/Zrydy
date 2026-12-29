@@ -72,3 +72,19 @@ def test_account_mode_switch_is_owned_business_only_and_csrf_protected():
     assert "zrydy-account-switcher" in base
     assert "name=\"csrf_token\"" in base
     assert ".zrydy-account-switcher-actions button" in css
+
+
+def test_business_workspace_uses_owned_profile_and_real_existing_actions():
+    app = Path("app.py").read_text(encoding="utf-8")
+    page = Path("templates/business_home.html").read_text(encoding="utf-8")
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+
+    assert "@app.route('/business/home')" in app
+    assert "WHERE owner_id = ?" in app
+    assert "render_template('business_home.html', profile=dict(row))" in app
+    assert "url_for('business_manage')" in page
+    assert "url_for('business_public_profile', slug=profile.slug)" in page
+    assert "url_for('business_directory')" in page
+    assert "Business workspace" in base
+    assert "analytics" in page.lower()
+    assert "not presented here as active features" in page
