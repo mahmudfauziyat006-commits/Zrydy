@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Business workspace | Zrydy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-experience.css') }}">
+  <style>
+    .business-home{width:min(100% - 32px,1040px);margin:28px auto 100px;color:var(--text,#f7f5ff)}
+    .business-home-hero{padding:clamp(20px,4vw,34px);border:1px solid rgba(151,126,255,.24);border-radius:24px;background:linear-gradient(135deg,rgba(104,69,190,.22),rgba(20,24,54,.94))}
+    .business-home-kicker{font-size:.72rem;font-weight:850;letter-spacing:.13em;color:#b9a6ff;text-transform:uppercase}
+    .business-home-hero h1{font-size:clamp(1.8rem,6vw,2.6rem);margin:9px 0}
+    .business-home-hero p{max-width:680px;line-height:1.65;color:var(--muted,#aaa7c7)}
+    .business-home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .business-home-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:12px;background:linear-gradient(110deg,#8b45f5,#4d35d7);color:white;text-decoration:none;font-weight:800}
+    .business-home-actions a.secondary{background:rgba(255,255,255,.06);border:1px solid rgba(155,139,220,.3)}
+    .business-home-section{margin-top:22px;padding:clamp(17px,3vw,24px);border:1px solid rgba(151,126,255,.18);border-radius:20px;background:rgba(19,22,52,.72)}
+    .business-home-section h2{font-size:1.08rem;margin:0 0 12px}
+    .business-home-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .business-home-detail{min-width:0;padding:14px;border-radius:13px;background:rgba(255,255,255,.035)}
+    .business-home-detail small{display:block;color:var(--muted,#aaa7c7);margin-bottom:5px}
+    .business-home-detail strong{overflow-wrap:anywhere}
+    .business-home-note{font-size:.88rem;color:var(--muted,#aaa7c7);line-height:1.6}
+    @media(max-width:600px){.business-home{width:calc(100% - 24px);margin:14px auto 100px}.business-home-details{grid-template-columns:minmax(0,1fr)}.business-home-actions{display:grid;grid-template-columns:minmax(0,1fr)}.business-home-actions a{width:100%;box-sizing:border-box}}
+  </style>
+</head>
+<body class="zrydy-unified social-body dark-mode zrydy-shell-page">
+{% include "base.html" %}
+<main id="main-content" class="business-home">
+  <section class="business-home-hero">
+    <span class="business-home-kicker">Business workspace</span>
+    <h1>{{ profile.business_name }}</h1>
+    {% if profile.tagline %}<p>{{ profile.tagline }}</p>{% else %}<p>Manage your public business presence and keep your information up to date.</p>{% endif %}
+    <div class="business-home-actions">
+      <a href="{{ url_for('business_manage') }}">Edit business profile</a>
+      <a class="secondary" href="{{ url_for('business_public_profile', slug=profile.slug) }}">View public page</a>
+      <a class="secondary" href="{{ url_for('business_directory') }}">Discover businesses</a>
+    </div>
+  </section>
+  <section class="business-home-section">
+    <h2>Your public business information</h2>
+    <div class="business-home-details">
+      <div class="business-home-detail"><small>Category</small><strong>{{ profile.category or 'Not set' }}</strong></div>
+      <div class="business-home-detail"><small>Location</small><strong>{{ profile.location or 'Not shared' }}</strong></div>
+      <div class="business-home-detail"><small>Website</small><strong>{{ profile.website or 'Not added' }}</strong></div>
+      <div class="business-home-detail"><small>Contact email</small><strong>{{ profile.contact_email or 'Not added' }}</strong></div>
+    </div>
+  </section>
+  <section class="business-home-section">
+    <h2>What is available now</h2>
+    <p class="business-home-note">Your public profile, profile editing and business directory are connected. Business analytics, customer management, paid promotions and job tools are not presented here as active features until they are built and tested.</p>
+  </section>
+</main>
+</body>
+</html>

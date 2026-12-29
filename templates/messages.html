@@ -6,12 +6,13 @@
     <title>Messages | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261206-feature-pack-4') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-future-dark.css', v='20261229-future-dark-v2') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
     <nav class="topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
-        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Feed</a><a href="{{ url_for('profile') }}">Profile</a><button class="theme-toggle" type="button" data-theme-toggle>Light mode</button><form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form></div>
+        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Feed</a><a href="{{ url_for('profile') }}">Profile</a><form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form></div>
     </nav>
     <main id="main-content" class="messages-layout">
         <section class="message-panel">

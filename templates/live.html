@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0", viewport-fit=cover">
     <title>Go Live | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261204-zrydy-shell') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-nextgen-ui-v1') }}">
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
     {% include "_zrydy_shell.html" %}
-    <nav class="topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('messages') }}">Inbox</a><a href="{{ url_for('dashboard') }}">Feed</a><button class="theme-toggle" type="button" data-theme-toggle>Light mode</button></div></nav>
+    <nav class="topbar"><a class="brand" href="{{ url_for('dashboard') }}">zrydy</a><div class="nav-actions"><a href="{{ url_for('messages') }}">Inbox</a><a href="{{ url_for('dashboard') }}">Feed</a></div></nav>
     <main id="main-content" class="live-layout">
         <section class="live-panel">
             <h1>Go live</h1>

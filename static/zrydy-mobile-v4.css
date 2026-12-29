@@ -34,6 +34,7 @@ body.zrydy-shell-page .zrydy-mobile-feature-menu {
     box-sizing: border-box;
     min-height: 100vh;
     min-height: 100svh;
+    min-height: 100dvh;
     padding: 0 0 calc(104px + env(safe-area-inset-bottom)) !important;
     overflow-x: clip !important;
     background:

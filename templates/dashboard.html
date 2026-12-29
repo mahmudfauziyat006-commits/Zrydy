@@ -235,7 +235,7 @@
                         {% if post['media_path'] and post['media_type'] == 'image' %}
                             <img class="post-media post-filter-{{ post['filter_name'] or 'none' }}" src="{{ url_for('uploaded_file', filename=post['media_path']) }}" alt="Post image">
                         {% elif post['media_path'] and post['media_type'] == 'video' %}
-                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline><source src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
+                            <video class="post-media post-filter-{{ post['filter_name'] or 'none' }}" controls playsinline preload="metadata" aria-label="Tap the video to play or pause"><source src="{{ url_for('uploaded_file', filename=post['media_path']) }}"></video>
                         {% endif %}
                         {% if post['hashtags'] %}<p class="post-hashtags">{{ post['hashtags'] }}</p>{% endif %}
                         {% if post['external_link'] %}<a class="post-external-link" href="{{ post['external_link'] }}" target="_blank" rel="noopener noreferrer">Open shared link ↗</a>{% endif %}

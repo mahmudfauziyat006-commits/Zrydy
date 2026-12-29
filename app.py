@@ -4192,6 +4192,59 @@ def info_page(title, heading, content):
 
 
 
+@app.context_processor
+def zrydy_account_context():
+    """Expose only the signed-in member's own business profile to navigation."""
+    user_id = session.get('user_id')
+    owned_business = None
+    if user_id:
+        row = get_db().execute(
+            'SELECT business_name, slug FROM business_profiles WHERE owner_id = ?',
+            (user_id,),
+        ).fetchone()
+        owned_business = dict(row) if row else None
+    mode = session.get('zrydy_account_mode', 'personal')
+    if mode not in {'personal', 'business'} or (mode == 'business' and not owned_business):
+        mode = 'personal'
+    return {'zrydy_account_mode': mode, 'zrydy_owned_business': owned_business}
+
+
+@app.route('/account/mode', methods=['POST'])
+@login_required
+def switch_account_mode():
+    """Switch the navigation context without changing or creating account data."""
+    requested_mode = request.form.get('mode', '').strip().lower()
+    if requested_mode not in {'personal', 'business'}:
+        abort(400)
+    if requested_mode == 'business':
+        business = get_db().execute(
+            'SELECT slug FROM business_profiles WHERE owner_id = ?',
+            (session['user_id'],),
+        ).fetchone()
+        if not business:
+            flash('Create your business profile before switching to Business mode.', 'error')
+            return redirect(url_for('business_manage'))
+    session['zrydy_account_mode'] = requested_mode
+    flash('Switched to ' + requested_mode.title() + ' mode.', 'success')
+    if requested_mode == 'business':
+        return redirect(url_for('business_home'))
+    return redirect(url_for('dashboard'))
+
+
+@app.route('/business/home')
+@login_required
+def business_home():
+    """A focused workspace for the signed-in member's own business profile."""
+    row = get_db().execute(
+        'SELECT * FROM business_profiles WHERE owner_id = ?',
+        (session['user_id'],),
+    ).fetchone()
+    if not row:
+        flash('Set up your business profile to open Business mode.', 'info')
+        return redirect(url_for('business_manage'))
+    return render_template('business_home.html', profile=dict(row))
+
+
 @app.route('/business/manage', methods=['GET', 'POST'])
 @login_required
 def business_manage():

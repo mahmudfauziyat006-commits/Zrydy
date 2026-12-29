@@ -32,33 +32,62 @@
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
         </div>
     </details>
-    <button class="zrydy-shell-theme" type="button" data-theme-toggle aria-label="Change color theme">Light mode</button>
     <small class="zrydy-rail-version">Zrydy · Build a better connected world</small>
 </aside>
 <details class="zrydy-mobile-feature-menu" aria-label="All Zrydy features">
     <summary aria-label="Open all Zrydy features"><span aria-hidden="true">☰</span><small>Menu</small></summary>
-    <nav class="zrydy-mobile-feature-panel" aria-label="All platform features">
-        <a href="{{ url_for('dashboard') }}">Home</a>
-        <a href="{{ url_for('global_search') }}">Explore</a>
-        <a href="{{ url_for('dashboard') }}#stories">Stories</a>
-        <a href="{{ url_for('create_post') }}">Create</a>
-        <a href="{{ url_for('messages') }}">Messages</a>
-        <a href="{{ url_for('messages') }}#notifications">Notifications</a>
-        <a href="{{ url_for('friends') }}">Friends</a>
-        <a href="{{ url_for('me') }}">Profile</a>
-        <a href="{{ url_for('settings_page') }}">Settings</a>
-        <a href="{{ url_for('business_directory') }}">Business directory</a>
-        <a href="{{ url_for('business_manage') }}">Business profile</a>
-        <a href="{{ url_for('premium') }}">Go Premium</a>
-        <a href="{{ url_for('live') }}">Go Live</a>
-        <a href="{{ url_for('help_page') }}">Help Centre</a>
-        <a href="{{ url_for('about') }}">About Zrydy</a>
-        {% if session.get('is_admin') %}<a class="admin-menu-link" href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
-        <button type="button" data-theme-toggle>Change theme</button>
-        <form method="POST" action="{{ url_for('logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Log out</button>
-        </form>
+    <nav class="zrydy-mobile-feature-panel" aria-label="All Zrydy features">
+        {% if session.get('user_id') %}
+        <section class="zrydy-account-switcher" aria-label="Account mode">
+            <div><small>YOU ARE USING</small><strong>{{ 'Business' if zrydy_account_mode == 'business' else 'Personal' }} mode</strong>
+            {% if zrydy_owned_business %}<span>{{ zrydy_owned_business.business_name }}</span>{% else %}<span>Your personal space</span>{% endif %}</div>
+            <div class="zrydy-account-switcher-actions">
+                {% if zrydy_account_mode != 'personal' %}<form method="post" action="{{ url_for('switch_account_mode') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="personal"><button type="submit">Personal</button></form>{% endif %}
+                {% if zrydy_owned_business and zrydy_account_mode != 'business' %}<form method="post" action="{{ url_for('switch_account_mode') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="business"><button type="submit">Business</button></form>{% elif not zrydy_owned_business %}<a href="{{ url_for('business_manage') }}">Set up Business</a>{% endif %}
+            </div>
+        </section>
+        {% endif %}
+        {% if zrydy_account_mode == 'business' and zrydy_owned_business %}
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-menu-title">
+            <h2 id="zrydy-business-menu-title">Business workspace</h2>
+            <a href="{{ url_for('business_home') }}">Business home</a>
+            <a href="{{ url_for('business_manage') }}">Edit business profile</a>
+            <a href="{{ url_for('business_public_profile', slug=zrydy_owned_business.slug) }}">View public business page</a>
+            <a href="{{ url_for('business_directory') }}">Discover businesses</a>
+        </section>
+        {% else %}
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-personal-menu-title">
+            <h2 id="zrydy-personal-menu-title">Personal space</h2>
+            <a href="{{ url_for('dashboard') }}">Home feed</a>
+            <a href="{{ url_for('global_search') }}">Explore people and posts</a>
+            <a href="{{ url_for('dashboard') }}#stories">Stories</a>
+            <a href="{{ url_for('create_post') }}">Create a post</a>
+            <a href="{{ url_for('friends') }}">Friends and community</a>
+            <a href="{{ url_for('messages') }}">Personal messages</a>
+            <a href="{{ url_for('me') }}">My personal profile</a>
+        </section>
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-discovery-title">
+            <h2 id="zrydy-business-discovery-title">Business discovery</h2>
+            <a href="{{ url_for('business_directory') }}">Discover businesses</a>
+            {% if not zrydy_owned_business %}<a href="{{ url_for('business_manage') }}">Set up a business profile</a>{% endif %}
+        </section>
+        {% endif %}
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-shared-menu-title">
+            <h2 id="zrydy-shared-menu-title">Shared services</h2>
+            <a href="{{ url_for('messages') }}#notifications">Notifications</a>
+            <a href="{{ url_for('premium') }}">Zrydy Premium</a>
+            <a href="{{ url_for('live') }}">Go Live</a>
+            <a href="{{ url_for('settings_page') }}">Account and privacy settings</a>
+            <a href="{{ url_for('help_page') }}">Help Centre</a>
+            <a href="{{ url_for('about') }}">About Zrydy</a>
+            {% if session.get('is_admin') %}<a class="admin-menu-link" href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
+        </section>
+        <div class="zrydy-mobile-menu-footer">
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Log out</button>
+            </form>
+        </div>
     </nav>
 </details>
 
@@ -146,7 +175,11 @@ body.light-mode .mall-ai-form input[type=search]{background:#fff;color:#26213e;b
 </style>
 <link rel="stylesheet" href="{{ url_for('static', filename='mall-ai-polish.css', v='20261223-zrydy-ai-content-v3') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-v4.css', v='20261223-mobile-v4') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-phase1-feed.css', v='20261227-phase1-feed-v1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-mobile-experience.css', v='20261229-mobile-experience-v1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='zrydy-future-dark.css', v='20261229-future-dark-v1') }}">
 <script defer src="{{ url_for('static', filename='zrydy-mobile-shell.js', v='20261223-mobile-v4') }}"></script>
+<script defer src="{{ url_for('static', filename='zrydy-feed-interactions.js', v='20261227-phase1-feed-v1') }}"></script>
 <script defer src="{{ url_for('static', filename='mall-ai.js', v='20261223-zrydy-ai-csrf-v3') }}"></script>
 {% endif %}
 
