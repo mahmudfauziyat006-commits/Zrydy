@@ -30,3 +30,20 @@ def test_dashboard_videos_remain_user_controlled_and_mobile_friendly():
     assert 'class="post-media post-filter-' in dashboard
     assert "controls playsinline preload=" in dashboard
     assert "autoplay" not in dashboard.lower()
+
+
+def test_mobile_experience_groups_features_by_personal_business_and_shared_context():
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+
+    assert "zrydy-mobile-experience.css" in base
+    assert "zrydy-mobile-menu-group" in base
+    assert "Personal" in base
+    assert "Business" in base
+    assert "Shared services" in base
+    assert "Discover businesses" in base
+    assert "Manage business profile" in base
+    assert "--zr-space-4: 16px" in css
+    assert "gap: 18px" in css
+    assert "grid-template-columns: minmax(0, 1fr)" in css
+    assert "mall-ai-launcher span:last-child" in css
