@@ -108,3 +108,70 @@ body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:auto; }
   #mall-ai-widget .mall-ai-panel{min-height:min(320px,calc(100dvh - 150px));max-height:calc(100dvh - 150px)}
   #mall-ai-widget .mall-ai-log{min-height:0!important;max-height:none!important}
 }
+
+
+/* Zrydy AI clarity pass: one cyan accent, calm slate surfaces, clear speaker contrast. */
+#mall-ai-widget .mall-ai-launcher {
+  border:1px solid #38bdf8;
+  background:linear-gradient(135deg,#0369a1,#0e7490);
+  color:#f8fdff;
+  box-shadow:0 8px 24px rgba(2,132,199,.24);
+}
+#mall-ai-widget .mall-ai-panel {
+  background:#0b1422;
+  color:#e8f1f8;
+  border:1px solid #294052;
+  box-shadow:0 18px 52px rgba(0,0,0,.48);
+}
+#mall-ai-widget .mall-ai-header strong { color:#f4f9fc; }
+#mall-ai-widget .mall-ai-header small,
+#mall-ai-widget .mall-ai-disclaimer { color:#9aabba; }
+#mall-ai-widget .mall-ai-header button {
+  background:#172738;
+  border:1px solid #355064;
+  color:#e8f5fc;
+}
+#mall-ai-widget .mall-ai-message {
+  background:#1a2a3a;
+  color:#eaf2f8;
+  border:1px solid #2b4052;
+}
+#mall-ai-widget .mall-ai-message.assistant {
+  background:#172635;
+  border-color:#2b4052;
+  color:#eaf2f8;
+}
+#mall-ai-widget .mall-ai-message.user {
+  background:#075985;
+  border-color:#0e7490;
+  color:#f0faff;
+}
+#mall-ai-widget .mall-ai-message a { color:#7dd3fc; }
+#mall-ai-widget .mall-ai-latest-response {
+  border:1px solid #2b718b;
+  box-shadow:0 6px 20px rgba(0,0,0,.16);
+}
+#mall-ai-widget .mall-ai-prompts button {
+  background:#142536;
+  border:1px solid #355064;
+  color:#d9eaf4;
+}
+#mall-ai-widget .mall-ai-prompts button:focus-visible,
+#mall-ai-widget .mall-ai-header button:focus-visible,
+#mall-ai-widget .mall-ai-launcher:focus-visible,
+#mall-ai-widget .mall-ai-form button:focus-visible {
+  outline:2px solid #67e8f9;
+  outline-offset:2px;
+}
+#mall-ai-widget .mall-ai-form input[type=search] {
+  background:#07111d;
+  border:1px solid #355064;
+  color:#f2f8fc;
+}
+#mall-ai-widget .mall-ai-form input[type=search]::placeholder { color:#8194a5; }
+#mall-ai-widget .mall-ai-form button {
+  background:#0891b2;
+  color:#fff;
+  border:1px solid #22d3ee;
+}
+#mall-ai-widget .mall-ai-form button:hover { background:#0e7490; }
