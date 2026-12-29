@@ -37,28 +37,39 @@
 </aside>
 <details class="zrydy-mobile-feature-menu" aria-label="All Zrydy features">
     <summary aria-label="Open all Zrydy features"><span aria-hidden="true">☰</span><small>Menu</small></summary>
-    <nav class="zrydy-mobile-feature-panel" aria-label="All platform features">
-        <a href="{{ url_for('dashboard') }}">Home</a>
-        <a href="{{ url_for('global_search') }}">Explore</a>
-        <a href="{{ url_for('dashboard') }}#stories">Stories</a>
-        <a href="{{ url_for('create_post') }}">Create</a>
-        <a href="{{ url_for('messages') }}">Messages</a>
-        <a href="{{ url_for('messages') }}#notifications">Notifications</a>
-        <a href="{{ url_for('friends') }}">Friends</a>
-        <a href="{{ url_for('me') }}">Profile</a>
-        <a href="{{ url_for('settings_page') }}">Settings</a>
-        <a href="{{ url_for('business_directory') }}">Business directory</a>
-        <a href="{{ url_for('business_manage') }}">Business profile</a>
-        <a href="{{ url_for('premium') }}">Go Premium</a>
-        <a href="{{ url_for('live') }}">Go Live</a>
-        <a href="{{ url_for('help_page') }}">Help Centre</a>
-        <a href="{{ url_for('about') }}">About Zrydy</a>
-        {% if session.get('is_admin') %}<a class="admin-menu-link" href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
-        <button type="button" data-theme-toggle>Change theme</button>
-        <form method="POST" action="{{ url_for('logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Log out</button>
-        </form>
+    <nav class="zrydy-mobile-feature-panel" aria-label="All Zrydy features">
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-personal-menu-title">
+            <h2 id="zrydy-personal-menu-title">Personal</h2>
+            <a href="{{ url_for('dashboard') }}">Home feed</a>
+            <a href="{{ url_for('global_search') }}">Explore people and posts</a>
+            <a href="{{ url_for('dashboard') }}#stories">Stories</a>
+            <a href="{{ url_for('create_post') }}">Create a post</a>
+            <a href="{{ url_for('friends') }}">Friends and community</a>
+            <a href="{{ url_for('messages') }}">Personal messages</a>
+            <a href="{{ url_for('me') }}">My personal profile</a>
+        </section>
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-business-menu-title">
+            <h2 id="zrydy-business-menu-title">Business</h2>
+            <a href="{{ url_for('business_directory') }}">Discover businesses</a>
+            <a href="{{ url_for('business_manage') }}">Manage business profile</a>
+        </section>
+        <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-shared-menu-title">
+            <h2 id="zrydy-shared-menu-title">Shared services</h2>
+            <a href="{{ url_for('messages') }}#notifications">Notifications</a>
+            <a href="{{ url_for('premium') }}">Zrydy Premium</a>
+            <a href="{{ url_for('live') }}">Go Live</a>
+            <a href="{{ url_for('settings_page') }}">Account and privacy settings</a>
+            <a href="{{ url_for('help_page') }}">Help Centre</a>
+            <a href="{{ url_for('about') }}">About Zrydy</a>
+            {% if session.get('is_admin') %}<a class="admin-menu-link" href="{{ url_for('admin') }}">Admin Console</a>{% endif %}
+        </section>
+        <div class="zrydy-mobile-menu-footer">
+            <button type="button" data-theme-toggle>Change theme</button>
+            <form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit">Log out</button>
+            </form>
+        </div>
     </nav>
 </details>
 
