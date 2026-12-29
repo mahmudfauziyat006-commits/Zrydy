@@ -234,6 +234,8 @@ def test_create_studio_exposes_post_story_live_and_help_destinations():
     for label in ('Post', 'Story', 'Go live', 'Help'):
         assert label in creator
     assert 'id="story-create"' in dashboard
+    assert 'event.preventDefault();' in dashboard
+    assert 'mobileCreate.setAttribute(\'aria-expanded\'' in dashboard
     assert "url_for('dashboard') }}#story-create" in dashboard
     assert "url_for('live')" in dashboard
 
