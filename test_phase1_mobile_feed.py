@@ -123,3 +123,19 @@ def test_future_dark_is_loaded_on_auth_profile_and_messaging_pages():
     assert "body.auth-page .auth-container" in css
     assert ".notification-panel" in css
     assert ".settings-content" in css
+
+
+def test_settings_and_creator_studio_are_dark_only_and_load_future_skin():
+    settings = Path("templates/settings.html").read_text(encoding="utf-8")
+    creator = Path("templates/create_post.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-future-dark.css").read_text(encoding="utf-8")
+
+    assert "zrydy-future-dark.css" in settings
+    assert "zrydy-future-dark.css" in creator or "zrydy-future-dark.css" in Path("templates/base.html").read_text(encoding="utf-8")
+    assert "dark-mode" in settings
+    assert "name=\"theme\" value=\"dark\"" in settings
+    assert "<option value=\"light\"" not in settings
+    assert "data-theme-toggle" not in settings
+    assert "settings-theme-note" in settings
+    assert ".settings-theme-note" in css
+    assert ".creator-studio" in css
