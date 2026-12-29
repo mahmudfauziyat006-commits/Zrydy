@@ -219,7 +219,8 @@ def test_feed_profile_and_story_creator_overhaul_controls_exist():
                     'story-overlay-size', 'story-apply-edits'):
         assert control in dashboard
     assert 'DataTransfer' in dashboard
-    assert 'data-theme-toggle' in profile
+    assert 'data-theme-toggle' not in profile
+    assert 'dark-mode' in profile
     assert 'const profileBody' not in profile
     assert '.zrydy-post-card .post-actions' in stylesheet
     assert 'body.light-mode.zrydy-unified' in stylesheet
