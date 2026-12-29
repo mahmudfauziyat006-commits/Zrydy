@@ -87,3 +87,24 @@ body.zrydy-shell-page .quick-composer-actions>a:last-child { margin-left:auto; }
 
 /* Keep multi-line coaching replies and numbered content ideas readable. */
 #mall-ai-widget .mall-ai-message { white-space: pre-line; }
+
+
+/* Pin the latest answer to the visible end of the transcript after every reply. */
+#mall-ai-widget .mall-ai-panel{
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  min-height:min(360px,calc(100dvh - 150px));
+}
+#mall-ai-widget .mall-ai-log{
+  min-height:0!important;max-height:none!important;overflow-y:auto!important;
+  overscroll-behavior:contain;scrollbar-gutter:stable;scroll-padding-block:8px;
+}
+#mall-ai-widget .mall-ai-message{flex:0 0 auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#mall-ai-widget .mall-ai-latest-response{
+  border:1px solid rgba(165,138,255,.45);
+  box-shadow:0 0 0 1px rgba(128,93,240,.08),0 8px 24px rgba(0,0,0,.14);
+}
+#mall-ai-widget .mall-ai-form[aria-busy="true"] button{opacity:.65;cursor:wait}
+@media(max-width:760px){
+  #mall-ai-widget .mall-ai-panel{min-height:min(320px,calc(100dvh - 150px));max-height:calc(100dvh - 150px)}
+  #mall-ai-widget .mall-ai-log{min-height:0!important;max-height:none!important}
+}

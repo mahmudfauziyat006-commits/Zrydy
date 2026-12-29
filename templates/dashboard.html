@@ -42,7 +42,9 @@
         <button type="button" class="create-sheet-close" aria-label="Close create menu">×</button>
         <div class="create-sheet-grid">
             <a href="{{ url_for('create_post', flow='post') }}"><span>＋</span><strong>Share a post</strong></a>
-            <a href="{{ url_for('create_post', flow='help') }}"><span>↔</span><strong>Offer or request help</strong></a>
+            <a href="{{ url_for('dashboard') }}#story-create"><span>◉</span><strong>Share a story</strong><small>Photo, video or quick update</small></a>
+            <a href="{{ url_for('live') }}"><span>●</span><strong>Go live</strong><small>Start a live community session</small></a>
+            <a href="{{ url_for('create_post', flow='help') }}"><span>↔</span><strong>Offer or request help</strong><small>Connect around a real need</small></a>
         </div>
     </div>
 
@@ -107,7 +109,7 @@
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
                 <div class="stories-rail">
                     {% if session.get('user_id') %}
-                        <form class="story-create" action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
+                        <form class="story-create" id="story-create" action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <label class="story-add-avatar" for="story-media" aria-label="Add a story">+</label>
                             <input id="story-media" class="hidden-input" type="file" name="media" accept="image/*,video/mp4,video/webm,video/quicktime">
@@ -166,7 +168,7 @@
                             <button type="submit" name="feed" value="{{ value }}" class="feed-tab {% if feed_mode == value %}selected{% endif %}" {% if feed_mode == value %}aria-current="page" aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>{{ label }}</button>
                         {% endfor %}
                     </form>
-                    <details class="feed-more-menu" {% if feed_mode not in ['for_you', 'following', 'saved'] %}open{% endif %}>
+                    <details class="feed-more-menu">
                         <summary><span>Explore more feeds</span><span aria-hidden="true">⌄</span></summary>
                         <div class="feed-more-grid">
                             {% for value, label, hint in [
@@ -405,11 +407,7 @@
             video.src = URL.createObjectURL(file);
         }
 
-        const savedTheme = localStorage.getItem('zrydy-theme');
-        const initialTheme = savedTheme === 'light' ? 'light' : 'dark';
-        document.body.classList.toggle('dark-mode', initialTheme === 'dark');
-        document.body.classList.toggle('light-mode', initialTheme === 'light');
-        document.getElementById('theme-toggle').textContent = initialTheme === 'dark' ? 'Light mode' : 'Dark mode';
+        // Theme is controlled by the dark-only design system; do not bind removed theme controls.
         const digestModeForm = document.querySelector('.digest-mode-form');
         if (digestModeForm) {
             digestModeForm.addEventListener('submit', function () {
@@ -424,13 +422,17 @@
         const createSheet = document.getElementById('create-sheet');
         const createSheetClose = createSheet ? createSheet.querySelector('.create-sheet-close') : null;
         if (mobileCreate && createSheet) {
-            mobileCreate.addEventListener('click', function () {
+            mobileCreate.addEventListener('click', function (event) {
+                event.preventDefault();
                 createSheet.hidden = !createSheet.hidden;
+                mobileCreate.setAttribute('aria-expanded', String(!createSheet.hidden));
             });
         }
         if (desktopCreate && createSheet) {
-            desktopCreate.addEventListener('click', function () {
+            desktopCreate.addEventListener('click', function (event) {
+                event.preventDefault();
                 createSheet.hidden = !createSheet.hidden;
+                desktopCreate.setAttribute('aria-expanded', String(!createSheet.hidden));
             });
         }
         if (createSheetClose && createSheet) {
@@ -442,15 +444,21 @@
         document.querySelectorAll('[data-emoji-target]').forEach(button => button.addEventListener('click', function () {
             document.getElementById(this.dataset.emojiTarget).value += ' 😊 ❤️ 😂 🔥 🙌';
         }));
-        document.getElementById('copilot-catch-up').addEventListener('click', async function () {
+        const catchUpButton = document.getElementById('copilot-catch-up');
+        if (catchUpButton) catchUpButton.addEventListener('click', async function () {
             const summary = document.getElementById('copilot-summary');
+            if (!summary) return;
             summary.textContent = 'Summarizing your recent community activity...';
+            catchUpButton.disabled = true;
             try {
-                const response = await fetch('{{ url_for('copilot_catch_up') }}');
+                const response = await fetch('{{ url_for('copilot_catch_up') }}', {credentials: 'same-origin'});
                 const data = await response.json();
-                summary.textContent = data.summary;
+                if (!response.ok) throw new Error(data.error || 'Unavailable');
+                summary.textContent = data.summary || 'There is nothing new to summarize yet.';
             } catch (error) {
-                summary.textContent = 'Catch Me Up is briefly unavailable.';
+                summary.textContent = 'Catch Me Up is briefly unavailable. Please try again.';
+            } finally {
+                catchUpButton.disabled = false;
             }
         });
         const toast = document.querySelector('.social-toast');
@@ -638,53 +646,94 @@
         });
 
         const storyViewer = document.getElementById('story-viewer');
-        let storyTimer;
+        let storyTimer = null;
+        let activeStoryButton = null;
         function closeStoryViewer() {
-            clearTimeout(storyTimer);
+            if (!storyViewer) return;
+            window.clearTimeout(storyTimer);
             storyViewer.hidden = true;
             storyViewer.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('story-open');
             const video = storyViewer.querySelector('.story-viewer-video');
-            video.pause();
-            video.removeAttribute('src');
-            video.hidden = true;
-            storyViewer.querySelector('.story-viewer-image').hidden = true;
+            const image = storyViewer.querySelector('.story-viewer-image');
+            if (video) {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                video.hidden = true;
+            }
+            if (image) {
+                image.hidden = true;
+                image.removeAttribute('src');
+            }
+            activeStoryButton = null;
         }
-        document.querySelectorAll('[data-story-id]').forEach(story => story.addEventListener('click', async () => {
+        function openStory(story) {
+            if (!storyViewer || !story) return;
+            closeStoryViewer();
+            activeStoryButton = story;
             storyViewer.hidden = false;
             storyViewer.setAttribute('aria-hidden', 'false');
             document.body.classList.add('story-open');
-            storyViewer.querySelector('[data-viewer-name]').textContent = story.dataset.storyName;
-            storyViewer.querySelector('[data-viewer-handle]').textContent = story.dataset.storyHandle;
-            storyViewer.querySelector('.story-viewer-caption').textContent = story.dataset.storyCaption;
+            storyViewer.querySelector('[data-viewer-name]').textContent = story.dataset.storyName || 'Zrydy member';
+            storyViewer.querySelector('[data-viewer-handle]').textContent = story.dataset.storyHandle || '';
+            storyViewer.querySelector('.story-viewer-caption').textContent = story.dataset.storyCaption || '';
             const image = storyViewer.querySelector('.story-viewer-image');
             const video = storyViewer.querySelector('.story-viewer-video');
-            if (story.dataset.storyType === 'image' && story.dataset.storySrc) {
-                image.src = story.dataset.storySrc;
+            const src = story.dataset.storySrc || '';
+            image.hidden = true;
+            video.hidden = true;
+            video.pause();
+            video.removeAttribute('src');
+            if (story.dataset.storyType === 'image' && src) {
+                image.src = src;
                 image.hidden = false;
-            } else if (story.dataset.storyType === 'video' && story.dataset.storySrc) {
-                video.src = story.dataset.storySrc;
+                image.onload = () => { window.clearTimeout(storyTimer); if (!storyViewer.hidden) storyTimer = window.setTimeout(closeStoryViewer, 7000); };
+                image.onerror = () => {
+                    storyViewer.querySelector('.story-viewer-caption').textContent = 'This story media could not be loaded. Please try again.';
+                };
+                storyTimer = window.setTimeout(closeStoryViewer, 9000);
+            } else if (story.dataset.storyType === 'video' && src) {
+                video.src = src;
                 video.hidden = false;
-                video.play().catch(() => {});
+                video.onended = closeStoryViewer;
+                video.onerror = () => {
+                    storyViewer.querySelector('.story-viewer-caption').textContent = 'This video story could not be played.';
+                };
+                video.play().catch(() => {
+                    video.controls = true;
+                    storyViewer.querySelector('.story-viewer-caption').textContent = 'Tap play to watch this story.';
+                });
+            } else {
+                storyTimer = window.setTimeout(closeStoryViewer, 7000);
             }
             const count = storyViewer.querySelector('.story-view-count');
-            count.textContent = `${story.dataset.viewCount || '0'} views`;
+            count.textContent = (story.dataset.viewCount || '0') + ' views';
             if (story.dataset.storyViewUrl) {
-                try {
-                    const response = await fetch(story.dataset.storyViewUrl, {method: 'POST', headers: {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content}});
-                    if (response.ok) {
-                        const result = await response.json();
-                        count.textContent = `${result.viewCount} views`;
-                        story.classList.remove('unviewed');
-                    }
-                } catch (_) {}
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                fetch(story.dataset.storyViewUrl, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'fetch'}
+                }).then(async response => {
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(result.error || 'Story view could not be saved.');
+                    count.textContent = (result.viewCount || 0) + ' views';
+                    story.classList.remove('unviewed');
+                }).catch(() => {});
             }
-            clearTimeout(storyTimer);
-            storyTimer = setTimeout(closeStoryViewer, 7000);
-        }));
-        storyViewer.querySelector('.story-close').addEventListener('click', closeStoryViewer);
-        storyViewer.addEventListener('click', event => { if (event.target === storyViewer) closeStoryViewer(); });
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && !storyViewer.hidden) closeStoryViewer(); });
+        }
+        document.querySelectorAll('[data-story-id]').forEach(story => {
+            story.addEventListener('click', () => openStory(story));
+        });
+        if (storyViewer) {
+            storyViewer.querySelector('.story-close')?.addEventListener('click', closeStoryViewer);
+            storyViewer.addEventListener('click', event => {
+                if (event.target === storyViewer) closeStoryViewer();
+            });
+        }
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && storyViewer && !storyViewer.hidden) closeStoryViewer();
+        });
         // Story Creator: apply a filter and draggable-position-independent text overlay to photo stories.
         const storyMediaInput = document.getElementById('story-media');
         const storyFilter = document.getElementById('story-filter');

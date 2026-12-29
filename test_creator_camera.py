@@ -225,3 +225,84 @@ def test_feed_profile_and_story_creator_overhaul_controls_exist():
     assert '.zrydy-post-card .post-actions' in stylesheet
     assert 'body.light-mode.zrydy-unified' in stylesheet
     assert '@media(max-width:640px)' in stylesheet
+
+
+def test_create_studio_exposes_post_story_live_and_help_destinations():
+    creator = Path('templates/create_post.html').read_text(encoding='utf-8')
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+
+    for label in ('Post', 'Story', 'Go live', 'Help'):
+        assert label in creator
+    assert 'id="story-create"' in dashboard
+    assert 'event.preventDefault();' in dashboard
+    assert 'mobileCreate.setAttribute(\'aria-expanded\'' in dashboard
+    assert "url_for('dashboard') }}#story-create" in dashboard
+    assert "url_for('live')" in dashboard
+
+
+def test_dashboard_story_viewer_initializes_after_dark_only_theme_change():
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+
+    assert "document.getElementById('theme-toggle').textContent" not in dashboard
+    assert "const catchUpButton = document.getElementById('copilot-catch-up')" in dashboard
+    assert "document.querySelectorAll('[data-story-id]')" in dashboard
+    assert "function openStory(story)" in dashboard
+    assert "function closeStoryViewer()" in dashboard
+    assert "storyViewer.querySelector('.story-close')?.addEventListener" in dashboard
+
+
+def test_feed_media_is_larger_and_action_rail_does_not_shrink_post_column():
+    feed = Path('static/zrydy-phase1-feed.css').read_text(encoding='utf-8')
+
+    assert 'height:min(76dvh,780px)!important' in feed
+    assert 'display:block!important;min-height:0!important' in feed
+    assert 'position:absolute!important;z-index:8!important' in feed
+    assert 'width:100%!important;max-width:100%!important' in feed
+
+
+def test_ai_replies_scroll_to_latest_visible_message():
+    ai = Path('static/mall-ai.js').read_text(encoding='utf-8')
+    polish = Path('static/mall-ai-polish.css').read_text(encoding='utf-8')
+
+    assert "log.scrollTop = log.scrollHeight" in ai
+    assert "answer.scrollIntoView({block: 'end'" in ai
+    assert '.mall-ai-latest-response' in polish
+    assert 'grid-template-rows:auto minmax(0,1fr) auto auto' in polish
+
+
+def test_story_creator_has_a_wide_mobile_composer_and_viewer_layout():
+    mobile = Path('static/zrydy-mobile-experience.css').read_text(encoding='utf-8')
+
+    assert 'body.zrydy-shell-page #story-create' in mobile
+    assert 'grid-template-columns:58px minmax(0,1fr)' in mobile
+    assert 'body.zrydy-shell-page .story-viewer[hidden]{display:none!important}' in mobile
+    assert 'body.zrydy-shell-page .creator-quick-actions' in mobile
+
+
+
+def test_explore_more_stays_collapsed_and_opens_without_shifting_the_feed():
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+    mobile = Path('static/zrydy-mobile-experience.css').read_text(encoding='utf-8')
+
+    assert '<details class="feed-more-menu">' in dashboard
+    assert "feed_mode not in ['for_you', 'following', 'saved']" not in dashboard
+    assert 'position:absolute!important;top:calc(100% + 6px)!important' in mobile
+    assert 'max-height:min(48dvh,360px)!important' in mobile
+
+
+def test_story_add_control_is_forced_to_a_true_circle():
+    mobile = Path('static/zrydy-mobile-experience.css').read_text(encoding='utf-8')
+
+    assert 'body.zrydy-shell-page #story-create .story-add-avatar' in mobile
+    assert 'width:64px!important;height:64px!important' in mobile
+    assert 'aspect-ratio:1/1!important' in mobile
+    assert 'border-radius:50%!important' in mobile
+
+
+def test_android_gallery_mime_types_are_accepted_for_posts_and_stories():
+    source = Path('app.py').read_text(encoding='utf-8')
+
+    for mime in ('image/jpeg', 'image/png', 'image/heic', 'image/avif', 'video/quicktime'):
+        assert mime in source
+    assert "if not media_type and media.mimetype in mime_extensions" in source
+    assert "if not media_type and media.mimetype in story_mime_extensions" in source

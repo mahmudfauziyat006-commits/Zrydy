@@ -28,6 +28,12 @@
             </div>
             <a class="outline-link" href="{{ url_for('me', section='posts') if post else (url_for('me', section='drafts') if draft else url_for('dashboard')) }}">Back</a>
         </header>
+        <nav class="creator-quick-actions" aria-label="Other ways to create">
+            <a class="creator-quick-action is-current" href="{{ url_for('create_post', flow='post') }}"><span aria-hidden="true">＋</span><strong>Post</strong><small>Photo, video or text</small></a>
+            <a class="creator-quick-action" href="{{ url_for('dashboard') }}#story-create"><span aria-hidden="true">◉</span><strong>Story</strong><small>24-hour update</small></a>
+            <a class="creator-quick-action" href="{{ url_for('live') }}"><span aria-hidden="true">●</span><strong>Go live</strong><small>Live session</small></a>
+            <a class="creator-quick-action" href="{{ url_for('create_post', flow='help') }}"><span aria-hidden="true">↔</span><strong>Help</strong><small>Offer or request</small></a>
+        </nav>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
