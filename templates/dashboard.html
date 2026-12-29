@@ -684,7 +684,7 @@
             if (story.dataset.storyType === 'image' && src) {
                 image.src = src;
                 image.hidden = false;
-                image.onload = () => { if (!storyViewer.hidden) storyTimer = window.setTimeout(closeStoryViewer, 7000); };
+                image.onload = () => { window.clearTimeout(storyTimer); if (!storyViewer.hidden) storyTimer = window.setTimeout(closeStoryViewer, 7000); };
                 image.onerror = () => {
                     storyViewer.querySelector('.story-viewer-caption').textContent = 'This story media could not be loaded. Please try again.';
                 };
