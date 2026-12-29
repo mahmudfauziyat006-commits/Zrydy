@@ -93,3 +93,16 @@ def test_business_workspace_uses_owned_profile_and_real_existing_actions():
     assert "Business workspace" in base
     assert "analytics" in page.lower()
     assert "not presented here as active features" in page
+
+
+def test_zrydy_uses_dark_only_futuristic_theme_without_light_toggle():
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-future-dark.css").read_text(encoding="utf-8")
+
+    assert "zrydy-future-dark.css" in base
+    assert "data-theme-toggle" not in base
+    assert "color-scheme: dark" in css
+    assert "body.light-mode" in css
+    assert "display:none !important" in css
+    assert "--zr-cyan:#55e5e0" in css
+    assert "backdrop-filter:blur" in css
