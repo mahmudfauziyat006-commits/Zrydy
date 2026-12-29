@@ -2488,9 +2488,26 @@ def create_story():
     if media and media.filename:
         safe_name = secure_filename(media.filename)
         suffix = Path(safe_name).suffix.lower()
-        media_type = 'image' if suffix in {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.heic', '.heif', '.jfif'} else 'video' if suffix in {'.mp4', '.mov', '.webm', '.m4v'} else ''
+        story_types = {
+            '.png': 'image', '.jpg': 'image', '.jpeg': 'image', '.gif': 'image',
+            '.webp': 'image', '.avif': 'image', '.heic': 'image', '.heif': 'image',
+            '.jfif': 'image', '.mp4': 'video', '.mov': 'video', '.webm': 'video',
+            '.m4v': 'video',
+        }
+        media_type = story_types.get(suffix, '')
+        story_mime_extensions = {
+            'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif',
+            'image/webp': '.webp', 'image/avif': '.avif', 'image/heic': '.heic',
+            'image/heif': '.heif', 'image/jfif': '.jfif',
+            'video/mp4': '.mp4', 'video/quicktime': '.mov',
+            'video/webm': '.webm', 'video/x-m4v': '.m4v',
+        }
+        if not media_type and media.mimetype in story_mime_extensions:
+            suffix = story_mime_extensions[media.mimetype]
+            safe_name = (Path(safe_name).stem or 'zrydy-story') + suffix
+            media_type = story_types.get(suffix, '')
         if not media_type:
-            flash('Stories support images and videos only.', 'error')
+            flash('Stories support photos and videos. If this keeps happening, try JPG or PNG.', 'error')
             return redirect(url_for('dashboard'))
         media_path = f"{secrets.token_hex(8)}_{safe_name}"
         story_owner = get_user_by_id(session['user_id'])
