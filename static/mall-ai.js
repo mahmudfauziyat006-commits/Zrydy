@@ -29,7 +29,15 @@
         item.appendChild(link);
       }
       log.appendChild(item);
-      log.scrollTop = log.scrollHeight;
+      // The panel has a constrained, independently scrolling transcript. Wait for
+      // layout before moving it so the newest answer is visible without manual scrolling.
+      const revealLatest = () => {
+        log.scrollTop = log.scrollHeight;
+        item.scrollIntoView({block: 'end', inline: 'nearest', behavior: 'auto'});
+        log.scrollTop = log.scrollHeight;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(revealLatest);
+      else window.setTimeout(revealLatest, 0);
       return item;
     };
 
@@ -53,6 +61,7 @@
       addMessage(query, 'user');
       input.value = '';
       const pending = addMessage('Thinking…', 'assistant');
+      form.setAttribute('aria-busy', 'true');
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       input.disabled = true;
@@ -101,18 +110,22 @@
         const hasDestination = Boolean(data.url);
         const linkLabel = data.kind === 'search' ? 'View search results' :
           (data.label ? 'Open ' + data.label : 'Open destination');
-        addMessage(
+        const answer = addMessage(
           data.message || 'I’m here. What would you like to do next?',
           'assistant',
           hasDestination ? data.url : null,
           linkLabel
         );
+        answer.classList.add('mall-ai-latest-response');
+        // Keep the latest answer in view even when the panel resized during the request.
+        requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; answer.scrollIntoView({block: 'end', behavior: 'auto'}); });
       } catch (_error) {
         pending.remove();
         addMessage('I couldn’t reach Zrydy just now. Check your connection and try me again.', 'assistant');
       } finally {
         submit.disabled = false;
         input.disabled = false;
+        form.removeAttribute('aria-busy');
         input.focus();
       }
     });
