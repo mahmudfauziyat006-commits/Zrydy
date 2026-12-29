@@ -104,7 +104,7 @@ def test_zrydy_uses_dark_only_futuristic_theme_without_light_toggle():
     assert "color-scheme: dark" in css
     assert "body.light-mode" in css
     assert "display:none !important" in css
-    assert "--zr-cyan:#55e5e0" in css
+    assert "--zr-cyan:#4dd8c8" in css
     assert "backdrop-filter:blur" in css
 
 
@@ -207,3 +207,15 @@ def test_zrydy_premium_palette_uses_refined_ink_indigo_and_teal_tokens():
     assert "--zr-purple-600:#6c63ff" in css
     assert "--zr-cyan:#4dd8c8" in css
     assert "--zr-text:#f5f6fa" in css
+
+
+def test_visitor_navigation_shows_auth_choices_not_member_controls():
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+    dashboard = Path("templates/dashboard.html").read_text(encoding="utf-8")
+
+    assert "zrydy-visitor-menu-title" in base
+    assert "Create a free account" in base
+    assert "visitor-login-link" in dashboard
+    assert "visitor-signup-link" in dashboard
+    assert "visitor-welcome-card" in dashboard
+    assert "{% if session.get('user_id') %}" in dashboard
