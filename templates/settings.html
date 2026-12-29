@@ -6,8 +6,9 @@
     <title>Settings | Zrydy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261207-password-responsive') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261210-settings-control-fix1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-future-dark.css', v='20261229-dark-only-settings') }}">
 </head>
-<body class="zrydy-unified social-body zrydy-shell-page {{ 'light-mode' if settings.appearance.theme == 'light' else 'dark-mode' }}{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
+<body class="zrydy-unified social-body zrydy-shell-page dark-mode{% if settings.appearance.high_contrast %} zrydy-high-contrast{% endif %}{% if settings.appearance.reduce_motion %} zrydy-reduced-motion{% endif %}{% if settings.appearance.larger_text %} zrydy-large-text{% endif %}{% if settings.appearance.low_data_mode %} zrydy-low-data{% endif %}">
     {% include "_zrydy_shell.html" %}
     <nav class="topbar zrydy-topbar">
         <a class="brand" href="{{ url_for('dashboard') }}">zrydy</a>
@@ -15,7 +16,6 @@
             <a href="{{ url_for('dashboard') }}">Daily Digest</a>
             <a href="{{ url_for('profile') }}">Profile</a>
             <a href="{{ url_for('messages') }}">Inbox</a>
-            <button type="button" class="theme-toggle" data-theme-toggle>Theme</button>
         </div>
     </nav>
     <main id="main-content" class="settings-page">
@@ -54,8 +54,8 @@
                     <h2 id="settings-heading">Appearance</h2>
                     <form method="post" action="{{ url_for('settings_page', section=section) }}" data-appearance-form data-auto-save>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="section" value="appearance">
-                        <label for="theme">Theme</label>
-                        <select id="theme" name="theme"><option value="dark" {% if settings.appearance.theme == 'dark' %}selected{% endif %}>Dark</option><option value="light" {% if settings.appearance.theme == 'light' %}selected{% endif %}>Light</option></select>
+                        <input type="hidden" name="theme" value="dark">
+                        <p class="settings-theme-note"><strong>Midnight mode</strong><span>Zrydy uses one consistent dark interface with purple and cyan accents.</span></p>
                         <label class="toggle-row"><span><strong>High contrast</strong><small>Increase separation between text and surfaces.</small></span><input type="checkbox" name="high_contrast" {% if settings.appearance.high_contrast %}checked{% endif %}></label>
                         <label class="toggle-row"><span><strong>Reduce motion</strong><small>Limit decorative transitions and movement.</small></span><input type="checkbox" name="reduce_motion" {% if settings.appearance.reduce_motion %}checked{% endif %}></label>
                         <label class="toggle-row"><span><strong>Larger text</strong><small>Increase the base reading size.</small></span><input type="checkbox" name="larger_text" {% if settings.appearance.larger_text %}checked{% endif %}></label>
