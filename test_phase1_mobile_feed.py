@@ -219,3 +219,25 @@ def test_visitor_navigation_shows_auth_choices_not_member_controls():
     assert "visitor-signup-link" in dashboard
     assert "visitor-welcome-card" in dashboard
     assert "{% if session.get('user_id') %}" in dashboard
+
+
+def test_mobile_feed_more_menu_stays_in_flow_and_inside_viewport():
+    css = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+    assert "body.zrydy-shell-page .feed-more-menu[open] .feed-more-grid" in css
+    assert "position: static !important" in css
+    assert "grid-template-columns: minmax(0, 1fr) !important" in css
+    assert "max-width: 100% !important" in css
+
+
+def test_mobile_story_add_button_is_circular_and_creator_expands_after_selection():
+    css = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+    assert "aspect-ratio: 1 / 1 !important" in css
+    assert "border-radius: 50% !important" in css
+    assert ".story-create.has-selection" in css
+    assert ".story-create.has-selection .story-composer-actions" in css
+
+
+def test_private_account_can_see_own_active_story():
+    app = Path("app.py").read_text(encoding="utf-8")
+    assert "AND (s.user_id = ?" in app
+    assert "(viewer_id, current_time, viewer_id, viewer_id, viewer_id, viewer_id)" in app
