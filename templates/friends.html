@@ -15,7 +15,7 @@
         <form class="search-form" action="{{ url_for('friends') }}" method="GET">
             <input type="search" name="q" value="{{ query }}" placeholder="Find people on Zrydy" aria-label="Find people" enterkeyhint="search">
         </form>
-        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('messages') }}">Messages</a><button type="button" data-theme-toggle>Light mode</button></div>
+        <div class="nav-actions"><a href="{{ url_for('dashboard') }}">Home</a><a href="{{ url_for('messages') }}">Messages</a></div>
     </nav>
     <main id="main-content" class="friends-page">
         <header class="friends-heading">
