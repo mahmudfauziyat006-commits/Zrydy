@@ -159,3 +159,14 @@ def test_dark_only_controls_are_removed_from_remaining_primary_pages():
     for name in ["live.html", "friends.html", "help_board.html", "admin.html", "profile.html", "conversation.html", "group_conversation.html", "settings.html"]:
         page = Path("templates", name).read_text(encoding="utf-8")
         assert "data-theme-toggle" not in page, name
+
+
+def test_mobile_feature_menu_is_vertical_and_respects_dynamic_viewport():
+    mobile = Path("static/zrydy-mobile-v4.css").read_text(encoding="utf-8")
+    experience = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+
+    assert "min-height: 100dvh" in mobile
+    assert "zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel" in experience
+    assert "display:block !important" in experience
+    assert "max-height:min(68dvh,calc(100dvh - 104px - env(safe-area-inset-bottom)))" in experience
+    assert "grid-template-columns:minmax(0,1fr)" in experience
