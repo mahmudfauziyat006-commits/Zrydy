@@ -502,3 +502,109 @@ body.zrydy-shell-page .stories-rail>a.story-add-avatar{
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
+
+
+/* Final mobile feed alignment: keep every interaction attached to its post. */
+@media (max-width: 760px) {
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card {
+    position: relative !important;
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    isolation: isolate;
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card > .post-main {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card > aside.post-actions {
+    position: absolute !important;
+    inset-block-start: 50% !important;
+    inset-inline-end: 8px !important;
+    inset-block-end: auto !important;
+    z-index: 30 !important;
+    transform: translateY(-50%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: 50px !important;
+    min-width: 50px !important;
+    max-width: 50px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px 3px !important;
+    box-sizing: border-box !important;
+    border: 1px solid rgba(190,183,255,.24) !important;
+    border-radius: 16px !important;
+    background: rgba(7,10,24,.86) !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.32) !important;
+    backdrop-filter: blur(12px);
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card > aside.post-actions > :is(form,a,button,.reaction-control) {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card > aside.post-actions :is(button,a) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card > aside.post-actions small {
+    display: block !important;
+    max-width: 100% !important;
+    font-size: 7px !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+  body.zrydy-shell-page .post-grid > article.zrydy-post-card .reaction-picker {
+    inset-inline-end: calc(100% + 6px) !important;
+    inset-inline-start: auto !important;
+    max-width: min(150px, calc(100vw - 90px)) !important;
+  }
+}
+
+/* Explore More is a single contained control; its label cannot spill outside. */
+body.zrydy-shell-page .digest-mode-form details.feed-more-menu {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+body.zrydy-shell-page .digest-mode-form details.feed-more-menu > summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+body.zrydy-shell-page .digest-mode-form details.feed-more-menu > summary > span:first-child {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+body.zrydy-shell-page .digest-mode-form details.feed-more-menu > summary > span:last-child {
+  flex: 0 0 auto !important;
+  margin-inline-start: auto !important;
+}
