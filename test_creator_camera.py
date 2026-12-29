@@ -255,7 +255,7 @@ def test_feed_media_is_larger_and_action_rail_does_not_shrink_post_column():
     assert 'height:min(76dvh,780px)!important' in feed
     assert 'display:block!important;min-height:0!important' in feed
     assert 'position:absolute!important;z-index:8!important' in feed
-    assert 'grid-template-columns:minmax(0,1fr)' in feed
+    assert 'width:100%!important;max-width:100%!important' in feed
 
 
 def test_ai_replies_scroll_to_latest_visible_message():
