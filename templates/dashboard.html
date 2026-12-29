@@ -422,13 +422,17 @@
         const createSheet = document.getElementById('create-sheet');
         const createSheetClose = createSheet ? createSheet.querySelector('.create-sheet-close') : null;
         if (mobileCreate && createSheet) {
-            mobileCreate.addEventListener('click', function () {
+            mobileCreate.addEventListener('click', function (event) {
+                event.preventDefault();
                 createSheet.hidden = !createSheet.hidden;
+                mobileCreate.setAttribute('aria-expanded', String(!createSheet.hidden));
             });
         }
         if (desktopCreate && createSheet) {
-            desktopCreate.addEventListener('click', function () {
+            desktopCreate.addEventListener('click', function (event) {
+                event.preventDefault();
                 createSheet.hidden = !createSheet.hidden;
+                desktopCreate.setAttribute('aria-expanded', String(!createSheet.hidden));
             });
         }
         if (createSheetClose && createSheet) {
