@@ -153,3 +153,9 @@ def test_direct_and_group_chat_use_mobile_safe_dark_layout():
     assert "max-height:min(58dvh,calc(100dvh - 285px))" in css
     assert "env(safe-area-inset-bottom)" in css
     assert ".reply-form :is(input,textarea)" in css
+
+
+def test_dark_only_controls_are_removed_from_remaining_primary_pages():
+    for name in ["live.html", "friends.html", "help_board.html", "admin.html", "profile.html", "conversation.html", "group_conversation.html", "settings.html"]:
+        page = Path("templates", name).read_text(encoding="utf-8")
+        assert "data-theme-toggle" not in page, name
