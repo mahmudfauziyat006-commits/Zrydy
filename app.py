@@ -4227,8 +4227,22 @@ def switch_account_mode():
     session['zrydy_account_mode'] = requested_mode
     flash('Switched to ' + requested_mode.title() + ' mode.', 'success')
     if requested_mode == 'business':
-        return redirect(url_for('business_manage'))
+        return redirect(url_for('business_home'))
     return redirect(url_for('dashboard'))
+
+
+@app.route('/business/home')
+@login_required
+def business_home():
+    """A focused workspace for the signed-in member's own business profile."""
+    row = get_db().execute(
+        'SELECT * FROM business_profiles WHERE owner_id = ?',
+        (session['user_id'],),
+    ).fetchone()
+    if not row:
+        flash('Set up your business profile to open Business mode.', 'info')
+        return redirect(url_for('business_manage'))
+    return render_template('business_home.html', profile=dict(row))
 
 
 @app.route('/business/manage', methods=['GET', 'POST'])
