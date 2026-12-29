@@ -58,3 +58,17 @@ def test_personal_and_business_surfaces_have_mobile_specific_spacing_rules():
     assert ".biz-hero" in css
     assert ".business-form" in css
     assert "env(safe-area-inset-bottom)" in css
+
+
+def test_account_mode_switch_is_owned_business_only_and_csrf_protected():
+    app = Path("app.py").read_text(encoding="utf-8")
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-mobile-experience.css").read_text(encoding="utf-8")
+
+    assert "@app.route('/account/mode', methods=['POST'])" in app
+    assert "requested_mode not in {'personal', 'business'}" in app
+    assert "WHERE owner_id = ?" in app
+    assert "zrydy_account_mode" in app
+    assert "zrydy-account-switcher" in base
+    assert "name=\"csrf_token\"" in base
+    assert ".zrydy-account-switcher-actions button" in css
