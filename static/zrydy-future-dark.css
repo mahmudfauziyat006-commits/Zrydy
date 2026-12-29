@@ -2,21 +2,21 @@
    Deliberately overrides legacy light-mode selectors so every surface stays coherent. */
 :root {
   color-scheme: dark;
-  --zr-ink-950:#050713;
-  --zr-ink-900:#080d20;
-  --zr-ink-850:#0e1530;
-  --zr-ink-800:#141d3c;
-  --zr-purple-600:#7049ed;
-  --zr-purple-500:#8b63ff;
-  --zr-purple-400:#b39aff;
-  --zr-cyan:#55e5e0;
-  --zr-text:#f4f2ff;
-  --zr-muted:#a5a9c8;
-  --zr-border:rgba(151,137,255,.20);
-  --zr-border-strong:rgba(151,137,255,.42);
+  --zr-ink-950:#070a12;
+  --zr-ink-900:#0b1020;
+  --zr-ink-850:#11182a;
+  --zr-ink-800:#182238;
+  --zr-purple-600:#6c63ff;
+  --zr-purple-500:#756cff;
+  --zr-purple-400:#b6b0ff;
+  --zr-cyan:#4dd8c8;
+  --zr-text:#f5f6fa;
+  --zr-muted:#a3adbf;
+  --zr-border:rgba(139,131,255,.18);
+  --zr-border-strong:rgba(139,131,255,.36);
   --zr-card-shadow:0 18px 48px rgba(0,0,0,.34),0 0 28px rgba(94,69,204,.08);
 }
-html { color-scheme:dark; background:#050713; }
+html { color-scheme:dark; background:#070a12; }
 body.zrydy-unified,
 body.zrydy-shell-page,
 body.auth-page {
