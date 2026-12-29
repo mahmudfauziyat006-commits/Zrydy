@@ -277,3 +277,32 @@ def test_story_creator_has_a_wide_mobile_composer_and_viewer_layout():
     assert 'grid-template-columns:58px minmax(0,1fr)' in mobile
     assert 'body.zrydy-shell-page .story-viewer[hidden]{display:none!important}' in mobile
     assert 'body.zrydy-shell-page .creator-quick-actions' in mobile
+
+
+
+def test_explore_more_stays_collapsed_and_opens_without_shifting_the_feed():
+    dashboard = Path('templates/dashboard.html').read_text(encoding='utf-8')
+    mobile = Path('static/zrydy-mobile-experience.css').read_text(encoding='utf-8')
+
+    assert '<details class="feed-more-menu">' in dashboard
+    assert "feed_mode not in ['for_you', 'following', 'saved']" not in dashboard
+    assert 'position:absolute!important;top:calc(100% + 6px)!important' in mobile
+    assert 'max-height:min(48dvh,360px)!important' in mobile
+
+
+def test_story_add_control_is_forced_to_a_true_circle():
+    mobile = Path('static/zrydy-mobile-experience.css').read_text(encoding='utf-8')
+
+    assert 'body.zrydy-shell-page #story-create .story-add-avatar' in mobile
+    assert 'width:64px!important;height:64px!important' in mobile
+    assert 'aspect-ratio:1/1!important' in mobile
+    assert 'border-radius:50%!important' in mobile
+
+
+def test_android_gallery_mime_types_are_accepted_for_posts_and_stories():
+    source = Path('app.py').read_text(encoding='utf-8')
+
+    for mime in ('image/jpeg', 'image/png', 'image/heic', 'image/avif', 'video/quicktime'):
+        assert mime in source
+    assert "if not media_type and media.mimetype in mime_extensions" in source
+    assert "if not media_type and media.mimetype in story_mime_extensions" in source
