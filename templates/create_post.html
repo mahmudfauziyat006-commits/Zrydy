@@ -28,6 +28,10 @@
             </div>
             <a class="outline-link" href="{{ url_for('me', section='posts') if post else (url_for('me', section='drafts') if draft else url_for('dashboard')) }}">Back</a>
         </header>
+        <section class="creator-command-center" aria-label="Creator Studio overview">
+            <div class="creator-command-copy"><span class="creator-live-indicator"></span><div><p class="creator-command-kicker">ZRYDY CREATOR STUDIO</p><h2>Your ideas deserve a bigger stage.</h2><p>Build it, preview it, then share it with your community.</p></div></div>
+            <div class="creator-workflow" aria-label="Creation workflow"><span class="is-active"><b>01</b> Create</span><i></i><span><b>02</b> Refine</span><i></i><span><b>03</b> Publish</span></div>
+        </section>
         <nav class="creator-quick-actions" aria-label="Other ways to create">
             <a class="creator-quick-action is-current" href="{{ url_for('create_post', flow='post') }}"><span aria-hidden="true">＋</span><strong>Post</strong><small>Photo, video or text</small></a>
             <a class="creator-quick-action" href="{{ url_for('dashboard') }}#story-create"><span aria-hidden="true">◉</span><strong>Story</strong><small>24-hour update</small></a>
@@ -49,10 +53,13 @@
 
                 <label class="field-label" for="caption">What's on your mind?</label>
                 <textarea id="caption" name="caption" rows="6" maxlength="5000"
-                          placeholder="Write something to share with your community...">{{ current_post['caption'] if current_post else '' }}</textarea>
+                          placeholder="Start with a thought, a story, or something worth sharing...">{{ current_post['caption'] if current_post else '' }}</textarea>
+                <div class="creator-caption-meta"><span id="creator-caption-count">0 / 5,000 characters</span><span id="creator-caption-reading">A great post starts with your voice.</span></div>
                 <div class="creator-caption-tools" aria-label="Caption helpers"><button type="button" data-insert-caption="#"># Hashtag</button><button type="button" data-insert-caption="@">@ Mention</button><label for="creator-location">Location (optional)</label><input id="creator-location" type="text" maxlength="100" placeholder="Add a place name"></div>
 
                 <label class="field-label" for="media">Add a photo or video</label>
+                <div class="creator-upload-zone" id="creator-upload-zone" tabindex="0" role="button" aria-label="Upload a photo or video. You can also drag and drop a file here.">
+                    <div class="creator-upload-prompt"><span class="creator-upload-glyph" aria-hidden="true">↥</span><strong>Drop your media here</strong><small>or choose a file, capture a moment, and make it yours</small></div>
                 <div class="creator-media-actions" aria-label="Media options">
                     <div class="creator-media-choice">
                         <label class="creator-media-choice-label" for="media"><span aria-hidden="true">▧</span> Upload photo or video</label>
@@ -64,7 +71,9 @@
                         <input class="creator-media-file" id="camera-media" type="file" name="camera_media" accept="image/*" capture="environment" aria-describedby="creator-media-help">
                     </div>
                 </div>
-                <p class="muted" id="creator-media-help">Maximum upload size: 200 MB. Videos should be 10 minutes or shorter.</p>
+                <p class="muted" id="creator-media-help">Photos and videos up to 50 MB. Videos should be 10 minutes or shorter.</p>
+                </div>
+                <p class="creator-selected-media" id="creator-selected-media" hidden aria-live="polite"></p>
                 <details class="creator-tool-group creator-slideshow-group"><summary>Make a slideshow</summary><section class="creator-slideshow-tools" aria-label="Slideshow creator">
                     <h2>Create a slideshow</h2>
                     <p class="muted">Choose multiple photos to turn them into one video. You can attach background sound below.</p>
@@ -593,11 +602,62 @@
     mainInput.addEventListener('change', () => {
         cameraInput.value = '';
         showPreview(selectedFile());
+        updateCreatorUploadState();
     });
     cameraInput.addEventListener('change', () => {
         mainInput.value = '';
         showPreview(selectedFile());
+        updateCreatorUploadState();
     });
+
+    const uploadZone = document.getElementById('creator-upload-zone');
+    const selectedMediaLabel = document.getElementById('creator-selected-media');
+    const captionCount = document.getElementById('creator-caption-count');
+    const captionReading = document.getElementById('creator-caption-reading');
+    function updateCreatorUploadState() {
+        const file = selectedFile();
+        uploadZone.classList.toggle('has-file', Boolean(file));
+        if (!file) { selectedMediaLabel.hidden = true; selectedMediaLabel.textContent = ''; return; }
+        const size = file.size >= 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+        selectedMediaLabel.textContent = '✓ ' + file.name + ' · ' + size;
+        selectedMediaLabel.hidden = false;
+    }
+    function acceptDroppedFile(file) {
+        if (!file || !(file.type.startsWith('image/') || file.type.startsWith('video/'))) {
+            selectedMediaLabel.textContent = 'Choose an image or video file to continue.';
+            selectedMediaLabel.hidden = false; return;
+        }
+        if (file.size > 50 * 1024 * 1024) {
+            selectedMediaLabel.textContent = 'This file is larger than the current 50 MB storage limit.';
+            selectedMediaLabel.hidden = false; return;
+        }
+        setSelectedFile(file); showPreview(file); updateCreatorUploadState();
+    }
+    ['dragenter', 'dragover'].forEach(type => uploadZone.addEventListener(type, event => {
+        event.preventDefault(); uploadZone.classList.add('is-dragging');
+    }));
+    ['dragleave', 'dragend'].forEach(type => uploadZone.addEventListener(type, event => {
+        if (!uploadZone.contains(event.relatedTarget)) uploadZone.classList.remove('is-dragging');
+    }));
+    uploadZone.addEventListener('drop', event => {
+        event.preventDefault(); uploadZone.classList.remove('is-dragging');
+        acceptDroppedFile(event.dataTransfer.files && event.dataTransfer.files[0]);
+    });
+    uploadZone.addEventListener('click', event => {
+        if (event.target.closest('button, label, input, a')) return;
+        mainInput.click();
+    });
+    uploadZone.addEventListener('keydown', event => {
+        if (event.target !== uploadZone || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault(); mainInput.click();
+    });
+    caption.addEventListener('input', () => {
+        const count = caption.value.length;
+        captionCount.textContent = count.toLocaleString() + ' / 5,000 characters';
+        captionReading.textContent = count > 0 ? Math.max(1, Math.ceil(caption.value.trim().split(/\s+/).filter(Boolean).length / 200)) + ' min read' : 'A great post starts with your voice.';
+        captionCount.classList.toggle('is-near-limit', count >= 4500);
+    });
+    caption.dispatchEvent(new Event('input'));
 
     document.getElementById('creator-open-camera').addEventListener('click', openCamera);
     document.getElementById('creator-close-camera').addEventListener('click', closeCamera);
@@ -704,6 +764,7 @@
     document.getElementById('creator-clear').addEventListener('click', () => {
         mainInput.value = '';
         cameraInput.value = '';
+        updateCreatorUploadState();
         filterSelect.value = 'none'; brightness.value = '100'; contrast.value = '100'; saturation.value = '100'; rotation = 0;
         overlayText.value = ''; overlayPosition.x = .5; overlayPosition.y = .5;
         outputWidth.value = ''; outputHeight.value = '';
