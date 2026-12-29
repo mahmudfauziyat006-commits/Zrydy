@@ -106,3 +106,20 @@ def test_zrydy_uses_dark_only_futuristic_theme_without_light_toggle():
     assert "display:none !important" in css
     assert "--zr-cyan:#55e5e0" in css
     assert "backdrop-filter:blur" in css
+
+
+def test_future_dark_is_loaded_on_auth_profile_and_messaging_pages():
+    login = Path("templates/login.html").read_text(encoding="utf-8")
+    profile = Path("templates/me.html").read_text(encoding="utf-8")
+    messages = Path("templates/messages.html").read_text(encoding="utf-8")
+    css = Path("static/zrydy-future-dark.css").read_text(encoding="utf-8")
+
+    assert "zrydy-future-dark.css" in login
+    assert "zrydy-future-dark.css" in profile
+    assert "zrydy-future-dark.css" in messages
+    assert "data-theme-toggle" not in login
+    assert "data-theme-toggle" not in profile
+    assert "data-theme-toggle" not in messages
+    assert "body.auth-page .auth-container" in css
+    assert ".notification-panel" in css
+    assert ".settings-content" in css
