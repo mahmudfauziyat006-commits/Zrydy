@@ -38,6 +38,16 @@
 <details class="zrydy-mobile-feature-menu" aria-label="All Zrydy features">
     <summary aria-label="Open all Zrydy features"><span aria-hidden="true">☰</span><small>Menu</small></summary>
     <nav class="zrydy-mobile-feature-panel" aria-label="All Zrydy features">
+        {% if session.get('user_id') %}
+        <section class="zrydy-account-switcher" aria-label="Account mode">
+            <div><small>YOU ARE USING</small><strong>{{ 'Business' if zrydy_account_mode == 'business' else 'Personal' }} mode</strong>
+            {% if zrydy_owned_business %}<span>{{ zrydy_owned_business.business_name }}</span>{% else %}<span>Your personal space</span>{% endif %}</div>
+            <div class="zrydy-account-switcher-actions">
+                {% if zrydy_account_mode != 'personal' %}<form method="post" action="{{ url_for('switch_account_mode') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="personal"><button type="submit">Personal</button></form>{% endif %}
+                {% if zrydy_owned_business and zrydy_account_mode != 'business' %}<form method="post" action="{{ url_for('switch_account_mode') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="business"><button type="submit">Business</button></form>{% elif not zrydy_owned_business %}<a href="{{ url_for('business_manage') }}">Set up Business</a>{% endif %}
+            </div>
+        </section>
+        {% endif %}
         <section class="zrydy-mobile-menu-group" aria-labelledby="zrydy-personal-menu-title">
             <h2 id="zrydy-personal-menu-title">Personal</h2>
             <a href="{{ url_for('dashboard') }}">Home feed</a>
