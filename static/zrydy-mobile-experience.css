@@ -334,3 +334,20 @@ body.zrydy-shell-page .zrydy-account-switcher-actions button,
 body.zrydy-shell-page .zrydy-account-switcher-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid rgba(151,126,255,.38);border-radius:11px;background:rgba(116,71,232,.18);color:inherit;font:inherit;font-size:.82rem;font-weight:800;text-decoration:none}
 body.zrydy-shell-page .zrydy-account-switcher-actions button:focus-visible,
 body.zrydy-shell-page .zrydy-account-switcher-actions a:focus-visible{outline:2px solid #a993ff;outline-offset:2px}
+
+/* The mobile menu is a vertical feature list, never a two-column card grid. */
+@media (max-width:760px) {
+  body.zrydy-shell-page .zrydy-mobile-feature-menu[open] .zrydy-mobile-feature-panel {
+    display:block !important;
+    width:min(344px,calc(100vw - 24px)) !important;
+    max-height:min(68dvh,calc(100dvh - 104px - env(safe-area-inset-bottom)));
+    overflow-y:auto;overscroll-behavior:contain;
+    padding:14px !important;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel > * { width:100%; }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mobile-menu-group {
+    display:grid;width:100%;grid-template-columns:minmax(0,1fr);gap:7px;
+  }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-mobile-menu-group a { width:100%; }
+  body.zrydy-shell-page .zrydy-mobile-feature-panel .zrydy-account-switcher { width:100%; }
+}
