@@ -189,3 +189,21 @@ body.zrydy-shell-page :is(.notification-row.unread,.person-row:hover) {
 @media(max-width:760px) {
   body.auth-page .auth-container { width:min(100% - 28px,440px);padding:24px 18px; }
 }
+
+/* Settings keeps accessibility controls while the visual theme remains dark-only. */
+body.zrydy-shell-page .settings-page { color:var(--zr-text); }
+body.zrydy-shell-page .settings-theme-note {
+  display:grid;gap:5px;margin:12px 0 20px;padding:15px 16px;
+  color:#f4f2ff;background:linear-gradient(120deg,rgba(112,73,237,.18),rgba(85,229,224,.07));
+  border:1px solid rgba(151,137,255,.28);border-radius:14px;
+}
+body.zrydy-shell-page .settings-theme-note span { color:#b8bddb;font-size:.92rem;line-height:1.5; }
+body.zrydy-shell-page .settings-page .settings-menu a[aria-current=page] {
+  color:#fff;background:rgba(112,73,237,.22);border-color:rgba(179,154,255,.42);
+}
+body.zrydy-shell-page .creator-studio-heading,
+body.zrydy-shell-page .creator-studio .field-label { color:#f4f2ff; }
+body.zrydy-shell-page .creator-studio :is(textarea,input,select) {
+  color:#f4f2ff;background:#080f28;border:1px solid rgba(151,137,255,.30);
+}
+body.zrydy-shell-page .creator-studio :is(textarea,input,select)::placeholder { color:#9298bb; }
