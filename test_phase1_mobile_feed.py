@@ -104,7 +104,7 @@ def test_zrydy_uses_dark_only_futuristic_theme_without_light_toggle():
     assert "color-scheme: dark" in css
     assert "body.light-mode" in css
     assert "display:none !important" in css
-    assert "--zr-cyan:#55e5e0" in css
+    assert "--zr-cyan:#4dd8c8" in css
     assert "backdrop-filter:blur" in css
 
 
@@ -170,3 +170,52 @@ def test_mobile_feature_menu_is_vertical_and_respects_dynamic_viewport():
     assert "display:block !important" in experience
     assert "max-height:min(68dvh,calc(100dvh - 104px - env(safe-area-inset-bottom)))" in experience
     assert "grid-template-columns:minmax(0,1fr)" in experience
+
+
+def test_public_dashboard_uses_read_only_visitor_identity_and_interactions_require_login():
+    app = Path("app.py").read_text(encoding="utf-8")
+    dashboard_start = app.index("@app.route('/dashboard')")
+    dashboard_end = app.index("@app.route('/search')", dashboard_start)
+    dashboard_route = app[dashboard_start:dashboard_end]
+    auth_start = app.index("def login_required(view):")
+    auth_end = app.index("@app.before_request", auth_start)
+    auth_guard = app[auth_start:auth_end]
+    template = Path("templates/dashboard.html").read_text(encoding="utf-8")
+
+    assert "'full_name': 'Visitor'" in dashboard_route
+    assert "'username': 'visitor'" in dashboard_route
+    assert "'Guest User'" not in dashboard_route
+    assert "Please sign in or create an account to use this feature." in auth_guard
+    assert "Your session expired. Please log in again." in auth_guard
+    assert "{% if session.get('user_id') %}" in template
+    assert "visitor-signin-prompt" in template
+    assert "visitor-signin-action" in template
+
+
+def test_mobile_feed_has_a_five_slot_dock_and_side_engagement_rail():
+    css = Path("static/zrydy-phase1-feed.css").read_text(encoding="utf-8")
+    assert "grid-template-columns: repeat(5, minmax(0, 1fr)) !important" in css
+    assert "grid-template-columns: minmax(0, 1fr) 54px !important" in css
+    assert "grid-column: 2 !important" in css
+    assert "height: auto !important" in css
+    assert "object-fit: contain !important" in css
+
+
+def test_zrydy_premium_palette_uses_refined_ink_indigo_and_teal_tokens():
+    css = Path("static/zrydy-future-dark.css").read_text(encoding="utf-8")
+    assert "--zr-ink-950:#070a12" in css
+    assert "--zr-purple-600:#6c63ff" in css
+    assert "--zr-cyan:#4dd8c8" in css
+    assert "--zr-text:#f5f6fa" in css
+
+
+def test_visitor_navigation_shows_auth_choices_not_member_controls():
+    base = Path("templates/base.html").read_text(encoding="utf-8")
+    dashboard = Path("templates/dashboard.html").read_text(encoding="utf-8")
+
+    assert "zrydy-visitor-menu-title" in base
+    assert "Create a free account" in base
+    assert "visitor-login-link" in dashboard
+    assert "visitor-signup-link" in dashboard
+    assert "visitor-welcome-card" in dashboard
+    assert "{% if session.get('user_id') %}" in dashboard

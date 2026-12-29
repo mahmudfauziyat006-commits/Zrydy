@@ -1011,11 +1011,14 @@ def inject_message_notifications():
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
-        if 'user_id' not in session or get_user_by_id(session['user_id']) is None:
+        if 'user_id' not in session:
+            flash('Please sign in or create an account to use this feature.', 'info')
+            return redirect(url_for('login'))
+        active_user = get_user_by_id(session['user_id'])
+        if active_user is None:
             session.clear()
             flash('Your session expired. Please log in again.', 'error')
             return redirect(url_for('login'))
-        active_user = get_user_by_id(session['user_id'])
         if active_user and active_user['is_suspended']:
             if session.get('admin_impersonator_id'):
                 session.clear()
@@ -1813,10 +1816,12 @@ def dashboard():
             flash('Your session expired. Please log in again.', 'error')
             return redirect(url_for('login'))
     else:
+        # Public visitors may explore the feed, but they do not receive an account
+        # identity or authenticated session. All state-changing routes require login.
         user = {
-            'full_name': 'Guest User',
-            'username': 'guest',
-            'bio': 'Welcome to Zrydy.',
+            'full_name': 'Visitor',
+            'username': 'visitor',
+            'bio': 'You are browsing Zrydy as a visitor. Sign in to participate.',
             'profile_picture': '',
         }
     query = request.args.get('q', '').strip()

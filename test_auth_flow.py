@@ -281,3 +281,21 @@ def test_user_can_create_post_in_feed(client):
     assert response.status_code == 200
     assert b'A new social post' in response.data
     assert b'class="post-media' in response.data
+
+
+def test_anonymous_dashboard_is_read_only_and_does_not_create_a_guest_account(client):
+    response = client.get('/dashboard')
+    assert response.status_code == 200
+    assert b'Explore a more connected world.' in response.data
+    assert b'Sign in' in response.data
+    assert b"What's on your mind?" not in response.data
+
+    with client.session_transaction() as session:
+        assert 'user_id' not in session
+        assert 'username' not in session
+
+
+def test_anonymous_post_interaction_returns_to_login_with_clear_message(client):
+    response = client.post('/post/1/like', follow_redirects=True)
+    assert response.status_code == 200
+    assert b'Please sign in or create an account to use this feature.' in response.data

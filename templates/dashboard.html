@@ -25,12 +25,16 @@
             <button type="submit" class="search-submit" aria-label="Search Zrydy">⌕</button>
         </form>
         <div class="nav-actions zrydy-mobile-activity">
+            {% if session.get('user_id') %}
             <a href="{{ url_for('messages') }}" id="messages-link"><span aria-hidden="true">▣</span><b>{% if unread_message_count %}{{ unread_message_count }}{% endif %}</b><small>Inbox</small></a>
             <a href="{{ url_for('messages') }}#notifications" id="notification-link"><span aria-hidden="true">◉</span><b>{% if unread_notification_count %}{{ unread_notification_count }}{% endif %}</b><small>Alerts</small></a>
             <a href="{{ url_for('me') }}">Me</a>
-            <button type="button" class="theme-toggle" id="theme-toggle">Dark mode</button>
             {% if session.get('is_admin') %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
             <form class="nav-logout" action="{{ url_for('logout') }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Log out</button></form>
+            {% else %}
+            <a class="visitor-login-link" href="{{ url_for('login') }}">Sign in</a>
+            <a class="visitor-signup-link" href="{{ url_for('signup') }}">Join Zrydy</a>
+            {% endif %}
         </div>
     </nav>
 
@@ -48,12 +52,14 @@
             <div class="comment-helpful-row">
                 <details>
                     <summary>Reply</summary>
+                    {% if session.get('user_id') %}
                     <form action="{{ url_for('add_comment', post_id=post_id) }}" method="POST">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="parent_id" value="{{ comment['id'] }}">
                         <input type="text" name="comment" maxlength="2000" placeholder="Write a reply" required>
                         <button type="submit">Reply</button>
                     </form>
+                    {% endif %}
                 </details>
             </div>
             {% if comment['replies'] %}
@@ -74,6 +80,7 @@
                 {% endwith %}
             </div>
 
+            {% if session.get('user_id') %}
             <section class="zrydy-quick-composer" aria-label="Create a post">
                 <div class="quick-composer-top">
                     <a href="{{ url_for('me') }}" aria-label="Your profile">
@@ -89,6 +96,12 @@
                     <a href="{{ url_for('create_post') }}">➤ Create post</a>
                 </div>
             </section>
+            {% else %}
+            <section class="visitor-welcome-card" aria-label="Visitor access">
+                <div><span class="visitor-eyebrow">WELCOME TO ZRYDY</span><h2>Explore a more connected world.</h2><p>You're browsing in read-only mode. Sign in or create an account to post, react, comment and connect with people.</p></div>
+                <div class="visitor-welcome-actions"><a href="{{ url_for('login') }}">Sign in</a><a href="{{ url_for('signup') }}">Create account</a></div>
+            </section>
+            {% endif %}
 
             <section class="stories-section" id="stories" aria-label="Stories">
                 <div class="stories-heading"><h2>Stories</h2><span>Disappear after 24 hours</span></div>
@@ -247,9 +260,14 @@
                         <details class="comments-panel" id="post-{{ post['id'] }}-comments" {% if post['comments'] %}open{% endif %}>
                             <summary>Comments</summary>
                             {% if post['comments'] %}<div class="comments-list">{% for comment in post['comments'] %}{{ render_comment(comment, post['id']) }}{% endfor %}</div>{% else %}<p class="muted">No comments yet.</p>{% endif %}
+                            {% if session.get('user_id') %}
                             <form action="{{ url_for('add_comment', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input id="comment-{{ post['id'] }}" type="text" name="comment" placeholder="Write a comment or sticker" required><button class="comment-sticker-trigger" type="button" data-sticker-target="comment-{{ post['id'] }}" aria-label="Choose a sticker">Sticker</button><button type="submit">Comment</button></form>
+                            {% else %}
+                            <p class="visitor-signin-prompt"><a href="{{ url_for('login') }}">Sign in</a> to join the conversation.</p>
+                            {% endif %}
                         </details>
                     </div>
+                    {% if session.get('user_id') %}
                     <aside class="post-actions" aria-label="Post actions">
                         <div class="reaction-control">
                             <button class="reaction-toggle {% if post['my_reaction'] %}selected{% endif %}" type="button" aria-expanded="false" aria-label="Choose reaction" data-reaction-toggle>
@@ -267,6 +285,11 @@
                         <form action="{{ url_for('toggle_saved_post', post_id=post['id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="Save post"><span>▣</span><small>Save</small></button></form>
                         <button type="button" aria-label="Share post" data-share-url="{{ request.url_root }}profile/{{ post['user_id'] }}" onclick="sharePost(this.dataset.shareUrl, 'Check out this post on Zrydy')"><span>↗</span><small>Share</small></button>
                     </aside>
+                    {% else %}
+                    <aside class="post-actions visitor-actions" aria-label="Post actions">
+                        <a class="visitor-signin-action" href="{{ url_for('login') }}" aria-label="Sign in to interact"><span>↗</span><small>Sign in</small></a>
+                    </aside>
+                    {% endif %}
                 </article>
             {% else %}
                 {% if not feed_error %}<section class="empty-feed card"><h2>{% if feed_mode == 'my_categories' %}No posts in your categories yet{% elif feed_mode == 'chronological' %}Your followed community is quiet{% else %}Your digest is ready to grow{% endif %}</h2><p>{% if feed_mode == 'my_categories' %}Follow more categories or check back later.{% elif feed_mode == 'chronological' %}Follow people or categories to see their newest posts here.{% else %}Follow categories and add interests, skills, or languages to your profile for more relevant recommendations.{% endif %}</p></section>{% endif %}

@@ -2,21 +2,21 @@
    Deliberately overrides legacy light-mode selectors so every surface stays coherent. */
 :root {
   color-scheme: dark;
-  --zr-ink-950:#050713;
-  --zr-ink-900:#080d20;
-  --zr-ink-850:#0e1530;
-  --zr-ink-800:#141d3c;
-  --zr-purple-600:#7049ed;
-  --zr-purple-500:#8b63ff;
-  --zr-purple-400:#b39aff;
-  --zr-cyan:#55e5e0;
-  --zr-text:#f4f2ff;
-  --zr-muted:#a5a9c8;
-  --zr-border:rgba(151,137,255,.20);
-  --zr-border-strong:rgba(151,137,255,.42);
+  --zr-ink-950:#070a12;
+  --zr-ink-900:#0b1020;
+  --zr-ink-850:#11182a;
+  --zr-ink-800:#182238;
+  --zr-purple-600:#6c63ff;
+  --zr-purple-500:#756cff;
+  --zr-purple-400:#b6b0ff;
+  --zr-cyan:#4dd8c8;
+  --zr-text:#f5f6fa;
+  --zr-muted:#a3adbf;
+  --zr-border:rgba(139,131,255,.18);
+  --zr-border-strong:rgba(139,131,255,.36);
   --zr-card-shadow:0 18px 48px rgba(0,0,0,.34),0 0 28px rgba(94,69,204,.08);
 }
-html { color-scheme:dark; background:#050713; }
+html { color-scheme:dark; background:#070a12; }
 body.zrydy-unified,
 body.zrydy-shell-page,
 body.auth-page {
@@ -234,4 +234,50 @@ body.zrydy-shell-page .creator-studio :is(textarea,input,select)::placeholder { 
   body.zrydy-shell-page .conversation-header .call-actions { width:100%; }
   body.zrydy-shell-page .conversation-header .call-actions>* { flex:1 1 auto; }
   body.zrydy-shell-page .message-list { max-height:min(54dvh,calc(100dvh - 270px)); }
+}
+
+
+/* Visitor entry: make the read-only state unmistakable and welcoming. */
+body.zrydy-shell-page .visitor-welcome-card {
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  margin:14px 0 18px;padding:20px;
+  color:var(--zr-text);
+  background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(77,216,200,.06)),#11182a;
+  border:1px solid rgba(139,131,255,.22);border-radius:18px;
+  box-shadow:0 16px 42px rgba(0,0,0,.20);
+}
+body.zrydy-shell-page .visitor-welcome-card h2 {
+  margin:5px 0 7px;color:#f5f6fa;font-size:clamp(1.1rem,2.5vw,1.45rem);
+}
+body.zrydy-shell-page .visitor-welcome-card p {
+  max-width:620px;margin:0;color:#a3adbf;line-height:1.55;
+}
+body.zrydy-shell-page .visitor-eyebrow {
+  color:#a9a3ff;font-size:.68rem;font-weight:850;letter-spacing:.14em;
+}
+body.zrydy-shell-page .visitor-welcome-actions {
+  display:flex;flex:0 0 auto;flex-wrap:wrap;gap:9px;
+}
+body.zrydy-shell-page .visitor-welcome-actions a,
+body.zrydy-shell-page .nav-actions .visitor-login-link,
+body.zrydy-shell-page .nav-actions .visitor-signup-link {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:42px;padding:9px 15px;border-radius:12px;
+  color:#fff;text-decoration:none;font-weight:800;
+  border:1px solid rgba(139,131,255,.30);
+  background:rgba(108,99,255,.13);
+}
+body.zrydy-shell-page .visitor-welcome-actions a:last-child,
+body.zrydy-shell-page .nav-actions .visitor-signup-link {
+  color:#fff;background:linear-gradient(120deg,#756cff,#5148c8);
+  border-color:rgba(182,176,255,.35);
+}
+@media(max-width:760px) {
+  body.zrydy-shell-page .visitor-welcome-card {
+    align-items:stretch;flex-direction:column;gap:14px;margin:10px 0 14px;padding:16px;
+  }
+  body.zrydy-shell-page .visitor-welcome-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.zrydy-shell-page .visitor-welcome-actions a { min-width:0;padding-inline:8px;font-size:.82rem; }
+  body.zrydy-shell-page .nav-actions .visitor-login-link,
+  body.zrydy-shell-page .nav-actions .visitor-signup-link { min-height:36px;padding:7px 10px;font-size:.78rem; }
 }
