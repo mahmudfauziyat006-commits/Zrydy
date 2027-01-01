@@ -83,11 +83,6 @@
             if (play && play.catch) play.catch(() => {});
           } else video.pause();
         });
-        video.addEventListener('dblclick', (event) => {
-          const rect = video.getBoundingClientRect();
-          const x = event.clientX - rect.left;
-          video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + (x > rect.width / 2 ? 10 : -10)));
-        });
       }
     } else if (actions) {
       // Text-only posts keep a compact inline toolbar; no empty side column.
