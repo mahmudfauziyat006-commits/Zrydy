@@ -5845,3 +5845,77 @@ body.zrydy-unified .story-close {
 @media (max-width: 600px) {
     body.zrydy-unified .story-viewer-card { border-radius: 0; }
 }
+
+/* Zrydy feed interaction layout: keep actions in a horizontal footer row. */
+body.zrydy-unified .post-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+body.zrydy-unified .post-main {
+    width: 100%;
+    min-width: 0;
+}
+body.zrydy-unified .post-actions {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    flex-wrap: nowrap;
+    gap: clamp(4px, 1.5vw, 12px);
+    width: 100%;
+    min-width: 0;
+    padding: 9px 12px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+}
+body.zrydy-unified .post-actions > form,
+body.zrydy-unified .post-actions > a,
+body.zrydy-unified .post-actions > button,
+body.zrydy-unified .post-actions > .reaction-control {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+}
+body.zrydy-unified .post-actions > form button,
+body.zrydy-unified .post-actions > a,
+body.zrydy-unified .post-actions > button,
+body.zrydy-unified .post-actions > .reaction-control > .reaction-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 3px;
+    white-space: nowrap;
+}
+body.zrydy-unified .post-actions small {
+    font-size: clamp(.62rem, 2.2vw, .72rem);
+    line-height: 1.15;
+}
+body.zrydy-unified .post-actions .reaction-control {
+    position: relative;
+}
+body.zrydy-unified .post-actions .reaction-picker {
+    z-index: 30;
+    bottom: calc(100% + 8px);
+}
+@media (max-width: 600px) {
+    body.zrydy-unified .post-actions {
+        gap: 2px;
+        padding: 7px 5px;
+    }
+    body.zrydy-unified .post-actions > form,
+    body.zrydy-unified .post-actions > a,
+    body.zrydy-unified .post-actions > button,
+    body.zrydy-unified .post-actions > .reaction-control {
+        flex-basis: 0;
+    }
+}
