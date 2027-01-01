@@ -75,8 +75,8 @@
   const moveLabel = (forId, target) => move('label[for="' + forId + '"]', target);
 
   // Media controls stay in the same form, so existing upload and drag/drop behavior remains intact.
-  moveLabel('media', panels.media);
-  move('#creator-upload-zone', panels.media);
+  moveLabel('media', stageContent);
+  move('#creator-upload-zone', stageContent);
   move('#creator-selected-media', panels.media);
   move('.creator-slideshow-group', panels.media);
 
@@ -100,11 +100,12 @@
   move('#soundtrack', panels.audio);
   move('#soundtrack-preview', panels.audio);
   move('.creator-audio-group', panels.audio);
-  const existingAudio = Array.from(form.querySelectorAll('audio[controls], p.muted')).filter(node => {
-    return node.closest('.creator-audio-group') === null &&
-      (node.matches('audio') || /Current background sound/.test(node.textContent || ''));
-  });
-  existingAudio.forEach(node => panels.audio.appendChild(node));
+  const existingAudioLabel = Array.from(form.querySelectorAll('p.muted')).find(node => /Current background sound/.test(node.textContent || ''));
+  if (existingAudioLabel) {
+    panels.audio.appendChild(existingAudioLabel);
+    const existingAudioPlayer = existingAudioLabel.nextElementSibling;
+    if (existingAudioPlayer && existingAudioPlayer.matches('audio')) panels.audio.appendChild(existingAudioPlayer);
+  }
 
   move('.toggle-row', panels.details);
   moveLabel('privacy', panels.details);
