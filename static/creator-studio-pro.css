@@ -111,3 +111,65 @@ body.zrydy-shell-page .creator-tool-group > section > p:last-child {margin-botto
   body.zrydy-shell-page .creator-tool-group > summary {min-height:46px;padding:11px 12px}
   body.zrydy-shell-page .creator-tool-group[open] > section {padding:12px}
 }
+
+
+/* World-class Creator Studio command centre */
+body.zrydy-shell-page .creator-studio {width:min(1120px,calc(100% - 32px));margin:24px auto 110px 266px;max-width:1120px}
+body.zrydy-shell-page .creator-studio-heading {align-items:center;margin-bottom:18px}
+body.zrydy-shell-page .creator-command-center {display:flex;align-items:center;justify-content:space-between;gap:22px;margin:0 0 18px;padding:22px 24px;border:1px solid rgba(94,123,255,.32);border-radius:22px;background:radial-gradient(circle at 0 0,rgba(102,67,255,.24),transparent 48%),linear-gradient(120deg,rgba(18,24,64,.98),rgba(8,17,42,.98));box-shadow:0 16px 42px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.05)}
+body.zrydy-shell-page .creator-command-copy {display:flex;align-items:flex-start;gap:14px;min-width:0}
+body.zrydy-shell-page .creator-live-indicator {width:10px;height:10px;flex:0 0 10px;margin-top:7px;border-radius:50%;background:#39e6c0;box-shadow:0 0 15px rgba(57,230,192,.75)}
+body.zrydy-shell-page .creator-command-kicker {margin:0 0 5px;color:#8ddcff;font-size:.68rem;font-weight:850;letter-spacing:.17em}
+body.zrydy-shell-page .creator-command-copy h2 {margin:0;color:#fff;font-size:clamp(1.1rem,2vw,1.5rem);letter-spacing:-.035em}
+body.zrydy-shell-page .creator-command-copy p:last-child {margin:5px 0 0;color:#aaaed4;font-size:.85rem}
+body.zrydy-shell-page .creator-workflow {display:flex;align-items:center;gap:9px;flex:0 0 auto}
+body.zrydy-shell-page .creator-workflow span {display:flex;align-items:center;gap:6px;color:#8f94bb;font-size:.74rem;font-weight:750;white-space:nowrap}
+body.zrydy-shell-page .creator-workflow span b {display:grid;place-items:center;width:27px;height:27px;border:1px solid rgba(137,139,202,.28);border-radius:50%;font-size:.65rem}
+body.zrydy-shell-page .creator-workflow span.is-active {color:#fff}
+body.zrydy-shell-page .creator-workflow span.is-active b {border-color:#8e70ff;background:linear-gradient(140deg,#8c55ff,#3b68dc);box-shadow:0 0 16px rgba(130,84,255,.35)}
+body.zrydy-shell-page .creator-workflow i {width:20px;height:1px;background:rgba(140,148,200,.35)}
+body.zrydy-shell-page .creator-quick-actions {margin:0 0 20px;gap:10px}
+body.zrydy-shell-page .creator-quick-action {min-height:76px;flex:1 1 0;min-width:0;border:1px solid rgba(123,112,255,.22);border-radius:16px;background:linear-gradient(145deg,rgba(19,23,59,.92),rgba(9,14,36,.96));transition:transform .18s,border-color .18s,background .18s}
+body.zrydy-shell-page .creator-quick-action:hover {transform:translateY(-2px);border-color:rgba(83,204,255,.55)}
+body.zrydy-shell-page .creator-quick-action.is-current {border-color:rgba(133,100,255,.65);background:linear-gradient(140deg,rgba(80,48,166,.42),rgba(14,24,58,.96));box-shadow:inset 0 0 24px rgba(111,72,255,.09)}
+body.zrydy-shell-page .create-post-card {border:1px solid rgba(116,111,255,.28);border-radius:22px;background:linear-gradient(155deg,rgba(15,19,48,.98),rgba(7,12,31,.99));box-shadow:0 20px 55px rgba(0,0,0,.24)}
+body.zrydy-shell-page .create-post-card form {gap:10px}
+body.zrydy-shell-page .create-post-card .field-label {margin-top:12px;color:#e7e5ff;font-size:.94rem;font-weight:800;letter-spacing:-.01em}
+body.zrydy-shell-page #caption {min-height:148px;padding:17px 18px;border:1px solid rgba(118,121,205,.3);border-radius:16px;background:rgba(5,10,29,.78);color:#fff;font-size:1rem;line-height:1.65;resize:vertical}
+body.zrydy-shell-page #caption:focus {outline:2px solid rgba(78,199,255,.48);border-color:#55bfff;box-shadow:0 0 0 4px rgba(55,160,255,.08)}
+body.zrydy-shell-page .creator-caption-meta {display:flex;justify-content:space-between;gap:12px;margin-top:-4px;color:#858bb7;font-size:.73rem}
+body.zrydy-shell-page .creator-caption-meta .is-near-limit {color:#ffbd70}
+body.zrydy-shell-page .creator-upload-zone {position:relative;margin-top:3px;padding:16px;border:1px dashed rgba(93,174,255,.42);border-radius:18px;background:linear-gradient(145deg,rgba(12,31,66,.48),rgba(13,16,45,.52));transition:border-color .18s,background .18s,box-shadow .18s}
+body.zrydy-shell-page .creator-upload-zone.is-dragging {border-color:#55dcff;background:rgba(34,87,145,.28);box-shadow:0 0 0 4px rgba(69,197,255,.1)}
+body.zrydy-shell-page .creator-upload-prompt {display:grid;justify-items:center;gap:4px;padding:8px 8px 14px;text-align:center;pointer-events:none}
+body.zrydy-shell-page .creator-upload-glyph {display:grid;place-items:center;width:42px;height:42px;margin-bottom:4px;border:1px solid rgba(81,201,255,.38);border-radius:14px;background:rgba(41,132,193,.15);color:#7bdfff;font-size:1.5rem}
+body.zrydy-shell-page .creator-upload-prompt strong {color:#f5f5ff;font-size:.9rem}
+body.zrydy-shell-page .creator-upload-prompt small {color:#939bc6;font-size:.76rem}
+body.zrydy-shell-page .creator-upload-zone .creator-media-actions {margin:0;justify-content:center}
+body.zrydy-shell-page .creator-upload-zone #creator-media-help {margin:10px 0 0;text-align:center;font-size:.73rem}
+body.zrydy-shell-page .creator-selected-media {margin:10px 0 0;padding:10px 12px;border:1px solid rgba(52,219,176,.3);border-radius:11px;background:rgba(24,129,102,.12);color:#8df0cf;font-size:.8rem;overflow-wrap:anywhere}
+body.zrydy-shell-page .creator-selected-media[hidden] {display:none}
+body.zrydy-shell-page .creator-submit-row {position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:12;margin:20px -4px -4px;padding:12px;border:1px solid rgba(113,112,199,.28);border-radius:16px;background:rgba(8,12,34,.92);backdrop-filter:blur(18px);box-shadow:0 10px 35px rgba(0,0,0,.32)}
+body.zrydy-shell-page .creator-publish-button {box-shadow:0 8px 24px rgba(107,62,255,.28)}
+@media(max-width:1100px) {body.zrydy-shell-page .creator-studio {margin-left:266px;width:calc(100% - 286px)}}
+@media(max-width:760px) {
+ body.zrydy-shell-page .creator-studio {width:100%;max-width:none;margin:12px auto 110px;padding:0 12px}
+ body.zrydy-shell-page .creator-command-center {display:grid;gap:16px;padding:17px;border-radius:18px}
+ body.zrydy-shell-page .creator-workflow {justify-content:space-between;width:100%}
+ body.zrydy-shell-page .creator-workflow i {flex:1;width:auto}
+ body.zrydy-shell-page .creator-workflow span {font-size:.68rem}
+ body.zrydy-shell-page .creator-quick-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body.zrydy-shell-page .creator-quick-action {min-height:68px;padding:10px}
+ body.zrydy-shell-page .create-post-card {padding:14px;border-radius:18px}
+ body.zrydy-shell-page #caption {min-height:132px;font-size:.94rem}
+ body.zrydy-shell-page .creator-upload-zone {padding:12px}
+ body.zrydy-shell-page .creator-upload-prompt {padding:6px 4px 12px}
+ body.zrydy-shell-page .creator-submit-row {bottom:calc(76px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px}
+ body.zrydy-shell-page .creator-submit-row>* {flex:1 1 auto;min-width:0;text-align:center}
+}
+@media(max-width:390px) {
+ body.zrydy-shell-page .creator-caption-meta {align-items:flex-start;flex-direction:column;gap:3px}
+ body.zrydy-shell-page .creator-upload-zone .creator-media-actions {display:grid;grid-template-columns:1fr}
+ body.zrydy-shell-page .creator-upload-zone .creator-media-choice,body.zrydy-shell-page .creator-upload-zone .creator-media-choice-button {width:100%;min-width:0}
+}
+@media(prefers-reduced-motion:reduce) {body.zrydy-shell-page .creator-quick-action,body.zrydy-shell-page .creator-upload-zone {transition:none}}
