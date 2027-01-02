@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261221-app-wide-responsive-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261221-app-wide-responsive-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-visual-fix.css', v='20261221-app-wide-responsive-v1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-post-interactions-fix.css', v='20270102-tiktok-right-rail-v1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-post-interactions-fix.css', v='20270102-avatar-follow-rail-v3') }}">
 
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
@@ -270,11 +270,18 @@
                     {% if session.get('user_id') %}
                     <aside class="post-actions" aria-label="Post actions">
                         <div class="zrydy-creator-bubble">
-                            <a class="zrydy-creator-avatar" href="{{ url_for('view_profile', user_id=post['user_id']) }}" aria-label="View {{ post['full_name'] }} profile">
-                                {% if post['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="{{ post['full_name'] }} profile">{% else %}<span>{{ post['full_name'][:1] }}</span>{% endif %}
-                            </a>
                             {% if session.get('user_id') and session['user_id'] != post['user_id'] %}
-                                <form class="zrydy-creator-follow" action="{{ url_for('toggle_follow', user_id=post['user_id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Unfollow' if post['following_author'] else 'Follow' }} @{{ post['username'] }}">{{ '✓' if post['following_author'] else '+' }}</button></form>
+                                <form class="zrydy-creator-follow quick-follow" data-username="{{ post['username'] }}" action="{{ url_for('toggle_follow', user_id=post['user_id']) }}" method="POST">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="zrydy-creator-avatar" type="submit" aria-label="{{ 'Unfollow' if post['following_author'] else 'Follow' }} @{{ post['username'] }}" title="{{ 'Unfollow' if post['following_author'] else 'Follow' }} @{{ post['username'] }}">
+                                        {% if post['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="">{% else %}<span>{{ post['full_name'][:1] }}</span>{% endif %}
+                                        <span class="zrydy-follow-indicator" aria-hidden="true">{{ '✓' if post['following_author'] else '+' }}</span>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <a class="zrydy-creator-avatar" href="{{ url_for('view_profile', user_id=post['user_id']) }}" aria-label="View {{ post['full_name'] }} profile">
+                                    {% if post['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="{{ post['full_name'] }} profile">{% else %}<span>{{ post['full_name'][:1] }}</span>{% endif %}
+                                </a>
                             {% endif %}
                         </div>
                         <div class="reaction-control">
@@ -552,8 +559,11 @@
                     const button = form.querySelector('button');
                     if (button) {
                         if (form.classList.contains('quick-follow')) {
-                            button.textContent = result.following ? '✓' : '+';
-                            button.setAttribute('aria-label', result.following ? 'Unfollow account' : 'Follow account');
+                            const indicator = button.querySelector('.zrydy-follow-indicator');
+                            if (indicator) indicator.textContent = result.following ? '✓' : '+';
+                            button.setAttribute('aria-label', (result.following ? 'Unfollow' : 'Follow') + ' @' + (form.dataset.username || 'account'));
+                            button.setAttribute('title', result.following ? 'Unfollow account' : 'Follow account');
+                            form.classList.toggle('is-following', Boolean(result.following));
                         } else {
                             button.textContent = result.following ? 'Following' : 'Follow';
                         }
