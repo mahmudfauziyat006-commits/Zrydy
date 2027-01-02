@@ -277,3 +277,42 @@ body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .po
     font-size:19px!important;
   }
 }
+
+
+/* The creator avatar itself is the follow/unfollow control. */
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow{
+  position:relative!important;inset:auto!important;display:block!important;
+  width:36px!important;height:36px!important;min-width:36px!important;margin:0!important;padding:0!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow .zrydy-creator-avatar{
+  position:relative!important;display:grid!important;place-items:center!important;
+  width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+  padding:0!important;overflow:visible!important;cursor:pointer!important;
+  border:1.5px solid #fff!important;border-radius:50%!important;background:#202b4a!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow .zrydy-creator-avatar>img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+  border-radius:50%!important;overflow:hidden!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-follow-indicator{
+  position:absolute!important;right:-3px!important;bottom:-4px!important;z-index:5!important;
+  display:grid!important;place-items:center!important;width:16px!important;height:16px!important;
+  min-width:16px!important;min-height:16px!important;padding:0!important;
+  border:1px solid #fff!important;border-radius:50%!important;background:#ff315d!important;
+  color:#fff!important;font-size:11px!important;font-weight:900!important;line-height:1!important;
+  text-shadow:none!important;pointer-events:none!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow.is-following .zrydy-follow-indicator{
+  background:#18a878!important;
+}
+@media(max-width:760px){
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow{
+    width:34px!important;height:34px!important;min-width:34px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow .zrydy-creator-avatar{
+    width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-follow-indicator{
+    width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;font-size:10px!important;
+  }
+}
