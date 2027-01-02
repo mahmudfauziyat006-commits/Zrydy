@@ -15,6 +15,7 @@
       stage.appendChild(media);
       if (actions) {
         stage.appendChild(actions);
+        actions.classList.remove('zrydy-actions-below');
         actions.classList.add('zrydy-overlay-ready');
       }
       const mediaUrl = media.currentSrc || media.src || (media.querySelector('source') && media.querySelector('source').src);

@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261221-app-wide-responsive-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-futuristic.css', v='20261221-app-wide-responsive-v1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='feed-profile-visual-fix.css', v='20261221-app-wide-responsive-v1') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-post-interactions-fix.css', v='20270101-overlay-v2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='zrydy-post-interactions-fix.css', v='20270102-tiktok-right-rail-v1') }}">
 
 </head>
 <body class="zrydy-unified social-body dark-mode zrydy-shell-page">
@@ -227,9 +227,6 @@
                                 {% if post['profile_picture'] %}<img class="avatar-image avatar" src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="{{ post['full_name'] }} profile picture">{% else %}<span class="avatar">{{ post['full_name'][:1] }}</span>{% endif %}
                             </a>
                             <div class="post-author"><a href="{{ url_for('view_profile', user_id=post['user_id']) }}"><strong>{{ post['full_name'] }}</strong><span>@{{ post['username'] }}</span></a></div>
-                            {% if session.get('user_id') and session['user_id'] != post['user_id'] %}
-                                <form class="quick-follow" action="{{ url_for('toggle_follow', user_id=post['user_id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Unfollow' if post['following_author'] else 'Follow' }} @{{ post['username'] }}">{{ '✓' if post['following_author'] else '+' }}</button></form>
-                            {% endif %}
                             <time>{{ post['created_at'] }}</time>
                         </header>
                         {% if post['categories'] %}<div class="post-category-chips">{% for category in post['categories'] %}<span class="chip">{{ category['name'] }}</span>{% endfor %}</div>{% endif %}
@@ -272,6 +269,14 @@
                     </div>
                     {% if session.get('user_id') %}
                     <aside class="post-actions" aria-label="Post actions">
+                        <div class="zrydy-creator-bubble">
+                            <a class="zrydy-creator-avatar" href="{{ url_for('view_profile', user_id=post['user_id']) }}" aria-label="View {{ post['full_name'] }} profile">
+                                {% if post['profile_picture'] %}<img src="{{ url_for('uploaded_file', filename=post['profile_picture']) }}" alt="{{ post['full_name'] }} profile">{% else %}<span>{{ post['full_name'][:1] }}</span>{% endif %}
+                            </a>
+                            {% if session.get('user_id') and session['user_id'] != post['user_id'] %}
+                                <form class="zrydy-creator-follow" action="{{ url_for('toggle_follow', user_id=post['user_id']) }}" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" aria-label="{{ 'Unfollow' if post['following_author'] else 'Follow' }} @{{ post['username'] }}">{{ '✓' if post['following_author'] else '+' }}</button></form>
+                            {% endif %}
+                        </div>
                         <div class="reaction-control">
                             <button class="reaction-toggle {% if post['my_reaction'] %}selected{% endif %}" type="button" aria-expanded="false" aria-label="Choose reaction" data-reaction-toggle>
                                 <span data-current-reaction>{{ post['my_reaction'] or '＋' }}</span><small data-reaction-total>{{ post['reaction_total'] }} react{% if post['reaction_total'] != 1 %}ions{% else %}ion{% endif %}</small>
