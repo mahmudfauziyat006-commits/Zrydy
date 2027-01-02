@@ -40,7 +40,28 @@
     video.setAttribute('aria-label', 'Video paused. Tap or press Enter to play; tap again to pause.');
     video.setAttribute('title', 'Tap to play or pause');
 
-    video.addEventListener('click', () => togglePlayback(video));
+    let lastTapAt = 0;
+    let lastTapX = 0;
+    video.addEventListener('click', (event) => {
+      // A nearby second tap seeks instead of toggling playback a second time.
+      if (event.detail > 0) {
+        const now = Date.now();
+        const rect = video.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        if (now - lastTapAt < 340 && Math.abs(x - lastTapX) < 110) {
+          const direction = x >= rect.width / 2 ? 1 : -1;
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + direction * 10));
+          }
+          lastTapAt = 0;
+          event.preventDefault();
+          return;
+        }
+        lastTapAt = now;
+        lastTapX = x;
+      }
+      togglePlayback(video);
+    });
     video.addEventListener('keydown', (event) => {
       if (event.key === ' ' || event.key === 'Enter') {
         event.preventDefault();
@@ -75,7 +96,11 @@
 
   function initialise() {
     if (!document.body.classList.contains('zrydy-shell-page')) return;
-    if (!window.matchMedia || !window.matchMedia('(max-width: 760px)').matches) return;
+    const isMobile = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
+    // Bind playback once on every screen size; the media-controls script only
+    // adds the seek bar and overlay, never a second playback click handler.
+    document.querySelectorAll(selector).forEach(bindVideo);
+    if (!isMobile) return;
 
     document.documentElement.classList.add('zrydy-feed-snap-active');
     measureHeader();
@@ -87,8 +112,6 @@
     }
     window.addEventListener('resize', measureHeader, { passive: true });
     window.addEventListener('orientationchange', measureHeader, { passive: true });
-
-    document.querySelectorAll(selector).forEach(bindVideo);
 
     if ('IntersectionObserver' in window) {
       observer = new IntersectionObserver((entries) => {
