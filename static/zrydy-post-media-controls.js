@@ -14,8 +14,9 @@
       media.parentNode.insertBefore(stage, media);
       stage.appendChild(media);
       if (actions) {
-        stage.appendChild(actions);
-        actions.classList.add('zrydy-overlay-ready');
+        main.appendChild(actions);
+        actions.classList.remove('zrydy-overlay-ready');
+        actions.classList.add('zrydy-actions-below');
       }
       const mediaUrl = media.currentSrc || media.src || (media.querySelector('source') && media.querySelector('source').src);
       if (mediaUrl && !stage.querySelector('.zrydy-download-media')) {
@@ -29,10 +30,10 @@
         if (actions) actions.appendChild(download);
         else {
           const wrap = document.createElement('aside');
-          wrap.className = 'post-actions zrydy-overlay-ready';
+          wrap.className = 'post-actions zrydy-actions-below';
           wrap.setAttribute('aria-label', 'Media actions');
           wrap.appendChild(download);
-          stage.appendChild(wrap);
+          main.appendChild(wrap);
         }
       }
 
