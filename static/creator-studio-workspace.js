@@ -74,6 +74,12 @@
   };
   const moveLabel = (forId, target) => move('label[for="' + forId + '"]', target);
 
+  // Keep the caption and its helpers inside Details so the editor is one coherent workspace.
+  moveLabel('caption', panels.details);
+  move('#caption', panels.details);
+  move('.creator-caption-meta', panels.details);
+  move('.creator-caption-tools', panels.details);
+
   // Media controls stay in the same form, so existing upload and drag/drop behavior remains intact.
   moveLabel('media', stageContent);
   move('#creator-upload-zone', stageContent);
