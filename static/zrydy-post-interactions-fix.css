@@ -206,3 +206,74 @@ body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .zr
  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready>:is(form,a,button,.reaction-control,.zrydy-creator-bubble){width:44px!important;min-width:44px!important;max-width:44px!important}
  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-avatar{width:40px!important;height:40px!important;min-width:40px!important}
 }
+
+
+/* Compact right-side interaction rail: keep every action inside short media cards. */
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.post-actions.zrydy-overlay-ready{
+  right:4px!important;gap:5px!important;width:42px!important;min-width:42px!important;max-width:42px!important;
+  max-height:calc(100% - 12px)!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding:3px 0!important;scrollbar-width:none!important;overscroll-behavior:contain!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.post-actions.zrydy-overlay-ready::-webkit-scrollbar{
+  display:none!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready>:is(form,a,button,.reaction-control,.zrydy-creator-bubble){
+  width:36px!important;min-width:36px!important;max-width:36px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready :is(form>button,a,button,.reaction-toggle){
+  width:36px!important;min-width:36px!important;max-width:36px!important;min-height:36px!important;
+  height:auto!important;padding:1px 0!important;gap:2px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready :is(a,button)>span,
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .reaction-toggle>span{
+  font-size:20px!important;line-height:1!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready small{
+  max-width:38px!important;font-size:8px!important;line-height:1!important;font-weight:700!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-bubble{
+  width:36px!important;height:36px!important;min-width:36px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-avatar{
+  width:34px!important;height:34px!important;min-width:34px!important;border-width:1.5px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow{
+  right:-2px!important;bottom:-3px!important;width:16px!important;height:16px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow button{
+  width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;
+  font-size:12px!important;border-width:1px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .zrydy-download-media{
+  width:36px!important;height:36px!important;min-width:36px!important;font-size:18px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .reaction-picker{
+  width:116px!important;gap:3px!important;padding:5px!important;
+}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .reaction-picker button{
+  flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+}
+@media(max-width:760px){
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.post-actions.zrydy-overlay-ready{
+    right:3px!important;gap:4px!important;width:39px!important;min-width:39px!important;max-width:39px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready>:is(form,a,button,.reaction-control,.zrydy-creator-bubble),
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready :is(form>button,a,button,.reaction-toggle),
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .zrydy-download-media{
+    width:34px!important;min-width:34px!important;max-width:34px!important;min-height:34px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-bubble{
+    width:34px!important;height:34px!important;min-width:34px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-avatar{
+    width:32px!important;height:32px!important;min-width:32px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow,
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-creator-follow button{
+    width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;
+  }
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready :is(a,button)>span,
+  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions.zrydy-overlay-ready .reaction-toggle>span{
+    font-size:19px!important;
+  }
+}
