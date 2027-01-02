@@ -15,9 +15,10 @@ body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.po
   border-radius:15px!important;
 }
 body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.post-actions{
-  position:absolute!important;z-index:20!important;right:10px!important;bottom:12px!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;
-  gap:7px!important;width:auto!important;min-width:0!important;max-width:54px!important;
+  position:absolute!important;z-index:20!important;left:50%!important;right:auto!important;bottom:10px!important;transform:translateX(-50%)!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:4px!important;width:max-content!important;min-width:0!important;max-width:calc(100% - 14px)!important;
+  overflow-x:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;
   margin:0!important;padding:8px 5px!important;border:1px solid rgba(255,255,255,.17)!important;
   border-radius:18px!important;background:rgba(9,12,24,.28)!important;
   -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
@@ -78,7 +79,7 @@ body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions:not(.zry
 }
 @media(max-width:760px){
  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions{
-  right:7px!important;bottom:9px!important;gap:5px!important;padding:6px 3px!important;
+  left:50%!important;right:auto!important;bottom:8px!important;transform:translateX(-50%)!important;gap:3px!important;padding:5px 3px!important;
  }
  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions>:is(form,a,button,.reaction-control),
  body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .post-actions :is(a,button),
@@ -86,3 +87,6 @@ body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .post-actions:not(.zry
   width:39px!important;min-width:39px!important;max-width:39px!important;min-height:39px!important;
  }
 }
+
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage>.post-actions::-webkit-scrollbar{display:none!important}
+body.zrydy-shell-page .zrydy-feed-layout .zrydy-post-card .zrydy-media-stage .reaction-picker{bottom:calc(100% + 8px)!important;top:auto!important;right:0!important}
