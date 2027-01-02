@@ -62,27 +62,8 @@
         video.addEventListener('timeupdate', syncSeek);
         video.addEventListener('durationchange', syncSeek);
 
-        let lastTapAt = 0;
-        let lastTapX = 0;
-        video.addEventListener('click', (event) => {
-          const now = Date.now();
-          const rect = video.getBoundingClientRect();
-          const x = event.clientX - rect.left;
-          if (now - lastTapAt < 320 && Math.abs(x - lastTapX) < 90) {
-            video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + (x > rect.width / 2 ? 10 : -10)));
-            lastTapAt = 0;
-            return;
-          }
-          lastTapAt = now;
-          lastTapX = x;
-          if (video.paused || video.ended) {
-            document.querySelectorAll('.zrydy-feed-layout video.post-media').forEach((other) => {
-              if (other !== video && !other.paused) other.pause();
-            });
-            const play = video.play();
-            if (play && play.catch) play.catch(() => {});
-          } else video.pause();
-        });
+        // Playback and double-tap seeking are handled centrally by
+        // zrydy-feed-interactions.js so each video has exactly one click listener.
       }
     } else if (actions) {
       // Text-only posts keep a compact inline toolbar; no empty side column.
